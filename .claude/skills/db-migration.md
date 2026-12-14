@@ -21,10 +21,14 @@ globs: ["**/migrations/**", "**/migrate.ts", "**/migrate.rs"]
 |--------|------|--------|
 | `42P07` | relation already exists | CREATE TABLE が既存テーブルと衝突 |
 | `42701` | column already exists | ALTER TABLE ADD COLUMN が既存カラムと衝突 |
-| `42710` | object already exists | CREATE INDEX 等が既存オブジェクトと衝突 |
-| `42P01` | relation does not exist | CREATE TABLE がスキップされた後の CREATE INDEX |
-| `42704` | type does not exist | 型参照の不整合 |
-| `23505` | duplicate key | マイグレーション記録の重複 |
+| `42710` | object already exists | CREATE INDEX / CREATE TYPE 等が既存オブジェクトと衝突 |
+| `42P06` | schema already exists | CREATE SCHEMA が既存スキーマと衝突 |
+| `42P04` | database already exists | CREATE DATABASE が既存 DB と衝突 |
+| `23505` | duplicate key | マイグレーション記録・シードの重複 |
+| `42P16` | invalid table definition | ADD PRIMARY KEY が既存の主キーと衝突 |
+
+`42P01` (relation does not exist) と `42704` (type does not exist) はスキップしない (RULE.md §2)。
+テーブル・型の未作成を隠すと欠けたスキーマの上で後続が進み、データ破損の原因になるため、その場で止める。
 
 ### バージョン管理
 

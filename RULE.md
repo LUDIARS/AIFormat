@@ -197,16 +197,21 @@ Cernere のセキュリティは以下の 3 つの柱に基づく。
 
 ### 冪等性
 
-マイグレーションランナーは各 SQL ステートメントをセミコロンで分割し個別実行する。以下の PostgreSQL エラーコードはスキップして続行する:
+マイグレーションランナーは各 SQL ステートメントをセミコロンで分割し個別実行する。以下の PostgreSQL エラーコード (「既に存在する」系) だけをスキップして続行する:
 
 | コード | 意味 |
 |--------|------|
 | `42P07` | relation already exists |
 | `42701` | column already exists |
-| `42710` | object already exists |
-| `42P01` | relation does not exist (先行ステートメントがスキップされた場合) |
-| `42704` | type does not exist |
+| `42710` | object already exists (index・type など) |
+| `42P06` | schema already exists |
+| `42P04` | database already exists |
 | `23505` | duplicate key |
+| `42P16` | invalid table definition (主キーが既にある等の冪等ケース) |
+
+`42P01` (relation does not exist) と `42704` (type does not exist) はスキップしない。テーブルや型が作られていないことを隠すと、
+後続の migration が欠けたスキーマの上で進み、データ破損の原因になる。先行の `CREATE TABLE` が失敗したなら、その時点で止める。
+(根拠: Cernere の `server/src/db/migration-files.ts` の `IGNORABLE_CODES`。C++ 版 `cernere-migrate` も同じ表を使う。)
 
 ### 禁止事項
 
