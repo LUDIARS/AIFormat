@@ -24,11 +24,45 @@ Node.js を利用するプロジェクトは次の宣言を揃える。
 
 | 領域 | 言語 | 理由 |
 |------|------|------|
-| **サーバーサイド** | TypeScript | ビルド軽量、npm エコシステム、チーム共通スタック |
+| **サーバーサイド** | C++ / TypeScript | C++: 常駐のメモリ・実行時依存 (npm) の取り込みを減らす。TypeScript: C++ へ移す前のサービス |
 | **クライアントアプリ** | Rust | パフォーマンス、型安全性、ネイティブ配布 |
 | **レンダリングエンジン** | C++ | GPU パイプライン、プラットフォーム制御 |
 
-## サーバーサイド共通スタック
+### サーバーサイドの言語 (neco 2026-12-13)
+
+サーバーサイドは **C++ へ移していく**。既に C++ 版へ移したサービス (Ingenium / Odeum / Curare / Discutere /
+Manus / Tirocinium 等) と、移行中のサービス (Cernere 等) は C++ 版を正とする。TypeScript はまだ移していない
+サービスの現行実装として残す。
+
+- 移すときは、移行前の TypeScript 実装の挙動を踏襲する (通信の形式・認可・エラー・データの扱い)。
+  変える点は、移行計画の文書 (例: Cernere `native/PORTING.md`) に違いとして書き、人間が決める。
+- 移している間は、TypeScript 版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
+  `migrations/` はどちらの版からも同じ規則 (RULE.md §2) で適用する。
+- UI (Web フロントエンド) は移さない。下の「フロントエンド (Web)」のまま。
+- C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./RULE_CODE_CPP.md) に従う。
+
+## サーバーサイド C++ スタック
+
+| 分類 | 技術 |
+|------|------|
+| 言語 | C++20 以上 (RULE_CODE_CPP §C4.1) |
+| ビルド | CMake 3.24 以上 |
+| ハードニング | Lorica (`lorica_harden_target`、外部由来の入力は `Lorica::boundary` の上限で受ける) |
+| サーバ基盤 | Portus (C++ 版) / Lapilli native。サービスごとに必要な部品だけを使う |
+| HTTP / WebSocket | Portus の `http` / `ws`、または Lapilli 経由の Boost.Asio / Beast |
+| データベース | PostgreSQL (libpq、パラメータ付きの SQL)。ORM は使わない |
+| セッション / キャッシュ | Redis (Portus の `redis` などの RESP2 クライアント) |
+| 暗号 | OpenSSL 3 |
+| JSON | Portus の `json` / nlohmann_json (Lapilli 経由) |
+| 外向き HTTPS・AWS | Portus の `net` / `aws` |
+
+- Portus と Lorica は、サービスごとに必要なものを使う (全部品の取り込みを義務にしない)。
+- 依存は上の表と、サービスの移行計画に書いて固定した版に限る。Drizzle / Hono / ioredis などの
+  TypeScript の部品を C++ で置き換えるライブラリ (ORM・Web フレームワーク等) は足さない。
+
+## サーバーサイド共通スタック (TypeScript)
+
+C++ へ移す前のサービスの現行実装。
 
 | 分類 | 技術 |
 |------|------|
@@ -144,7 +178,8 @@ LUDIARS の Web サービスは、**ダブルタップによるブラウザの�
 
 ## DB アクセスルール
 
-全サービスで **Drizzle ORM** を使用する。
+TypeScript のサービスは **Drizzle ORM** を使用する。C++ のサービスは libpq でパラメータ付きの SQL を発行し、
+ハンドラから直接 SQL を書かずにリポジトリ層 (DB アクセスをまとめた層) を経由する。
 
 - スキーマ定義は `src/db/schema.ts` に `pgTable` で記述する
 - DB アクセスは必ず **リポジトリ層** (`src/db/repository.ts`) を経由する。ルートハンドラから直接 Drizzle を呼ばない
