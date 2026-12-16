@@ -1,6 +1,6 @@
 # AIFormat/cpp/LudiarsCxxBaseline.cmake — LUDIARS C++ ビルド基盤の正本
 #
-# 規約の正本: AIFormat/RULE_CODE_CPP.md §C4 (ビルド基盤)。本ファイルは次を実装する。
+# 規約の正本: AIFormat/cpp/RULE_CODE_CPP.md §C4 (ビルド基盤)。本ファイルは次を実装する。
 #   §C4.1 標準 (C++20 下限、C++23 選択可) / §C4.2 baseline target 2 つと configure 検査 /
 #   §C4.3 警告 / §C4.4 compile_commands の検査 / §C4.7 他リポ src の include 検査 /
 #   §C1.7 modules 不採用 / §C2.8 未初期化の pattern 化 / §C2.9 標準ライブラリの hardening /

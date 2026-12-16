@@ -1,6 +1,6 @@
 # AIFormat/cpp/.clang-tidy — LUDIARS C++ clang-tidy 設定の正本
 #
-# 規約の正本: AIFormat/RULE_CODE_CPP.md。各 check の前の "# §Cn.m" が、その check で
+# 規約の正本: AIFormat/cpp/RULE_CODE_CPP.md。各 check の前の "# §Cn.m" が、その check で
 # 担保する規約。担保の全体像は RULE_CODE_CPP.md の担保マトリクスを見る。
 # 固定版: clang-tidy 19 (LLVM 19, §C9.3)。"(19+)" と書いた check / option は 18 以前に
 #   無い。古い版で読むと、check は黙って無効になり、option は --verify-config で

@@ -649,8 +649,8 @@ test("規則表の各エントリは必須欄を持ち、名前が一意", () =>
   }
 });
 
-test("規則表の §C 番号は RULE_CODE_CPP.md に実在する", { skip: !existsSync(path.join(HERE, "../../RULE_CODE_CPP.md")) }, () => {
-  const doc = readFileSync(path.join(HERE, "../../RULE_CODE_CPP.md"), "utf8");
+test("規則表の §C 番号は RULE_CODE_CPP.md に実在する", { skip: !existsSync(path.join(HERE, "../RULE_CODE_CPP.md")) }, () => {
+  const doc = readFileSync(path.join(HERE, "../RULE_CODE_CPP.md"), "utf8");
   for (const id of new Set(rules.map((r) => r.id))) {
     assert.match(doc, new RegExp(`\\*\\*§${id.replace(".", "\\.")}[\\s*]`), `RULE_CODE_CPP.md に §${id} の見出しがない`);
   }
@@ -666,7 +666,7 @@ function policyExtensionSpellings() {
   return spellings;
 }
 
-const TOOL_DOCS = ["../../RULE_CODE_CPP.md", "../README.md"].map((file) => path.join(HERE, file)).filter((file) => existsSync(file));
+const TOOL_DOCS = ["../RULE_CODE_CPP.md", "../README.md"].map((file) => path.join(HERE, file)).filter((file) => existsSync(file));
 
 test("§C9.3 の整形と clang-tidy-diff は規則表と同じ C/C++ の拡張子を見て、clang-tidy-diff へ渡す diff は git の設定に左右されない", { skip: TOOL_DOCS.length === 0 }, () => {
   const spellings = policyExtensionSpellings();

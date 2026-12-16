@@ -1,6 +1,6 @@
 # AIFormat/cpp/.editorconfig — LUDIARS C++ リポのエディタ設定の正本
 #
-# 規約の正本: AIFormat/RULE_CODE_CPP.md §C9.3。同期の手順は AIFormat/cpp/README.md。
+# 規約の正本: AIFormat/cpp/RULE_CODE_CPP.md §C9.3。同期の手順は AIFormat/cpp/README.md。
 # コピー先の 1 行目は "# synced-from AIFormat/cpp@<commit>"。
 # 文字コードは UTF-8 (BOM なし) に揃える。MSVC は §C4.2 の usage target が付ける
 # /utf-8 で読むので BOM は要らない。シェーダは glslc / SPIR-V 系が BOM を受け付けない。

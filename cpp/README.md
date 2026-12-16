@@ -2,7 +2,7 @@
 
 LUDIARS の C++ リポ (Ergo / Pictor / Ludellus-Native / AdventureCube / KuzuSurvivors など) が使う
 整形・静的解析・エディタ設定の **正本** を置く。規約本文の正本は
-[`RULE_CODE_CPP.md`](../RULE_CODE_CPP.md)、このディレクトリの扱いは同 **§C9.3** が定める。
+[`RULE_CODE_CPP.md`](./RULE_CODE_CPP.md)、このディレクトリの扱いは同 **§C9.3** が定める。
 各リポにあるのは、ここから版を付けてコピーした同期コピーであり、リポ側で書き換えない。
 
 ## ファイル

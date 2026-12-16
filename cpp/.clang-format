@@ -1,6 +1,6 @@
 # AIFormat/cpp/.clang-format — LUDIARS C++ 整形設定の正本
 #
-# 規約の正本: AIFormat/RULE_CODE_CPP.md §C9.3 (ツール設定の正本と版の固定)。
+# 規約の正本: AIFormat/cpp/RULE_CODE_CPP.md §C9.3 (ツール設定の正本と版の固定)。
 # 固定版: clang-format 19 (LLVM 19)。他の版で整形すると差分が揺れるので使わない。
 # 同期: 各 C++ リポへは AIFormat/cpp/README.md の手順でコピーする。コピー先の
 #   1 行目は "# synced-from AIFormat/cpp@<commit>"。プレースホルダ @REPO@ は

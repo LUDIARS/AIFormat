@@ -5,14 +5,15 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)RULE_CODE_CPP\\.md$"
+      "pathPattern": "(^|/)cpp/"
     },
     {
-      "pathPattern": "(^|/)cpp/"
+      "pathPattern": "(^|/)spec/(feature|interface|test)/cpp-coding-rules[^/]*\\.md$"
     }
   ],
   "specRefs": [
-    "RULE_CODE_CPP.md",
-    "cpp/README.md"
+    "cpp/RULE_CODE_CPP.md",
+    "cpp/README.md",
+    "spec/feature/cpp-coding-rules.md"
   ]
 }
