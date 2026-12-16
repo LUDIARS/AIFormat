@@ -5,7 +5,7 @@ kind: レビュー
 created: 2026-09-07
 memory_links:
   - spec/tasks/core-domain-ux-contract-sample.md
-  - spec/interface/core-domain-ux-consumers.md
+  - protocol/core-domain-ux-consumers.md
   - FORMAT_UX.md
 ---
 # コンテンツ別の UX と契約観測の適用範囲を評価する

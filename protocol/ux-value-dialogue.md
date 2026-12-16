@@ -15,7 +15,7 @@ Praeforma 等が LLM を用い、UX 文書の価値に影響する不足や矛�
 ## 境界と状態
 
 対話は正本を直接変更しない。入力は
-[UX 参照読取契約](../interface/ux-reference-read-contract.md)の文書版と、対象プロダクトの原文、
+[UX 参照読取契約](ux-reference-read-contract.md)の文書版と、対象プロダクトの原文、
 An の解析結果、必要時の Genius 検索結果である。出力は正本 repository に対する変更提案であり、
 Pf DB や会話ログだけを確定版にしない。非 core domain は An の分類・管理を参照し、Pf が会話で
 core へ昇格させない。画面、scene、仕様から正本の価値 ID を参照することは許容し推奨するが、

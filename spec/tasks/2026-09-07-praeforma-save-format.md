@@ -5,15 +5,15 @@ kind: 設計相談
 created: 2026-09-07
 memory_links:
   - FORMAT_UX.md
-  - spec/interface/ux-reference-read-contract.md
-  - spec/feature/ux-value-dialogue.md
+  - protocol/ux-reference-read-contract.md
+  - protocol/ux-value-dialogue.md
 ---
 # Praeforma 保存形式の追加合意を設計へ反映する
 
 ## 目的と範囲
 
 OKF と JSON の分離、およびアクター／シーンそれぞれの入れ子とパーツ再利用を共通設計として残す。
-編集対象は FORMAT_UX.md と spec/interface/praeforma-save-format.md、および本 task。
+編集対象は FORMAT_UX.md と protocol/praeforma-save-format.md、および本 task。
 コード実装、実装管理、別セッションの起動は対象外。
 
 ## 完了条件

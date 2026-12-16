@@ -9,7 +9,7 @@ status: planned
 # UX 参照読取・版別承認契約
 
 本書は Anatomia (An) と Praeforma (Pf) が UX 正本を同じ意味で読むための共通契約である。
-共通書式は [FORMAT_UX.md](../../FORMAT_UX.md)、consumer の責務は
+共通書式は [FORMAT_UX.md](../FORMAT_UX.md)、consumer の責務は
 [core-domain-ux-consumers.md](core-domain-ux-consumers.md)を参照する。本書は提案仕様であり、
 An / Pf に API や検査が実装済みであることを示さない。
 
@@ -321,7 +321,7 @@ Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 上記二つの GET は価値 ID を入力に取らない。v1 で `valueIds` (互換入力 `winIds`) を受け取る要求は
 次の二つであり、`conflicting_value_id_fields` はこの二つに対して判定する。
 
-1. [UX 価値対話契約](../feature/ux-value-dialogue.md)の対話 session 作成要求。
+1. [UX 価値対話契約](ux-value-dialogue.md)の対話 session 作成要求。
 2. Pf が Cc へ委託する payload の UX 参照。
 
 どちらも、版を固定した文書と価値 ID の組を次の「UX 参照」の形で運ぶ。本契約が定めるのはこの一件の
@@ -384,10 +384,10 @@ token、credential 付き remote、local root を渡さない。ただし server
 
 | 運ぶもの | 方式 |
 |---|---|
-| 呼び出し元 service | [FORMAT_AUTH.md](../../FORMAT_AUTH.md) §1 の Tool Client JWT を `Authorization: Bearer` で送る。An は署名、期限、`scopes` を検証する |
+| 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1 の Tool Client JWT を `Authorization: Bearer` で送る。An は署名、期限、`scopes` を検証する |
 | 利用者 subject | Cernere が発行・署名した証明を別 header で送り、An が検証して subject を得る |
 
-利用者 subject の証明は次の要件を満たす。[FORMAT_AUTH.md](../../FORMAT_AUTH.md) §2.2 の利用者 access token は
+利用者 subject の証明は次の要件を満たす。[FORMAT_AUTH.md](../FORMAT_AUTH.md) §2.2 の利用者 access token は
 宛先を限定する claim を持たず、そのまま転送すると受け取った service が他の service に対して再利用
 できるため、この要件を満たさない。
 
@@ -413,7 +413,7 @@ Pf が自己申告する平文の user ID や role (header、query、body のい
 
 閲覧、変更提案、承認の権限は別々に検査する。
 
-本契約が定める endpoint は読取専用の REST である。[RULE.md](../../RULE.md) §1.2 の WebSocket 規約は
+本契約が定める endpoint は読取専用の REST である。[RULE.md](../RULE.md) §1.2 の WebSocket 規約は
 各サービスと Cernere の間の通信を対象とし、An と Pf の間の読取 REST を禁じない。変更提案や承認などの
 書き込みは本契約の endpoint に含めず、各サービスの書き込み経路の規約に従う。
 

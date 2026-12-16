@@ -17,7 +17,7 @@ ID、wire field の一括改名はせず、表示では「価値」「価値 ID�
 - 内容の所有者は対象プロダクト。Anatomia は紐付けと解析、Praeforma は体験設計で参照する。
   どちらの DB / キャッシュ / 生成画面にも別の編集可能な正本を作らない。
 
-Praeforma の構造データは [OKF と JSON を分離する保存形式](spec/interface/praeforma-save-format.md)
+Praeforma の構造データは [OKF と JSON を分離する保存形式](protocol/praeforma-save-format.md)
 に従う。UX 文書とアクター／シーンの構造は安定 ID で結び、配置構造からドメイン境界を導かない。
 
 ## 2. 最小メタデータ
@@ -102,10 +102,10 @@ UX から導く業務不変条件はドメイン仕様へ、計測予算はテ�
 ## 5. 参照するシステムの責務
 
 Anatomia と Praeforma の共通参照契約は
-[core-domain-ux-consumers.md](spec/interface/core-domain-ux-consumers.md)。
+[core-domain-ux-consumers.md](protocol/core-domain-ux-consumers.md)。
 識別、読取状態、承認状態、cache、consumer 間 payload の詳細は
-[ux-reference-read-contract.md](spec/interface/ux-reference-read-contract.md)。
+[ux-reference-read-contract.md](protocol/ux-reference-read-contract.md)。
 LLM を用いた不足・矛盾の対話的解決と変更提案は
-[ux-value-dialogue.md](spec/feature/ux-value-dialogue.md)。
+[ux-value-dialogue.md](protocol/ux-value-dialogue.md)。
 対応サンプルは [core-domain-task](examples/core-domain-task/README.md)。
 書式の存在、読み取り対応、強制ゲートの稼働は別々の導入状態として記録する。

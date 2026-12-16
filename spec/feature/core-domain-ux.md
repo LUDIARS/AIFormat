@@ -13,7 +13,7 @@ Praeforma が同じ資料を参照する。資料は「プロダクトが何を�
 
 書式の正本は [FORMAT_UX.md](../../FORMAT_UX.md)。個別内容の正本は対象プロダクトの
 `spec/ux/`。ドメイン定義・画面仕様・実装計画と別の責務として維持する。
-読み取り側の契約は [共通参照仕様](../interface/core-domain-ux-consumers.md)。
+読み取り側の契約は [共通参照仕様](../../protocol/core-domain-ux-consumers.md)。
 
 参照サンプルは [examples/core-domain-task](../../examples/core-domain-task/README.md)。
 タスク完了の UX → 業務不変条件 → 述語 → 呼び出し観測 → 版付き受け入れ判定を示す。

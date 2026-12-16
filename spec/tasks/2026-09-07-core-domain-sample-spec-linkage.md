@@ -5,7 +5,7 @@ kind: 実装
 created: 2026-09-07
 memory_links:
   - spec/tasks/core-domain-ux-contract-sample.md
-  - spec/interface/core-domain-ux-consumers.md
+  - protocol/core-domain-ux-consumers.md
   - FORMAT_UX.md
 ---
 # 契約サンプルのドメイン分類と仕様紐付けを補完する

@@ -8,7 +8,7 @@ status: planned
 
 # Anatomia / Praeforma の UX 共通参照契約
 
-書式: [FORMAT_UX.md](../../FORMAT_UX.md)。以下は consumer 実装の受け入れ条件であり、
+書式: [FORMAT_UX.md](../FORMAT_UX.md)。以下は consumer 実装の受け入れ条件であり、
 本書を追加しただけで両サービスに自動読取機能が搭載されたと扱わない。
 
 ## 文書識別
@@ -45,7 +45,7 @@ resolver で登録との対応を検証する。alias、worktree、同名の別 
 3. 画面・会話・仕様の提案には価値 ID を付ける。画面のないプロダクトもシナリオとして扱う。
 4. 本文の編集は正本への変更提案。ローカル DB のコピーだけを更新して確定しない。
 5. Cc への実装委託に UX の参照と必要な価値 ID を含め、前の版を現在の承認として使わない。
-6. 不足・矛盾の対話的解決は [UX 価値対話契約](../feature/ux-value-dialogue.md)に従う。
+6. 不足・矛盾の対話的解決は [UX 価値対話契約](ux-value-dialogue.md)に従う。
 
 ## 失敗時と導入
 
