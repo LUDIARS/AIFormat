@@ -102,8 +102,10 @@ provider が未対応または authoritative store を特定できない場合�
 一応答で提示する。各診断は `code / severity / documentId? / path? / valueId? / relatedPath?` を持つ。
 機密の repository path、remote credential、本文断片は既定で含めない。
 
-cache は `fetchedAt / sourceBranch / sourceRevision / sourceContentHash / requestedBranch /
-requestedRevision / dependencyFingerprints[]` を保持する。dependency fingerprint は参照先 UX 文書、
+cache は document ごとに `fetchedAt / sourceBranch / sourceRevision / sourceContentHash /
+requestedBranch / requestedRevision / dependencyFingerprints[]` を保持する。一つの応答に現行取得の
+document と cache から返した document が混在し得るため、collection 全体で一つの cache 情報に
+まとめない。dependency fingerprint は参照先 UX 文書、
 product UX、domain 定義とその `specRefs` 等の `{ repositoryId, path, documentId?, contentHash }` を含む。
 freshness は時刻や元文書 hash だけでなく、要求した branch revision の参照 snapshot 全体が同じかで
 判定する。元文書 hash が同じでも参照先 UX / domain spec が変わった古い snapshot は `stale` とする。
@@ -143,16 +145,24 @@ endpoint 名を含めて後続 An task で現行 route 規約と照合する。
       }],
       "bodyMarkdown": "# Product UX\n..."
     },
+    "cache": {
+      "fetchedAt": "2026-09-07T00:00:00Z",
+      "sourceBranch": "main",
+      "sourceRevision": "abc123",
+      "sourceContentHash": "<sha256>",
+      "requestedBranch": "main",
+      "requestedRevision": "abc123",
+      "dependencyFingerprints": []
+    },
     "diagnostics": []
-  }],
-  "cache": {
-    "fetchedAt": "2026-09-07T00:00:00Z",
-    "sourceBranch": "main",
-    "sourceRevision": "abc123",
-    "dependencyFingerprints": []
-  }
+  }]
 }
 ```
+
+`cache` は document 単位の field である。現行取得の document は `sourceBranch / sourceRevision` が
+`requestedBranch / requestedRevision` と一致し、`sourceContentHash` が `contentHash` と一致する。
+cache から返した `stale` document は実際に読んだ取得元を `source*` に、要求を `requested*` に持つ。
+bytes を一度も取得できていない `missing` / `unavailable` document は `cache: null` とする。
 
 collection は取得できた snapshot について HTTP 200 を返し、文書単位の異常を失わず並べる。
 `ready` document は上例の non-null `documentId / contentHash / sourceText / ux` を持つ。
@@ -165,11 +175,48 @@ bytes を取得できない `unavailable` も同じ nullable field と原因診�
 空配列と区別し、他文書の同時診断も返せる。HTTP 422 は query や request schema 自体が不正な場合に限り、
 文書内容の `invalid` は collection 全体を 422 にしない。
 
+HTTP 200 と `UX_SOURCE_UNAVAILABLE` (503) は、要求 snapshot の文書一覧を確定できるかで分ける。
+
+| 状況 | 応答 |
+|---|---|
+| provider から要求 revision の文書一覧を取得できた | 200。取得できない文書は document 単位の `unavailable` |
+| provider は停止しているが、要求 repository の cache に文書が一件以上ある | 200。cache の文書を `stale` と `provider_unavailable` 診断で返す |
+| provider から文書一覧を取得できず、返せる cache も一件も無い | 503 `UX_SOURCE_UNAVAILABLE`。`documents: []` の 200 にしない |
+
+503 は「列挙できる文書が無い」場合だけに使い、一部の文書が読めないことを理由に collection 全体を
+503 にしない。逆に、文書が存在しないことを確認できていない状態を空の 200 で返さない。
+
 Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 `GET /api/v1/anatomia/repos/{anatomiaRepo}/ux-context?branch=<branch>&revision=<revision>` から、
 上記識別子と状態を失わない射影を返す。Pf は resolver の検証結果を `repositoryResolution` として
 `resolved / ambiguous / unregistered / forbidden` のいずれかで示す。具体 endpoint と認可方式は
 後続 Pf task で現行 route / schema と照合する。
+
+### 価値 ID を運ぶ要求（未実装）
+
+上記の collection 取得は価値 ID を入力に取らない。v1 で `valueIds` (互換入力 `winIds`) を受け取る
+要求は次の二つであり、`conflicting_value_id_fields` はこの二つに対して判定する。
+
+1. Pf の `ux-context` への任意 query `documentId=<id>&valueIds=<id>,<id>`。指定した文書の指定した
+   価値だけへ射影を絞る。`valueIds` は `documentId` と組でだけ受理し、単独指定は
+   `UX_REQUEST_INVALID` (422) とする。文書に無い ID は要求の不正ではなく参照切れであり、HTTP 200 内の
+   その document の `broken_value_reference` 診断で返す。
+2. Pf が Cc へ委託する payload の UX 参照。Pf は委託前に各参照を現行の読取結果と照合する。
+
+```json
+{
+  "uxReferences": [{
+    "repositoryId": "an-stable-id",
+    "documentId": "UX-PRODUCT",
+    "contentHash": "<sha256>",
+    "valueIds": ["UX-W1"]
+  }]
+}
+```
+
+どちらの要求でも `valueIds` と `winIds` の両方があり、順序を無視した集合として一致しなければ
+`UX_REQUEST_INVALID` (422) で拒否し、`error.diagnostics[]` に `conflicting_value_id_fields` を入れる。
+委託を受け付ける具体 endpoint は後続 Pf / Cc task で定め、この参照の形と拒否規則を変えない。
 
 共通エラー envelope 案:
 
@@ -180,11 +227,37 @@ Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 少なくとも `UX_REPOSITORY_UNREGISTERED` (404)、`UX_REPOSITORY_AMBIGUOUS` (409)、
 `UX_REVISION_NOT_FOUND` (404)、`UX_ACCESS_FORBIDDEN` (403)、`UX_SOURCE_UNAVAILABLE` (503)、
 `UX_REQUEST_INVALID` (422) を成功 payload と区別する。文書内容の不正は HTTP 200 内の
-`readState: invalid` と document 診断で返す。private repository の取得権限は An の
-server-side credential 境界に置き、Pf / browser / LLM へ token、credential 付き remote、local root を渡さない。
-ただし server credential が読めるという理由だけで任意の利用者へ開示しない。Pf は認証済み subject と
-要求 scope を改ざん不能な service 間 context として An へ渡して An が認可するか、Pf が対象 repository の
-閲覧権限を事前認可した証跡を渡す。閲覧、変更提案、承認の権限は別々に検査する。
+`readState: invalid` と document 診断で返す。
+
+### 存在の非開示
+
+対象 repository の閲覧権限が無い subject には、repository が登録済みでも未登録と同じ
+`UX_REPOSITORY_UNREGISTERED` (404) を返す。status、`code`、`message`、`diagnostics` のどれでも
+未登録の場合と区別できないようにし、権限判定は resolver の競合診断より先に行う。したがって
+`UX_REPOSITORY_AMBIGUOUS` (409)、`UX_REVISION_NOT_FOUND` (404)、`UX_SOURCE_UNAVAILABLE` (503) は
+閲覧権限のある subject にだけ返す。`UX_ACCESS_FORBIDDEN` (403) は、閲覧権限を持つ subject が
+変更提案や承認など閲覧より強い scope を要求して拒否された場合に限る。Pf の `repositoryResolution` も
+同じ規則に従い、閲覧権限の無い subject には `forbidden` ではなく `unregistered` を返す。
+
+### サービス間の認証と認可
+
+private repository の取得権限は An の server-side credential 境界に置き、Pf / browser / LLM へ
+token、credential 付き remote、local root を渡さない。ただし server credential が読めるという
+理由だけで任意の利用者へ開示しない。Pf から An への要求は次の二つを分けて運ぶ。
+
+| 運ぶもの | 方式 |
+|---|---|
+| 呼び出し元 service | [FORMAT_AUTH.md](../../FORMAT_AUTH.md) §1 の Tool Client JWT を `Authorization: Bearer` で送る。An は署名、期限、`scopes` を検証する |
+| 利用者 subject | Cernere が発行した利用者の access token を別 header で送り、An が検証して subject を得る |
+
+Pf が自己申告する平文の user ID や role (header、query、body のいずれも) を An は認可の根拠にしない。
+Tool JWT だけの要求は利用者 subject 無しとして扱い、private repository の本文を返さない。利用者
+token を運ぶ header 名と、An が要求する Tool scope の名前は後続 An task で確定する。閲覧、変更提案、
+承認の権限は別々に検査する。
+
+本契約が定める endpoint は読取専用の REST である。[RULE.md](../../RULE.md) §1.2 の WebSocket 規約は
+各サービスと Cernere の間の通信を対象とし、An と Pf の間の読取 REST を禁じない。変更提案や承認などの
+書き込みは本契約の endpoint に含めず、各サービスの書き込み経路の規約に従う。
 
 ## 受け入れケース
 
@@ -207,8 +280,15 @@ server-side credential 境界に置き、Pf / browser / LLM へ token、credenti
 | main の cache を feature branch として要求 | `stale`。現行版の承認・委託に使わない |
 | 元文書 hash は同じだが参照先 domain spec が変更 | dependency fingerprint 不一致で `stale` |
 | stale cache があり provider も停止 | stale 本文を明示表示し `provider_unavailable` も返す |
-| private repository の閲覧権限無し | 403。存在詳細、token、local path を漏らさない |
-| server credential は読取可だが利用者 subject は権限無し | 403。server 権限だけで開示しない |
+| private repository の閲覧権限無し | 未登録と区別できない 404 `UX_REPOSITORY_UNREGISTERED`。token、local path を漏らさない |
+| server credential は読取可だが利用者 subject は権限無し | 同じ 404。server 権限だけで開示しない |
+| 閲覧権限はあるが承認権限の無い subject が承認 scope を要求 | 403 `UX_ACCESS_FORBIDDEN` |
+| Tool JWT は有効だが利用者 token が無い、または平文の user ID だけを付けた要求 | private repository の本文を返さない |
+| provider 停止、要求 repository の cache が一件も無い | 503 `UX_SOURCE_UNAVAILABLE`。空の 200 にしない |
+| provider から文書一覧は取れたが一文書の bytes だけ取得失敗 | 200。その document だけ `unavailable` と `cache: null` |
+| 現行取得の document と cache 由来の `stale` document が同じ応答に混在 | 各 document の `cache` で取得元を区別できる |
+| `ux-context` に `documentId` 無しで `valueIds` だけを指定 | `UX_REQUEST_INVALID` (422) |
+| `ux-context` に文書へ存在しない `valueIds` を指定 | 200。その document に `broken_value_reference` |
 | 同名だが remote が異なる二 repository | resolver は `ambiguous`、一方を推測しない |
 | 非 UI の API / CLI UX | 画面定義なしで問題・価値・シナリオを返す |
 
