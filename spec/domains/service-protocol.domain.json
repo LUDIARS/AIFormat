@@ -7,5 +7,5 @@
     { "pathPattern": "(^|/)protocol/" },
     { "pathPattern": "(^|/)spec/tasks/2026-09-07-praeforma-save-format\\.md$" }
   ],
-  "specRefs": ["protocol/README.md"]
+  "specRefs": ["protocol/README.md", "protocol/service-transport.md"]
 }

@@ -10,7 +10,8 @@ status: planned
 
 本書は Anatomia (An) と Praeforma (Pf) が UX 正本を同じ意味で読むための共通契約である。
 共通書式は [FORMAT_UX.md](../FORMAT_UX.md)、consumer の責務は
-[core-domain-ux-consumers.md](core-domain-ux-consumers.md)を参照する。本書は提案仕様であり、
+[core-domain-ux-consumers.md](core-domain-ux-consumers.md)、サービス間で運ぶ土台は
+[service-transport.md](service-transport.md)を参照する。本書は提案仕様であり、
 An / Pf に API や検査が実装済みであることを示さない。
 
 ## 識別と resolver
@@ -33,10 +34,10 @@ UTF-8 は `invalid` であり、置換文字を入れた派生文字列の hash 
 `path` も正規化せず、repository の tree に記録された UTF-8 bytes の完全一致で照合する。大文字と
 小文字を区別し、Unicode の NFC / NFD を畳まない。したがって大文字小文字や正規化形だけが異なる
 二つの path は別の文書であり、要求 path が完全一致しなければ `missing` とする。先頭の `/`、空の
-segment、`.` / `..` の segment、`\` を含む要求 path は `UX_REQUEST_INVALID` (422) で拒否する。
+segment、`.` / `..` の segment、`\` を含む要求 path は `UX_REQUEST_INVALID` で拒否する。
 
 本契約が読む対象は repository の `spec/ux/` 配下だけである。一覧は `spec/ux/` の外の file を含めず、
-`spec/ux/` で始まらない要求 path は `UX_REQUEST_INVALID` (422) で拒否する。この判定は bytes を読む前に
+`spec/ux/` で始まらない要求 path は `UX_REQUEST_INVALID` で拒否する。この判定は bytes を読む前に
 行い、対象外の file の存在、hash、本文を `missing` や `invalid` の document として返さない。
 
 `branch` と `revision` は次のように解決する。応答の `revision` は常に完全な commit ID であり、
@@ -46,10 +47,10 @@ segment、`.` / `..` の segment、`\` を含む要求 path は `UX_REQUEST_INVA
 |---|---|
 | どちらも省略 | 既定 branch の先頭 commit |
 | `branch` だけ | その branch の先頭 commit |
-| `revision` だけ | `UX_REQUEST_INVALID` (422)。`revision` は `branch` と組で指定する |
+| `revision` だけ | `UX_REQUEST_INVALID`。`revision` は `branch` と組で指定する |
 | 両方 | `branch` から到達できる commit として読む |
-| 存在しない `branch`、または指定 branch から到達できない `revision` | `UX_REVISION_NOT_FOUND` (404)。別の branch を探して読まない |
-| 短縮 ID など commit ID の形式でない `revision` | `UX_REQUEST_INVALID` (422) |
+| 存在しない `branch`、または指定 branch から到達できない `revision` | `UX_REVISION_NOT_FOUND`。別の branch を探して読まない |
+| 短縮 ID など commit ID の形式でない `revision` | `UX_REQUEST_INVALID` |
 
 An の project registry ID は登録入力や name / URL から導出され、競合時に root path suffix を
 含み得る。`id` と `rootPath` は登録後の identity である。したがって An API の任意の
@@ -147,18 +148,18 @@ null とする。record に基づく `approved / changes_requested / revoked / s
 | `duplicate_document_id` | error | 同じ `documentId` が repository 内の複数文書にある | 該当する各 document。`invalid`。相手を `relatedPath` に示す |
 | `invalid_value_id` | error | 価値 ID が形式に一致しない | document。`invalid` |
 | `duplicate_value_id` | error | 一文書内で価値 ID が重複 | document。`invalid` |
-| `broken_value_reference` | error | 参照先の文書に無い価値 ID を参照 | 参照元の document では `invalid`。要求の UX 参照では 422 の `error.diagnostics[]` |
+| `broken_value_reference` | error | 参照先の文書に無い価値 ID を参照 | 参照元の document では `invalid`。要求の UX 参照では `UX_REQUEST_INVALID` の `error.diagnostics[]` |
 | `broken_product_ux_reference` | error | `product_ux` の参照先を解決できない | document。`invalid` |
 | `one_way_spec_ref` | error | `domain` とドメイン定義の `specRefs` が片方向 | document。`invalid` |
 | `legacy_draft_unverified` | error | 旧 `draft` state を再検証できない | document。`stale` または `unavailable` |
 | `provider_unavailable` | error | provider 障害で現行版を確認できない | document。`stale` または `unavailable` |
 | `legacy_authored_status` | warning | 旧 `status: approved` を `published` へ写像した | document。`readState` を変えない |
-| `repository_resolution_conflict` | error | repository の登録が競合している | 応答 top-level の `diagnostics[]`、または 409 の `error.diagnostics[]` |
-| `conflicting_value_id_fields` | error | 要求の `valueIds` と `winIds` が不一致 | 422 の `error.diagnostics[]` |
+| `repository_resolution_conflict` | error | repository の登録が競合している | 応答 top-level の `diagnostics[]`、または `UX_REPOSITORY_AMBIGUOUS` の `error.diagnostics[]` |
+| `conflicting_value_id_fields` | error | 要求の `valueIds` と `winIds` が不一致 | `UX_REQUEST_INVALID` の `error.diagnostics[]` |
 
 特定の document に属さない診断は応答 top-level の `diagnostics[]` に置き、document の診断と同じ応答で
 返す。`repository_resolution_conflict` は、要求された repository 自体は一つに決まり文書を読める場合に
-top-level へ置き、一つに決められない場合は 409 の `error.diagnostics[]` に置く。code の追加は互換な変更である。consumer は未知の code を捨てず、`severity` に従って扱う。
+top-level へ置き、一つに決められない場合は `UX_REPOSITORY_AMBIGUOUS` の `error.diagnostics[]` に置く。code の追加は互換な変更である。consumer は未知の code を捨てず、`severity` に従って扱う。
 
 cache は document ごとに `fetchedAt / sourceBranch / sourceRevision / sourceContentHash /
 requestedBranch / requestedRevision / dependencyFingerprints[]` を保持する。一つの応答に現行取得の
@@ -172,9 +173,20 @@ stale cache と provider 障害が同時なら `readState: stale` と `provider_
 
 ## v1 API payload 案（未実装）
 
-An は登録済み repository を解決した後に、例えば
-`GET /api/v1/projects/{projectId}/ux-documents?branch=<branch>&revision=<revision>` から次を返す。
-endpoint 名を含めて後続 An task で現行 route 規約と照合する。
+An への要求と応答は [サービス間 transport](service-transport.md) のフレームで運び、HTTP の method、path、
+status、header を使わない。An は、例えば operation `ux.documents.read` の次の要求を受け、登録済み
+repository を解決した後に、その下の応答を返す。operation 名と `projectId` の扱いは後続 An task で確定する。
+
+```json
+{
+  "operation": "ux.documents.read",
+  "contractVersion": 1,
+  "auth": { "service": "<Tool Client JWT>", "subject": "<利用者 subject の証明>" },
+  "params": { "projectId": "an-project-id", "branch": "main", "revision": "abc123" }
+}
+```
+
+`params.branch` と `params.revision` は「識別と resolver」の表のとおり省略できる。応答は次の形とする。
 
 ```json
 {
@@ -226,7 +238,7 @@ cache から返した `stale` document は実際に読んだ取得元を `source
 解決できなかった場合は null とする。返す bytes が無い `missing` / `unavailable` document は
 `cache: null` とする。
 
-collection は取得できた snapshot について HTTP 200 を返し、文書単位の異常を失わず並べる。
+collection は取得できた snapshot について成功応答を返し、文書単位の異常を失わず並べる。
 `ready` document は上例の non-null `documentId / contentHash / sourceText / ux` を持つ
 (`body: none` で省いた本文を除く)。
 `ready` 以外の document も `path / readState / diagnostics` を必須とする。`missing` は
@@ -236,19 +248,19 @@ UTF-8 decode 不能なら `sourceText: null`、構文抽出不能なら `ux: nul
 `missing` document は `documentId / contentHash / sourceText / ux: null` とする。An の server credential の
 権限不足や provider 障害で bytes を取得できない `unavailable` も同じ nullable field と原因診断を持つ。
 利用者 subject の閲覧権限の不足は `unavailable` にせず、「存在の非開示」に従う。これにより invalid / missing を
-空配列と区別し、他文書の同時診断も返せる。HTTP 422 は query や request schema 自体が不正な場合に限り、
-文書内容の `invalid` は collection 全体を 422 にしない。
+空配列と区別し、他文書の同時診断も返せる。`UX_REQUEST_INVALID` は要求自体が不正な場合に限り、
+文書内容の `invalid` は collection 全体を error にしない。
 
-HTTP 200 と `UX_SOURCE_UNAVAILABLE` (503) は、要求 snapshot の文書一覧を確定できるかで分ける。
+成功応答と `UX_SOURCE_UNAVAILABLE` は、要求 snapshot の文書一覧を確定できるかで分ける。
 
 | 状況 | 応答 |
 |---|---|
-| provider から要求 revision の文書一覧を取得できた | 200、`listing: provider`。bytes を取得できない文書は、cache があれば `stale`、無ければ `unavailable` |
-| provider は停止しているが、要求 repository の cache に文書が一件以上ある | 200、`listing: cache`。cache の文書を `stale` と `provider_unavailable` 診断で返す |
-| provider から文書一覧を取得できず、返せる cache も一件も無い | 503 `UX_SOURCE_UNAVAILABLE`。`documents: []` の 200 にしない |
+| provider から要求 revision の文書一覧を取得できた | 成功応答、`listing: provider`。bytes を取得できない文書は、cache があれば `stale`、無ければ `unavailable` |
+| provider は停止しているが、要求 repository の cache に文書が一件以上ある | 成功応答、`listing: cache`。cache の文書を `stale` と `provider_unavailable` 診断で返す |
+| provider から文書一覧を取得できず、返せる cache も一件も無い | `UX_SOURCE_UNAVAILABLE`。`documents: []` の成功応答にしない |
 
-503 は「列挙できる文書が無い」場合だけに使い、一部の文書が読めないことを理由に collection 全体を
-503 にしない。逆に、文書が存在しないことを確認できていない状態を空の 200 で返さない。
+`UX_SOURCE_UNAVAILABLE` は「列挙できる文書が無い」場合だけに使い、一部の文書が読めないことを理由に
+collection 全体を error にしない。逆に、文書が存在しないことを確認できていない状態を空の成功応答で返さない。
 
 `repository.listing` は文書一覧の由来を `provider / cache` で示す。`provider` のときだけ
 `documents[]` は要求 revision の完全な一覧であり、一覧に無い文書は存在しないと扱える。`cache` の
@@ -260,15 +272,15 @@ HTTP 200 と `UX_SOURCE_UNAVAILABLE` (503) は、要求 snapshot の文書一覧
 
 ### 応答の絞り込み
 
-collection は既定で `spec/ux/` 配下の全文書の本文を返す。次の任意 query で応答を絞れる。
+collection は既定で `spec/ux/` 配下の全文書の本文を返す。要求の `params` の次の任意 field で応答を絞れる。
 
-| query | 動作 |
+| field | 動作 |
 |---|---|
-| `path=<path>` (複数可) | 指定した path の文書だけを返す。provider が存在しないと確認した path は `missing` の document として返す |
-| `body=none` | `sourceText` と `ux.bodyMarkdown` を null にして返す。識別子、状態、`ux.values`、診断は省略しない |
+| `path` (文字列の配列) | 指定した path の文書だけを返す。provider が存在しないと確認した path は `missing` の document として返す |
+| `body: "none"` | `sourceText` と `ux.bodyMarkdown` を null にして返す。識別子、状態、`ux.values`、診断は省略しない |
 
 UX 文書は product と core domain ごとの数件を想定するため、v1 は分割取得 (pagination) を定めない。
-必要になった時点で互換な任意 query として追加する。
+必要になった時点で互換な任意 field として追加する。
 
 応答は適用した本文方針を top-level の `body` (`full / none`) で必ず示す。consumer は `body: none` の
 null を、decode 不能による `sourceText: null` と混同しない。`body: none` の応答の `contentHash` は
@@ -277,12 +289,12 @@ null を、decode 不能による `sourceText: null` と混同しない。`body:
 
 `path` を指定した応答の `documents[]` は要求した path の結果であり、repository の一覧ではない。
 `path` を指定した要求で provider が停止している場合、要求した path のうち cache にあるものが一件も
-無ければ 503 `UX_SOURCE_UNAVAILABLE` とし、一件でもあれば 200 で残りを `unavailable` として返す。
+無ければ `UX_SOURCE_UNAVAILABLE` とし、一件でもあれば成功応答で残りを `unavailable` として返す。
 
 ### 版と互換性
 
-`contractVersion` は整数とし、path の `/v1/` と一致させる。互換な変更では上げず、非互換な変更でだけ
-上げて新しい path で提供する。
+`contractVersion` は整数とし、要求と応答の両方に入れる。互換な変更では上げず、非互換な変更でだけ
+上げる。受け手は対応している版の要求だけを受理する。
 
 | 変更 | 扱い |
 |---|---|
@@ -297,28 +309,31 @@ consumer は応答の未知の field を無視してよいが、射影や cache 
 承認必須の行為に使わない。未知の `listing` は `cache` と同じく不完全な一覧として扱い、未知の `body` は
 本文が省かれ得るものとして扱う。
 
-要求の未知の入力は、種類で扱いを分ける。未知の query parameter は綴りの誤りを黙って無視しないよう
-`UX_REQUEST_INVALID` (422) で拒否する。JSON の要求 body の未知の field は、送り手と受け手を段階的に
-更新できるよう受け手が無視してよい。未対応の `contractVersion` の要求は、どちらの場合も拒否する。
+要求の未知の入力は、種類で扱いを分ける。読取の要求 (`ux.documents.read` と Pf の射影の読取) の `params` の
+未知の field は、綴りの誤りを黙って無視しないよう `UX_REQUEST_INVALID` で拒否する。「価値 ID を運ぶ要求」の
+未知の field は、送り手と受け手を段階的に更新できるよう受け手が無視してよい。未対応の `contractVersion` の
+要求は、どちらの場合も拒否する。
 
-Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
-`GET /api/v1/anatomia/repos/{anatomiaRepo}/ux-context?branch=<branch>&revision=<revision>` から、
-上記識別子と状態を失わない射影を返す。Pf は resolver の検証結果 `repositoryResolution` を
-`resolved / ambiguous / unregistered` のいずれかに分類し、HTTP の応答へ一対一で対応させる。
-同じ結果を 200 の payload と error の両方で表さない。
+Pf は `anatomiaRepo` を An の正規登録へ解決して、上記識別子と状態を失わない射影を返す。射影を他の
+service へ返す場合は、An と同じく [サービス間 transport](service-transport.md) で運ぶ。Pf 自身の frontend へ
+返す場合は Pf の frontend 向けの経路 (例えば
+`GET /api/v1/anatomia/repos/{anatomiaRepo}/ux-context?branch=<branch>&revision=<revision>`) で運び、
+「HTTP で運ぶ場合」に従う。Pf は resolver の検証結果 `repositoryResolution` を
+`resolved / ambiguous / unregistered` のいずれかに分類し、応答へ一対一で対応させる。
+同じ結果を成功応答の payload と error の両方で表さない。
 
 | `repositoryResolution` | 応答 |
 |---|---|
-| `resolved` | 200。射影を返す |
-| `ambiguous` | 409 `UX_REPOSITORY_AMBIGUOUS` |
-| `unregistered` | 404 `UX_REPOSITORY_UNREGISTERED` |
+| `resolved` | 成功応答。射影を返す |
+| `ambiguous` | `UX_REPOSITORY_AMBIGUOUS` |
+| `unregistered` | `UX_REPOSITORY_UNREGISTERED` |
 
 閲覧権限の無い subject は「存在の非開示」に従い `unregistered` に分類するため、権限不足を表す独立した
 値を持たない。具体 endpoint と認可方式は後続 Pf task で現行 route / schema と照合する。
 
 ### 価値 ID を運ぶ要求（未実装）
 
-上記二つの GET は価値 ID を入力に取らない。v1 で `valueIds` (互換入力 `winIds`) を受け取る要求は
+上記二つの読取は価値 ID を入力に取らない。v1 で `valueIds` (互換入力 `winIds`) を受け取る要求は
 次の二つであり、`conflicting_value_id_fields` はこの二つに対して判定する。
 
 1. [UX 価値対話契約](ux-value-dialogue.md)の対話 session 作成要求。
@@ -341,7 +356,7 @@ Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 }
 ```
 
-受け手は UX 参照を次の規則で検証する。どちらの不正も `UX_REQUEST_INVALID` (422) で要求を拒否し、
+受け手は UX 参照を次の規則で検証する。どちらの不正も `UX_REQUEST_INVALID` で要求を拒否し、
 原因を `error.diagnostics[]` に入れる。参照を黙って落として処理を続けない。
 
 | 不正 | 診断 |
@@ -355,37 +370,54 @@ Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 { "error": { "code": "UX_REPOSITORY_AMBIGUOUS", "message": "Repository registration is ambiguous", "retryable": false, "diagnostics": [] } }
 ```
 
-少なくとも `UX_UNAUTHENTICATED` (401)、`UX_ACCESS_FORBIDDEN` (403)、
-`UX_REPOSITORY_UNREGISTERED` (404)、`UX_REVISION_NOT_FOUND` (404)、`UX_REPOSITORY_AMBIGUOUS` (409)、
-`UX_REQUEST_INVALID` (422)、`UX_SOURCE_UNAVAILABLE` (503) を成功 payload と区別する。文書内容の不正は HTTP 200 内の
+少なくとも `UX_UNAUTHENTICATED`、`UX_ACCESS_FORBIDDEN`、
+`UX_REPOSITORY_UNREGISTERED`、`UX_REVISION_NOT_FOUND`、`UX_REPOSITORY_AMBIGUOUS`、
+`UX_REQUEST_INVALID`、`UX_SOURCE_UNAVAILABLE` を成功 payload と区別する。文書内容の不正は成功応答内の
 `readState: invalid` と document 診断で返す。
+
+### HTTP で運ぶ場合
+
+Pf が自身の frontend へ射影を返す経路など、[サービス間 transport](service-transport.md) の対象外の経路で
+本契約の応答を HTTP で返す場合も、`code` を正本とする。status は次のとおり対応させ、status だけから
+意味を決めない。
+
+| 応答 | status |
+|---|---|
+| 成功応答 | 200 |
+| `UX_UNAUTHENTICATED` | 401 |
+| `UX_ACCESS_FORBIDDEN` | 403 |
+| `UX_REPOSITORY_UNREGISTERED`、`UX_REVISION_NOT_FOUND` | 404 |
+| `UX_REPOSITORY_AMBIGUOUS` | 409 |
+| `UX_REQUEST_INVALID` | 422 |
+| `UX_SOURCE_UNAVAILABLE` | 503 |
 
 ### 存在の非開示
 
 対象 repository の閲覧権限が無い subject には、repository が登録済みでも未登録と同じ
-`UX_REPOSITORY_UNREGISTERED` (404) を返す。status、`code`、`message`、`diagnostics` のどれでも
-未登録の場合と区別できないようにする。したがって `UX_REVISION_NOT_FOUND` (404) と
-`UX_SOURCE_UNAVAILABLE` (503) は閲覧権限のある subject にだけ返す。
+`UX_REPOSITORY_UNREGISTERED` を返す。`code`、`message`、`diagnostics` のどれでも
+未登録の場合と区別できないようにする。したがって `UX_REVISION_NOT_FOUND` と
+`UX_SOURCE_UNAVAILABLE` は閲覧権限のある subject にだけ返す。
 
 resolver の競合は、候補を一つに推測して解決しない。競合する候補のすべてを subject が閲覧できる
-場合だけ `UX_REPOSITORY_AMBIGUOUS` (409) を返し、診断に候補を示す。閲覧できない候補が一つでも
-含まれる場合は、閲覧できる候補へ解決せず、未登録と同じ 404 を返す。閲覧できない候補の存在、件数、
-名前を status や診断で示さない。競合そのものは An の運用者向けの記録に残し、登録の修正で解消する。
+場合だけ `UX_REPOSITORY_AMBIGUOUS` を返し、診断に候補を示す。閲覧できない候補が一つでも
+含まれる場合は、閲覧できる候補へ解決せず、未登録と同じ `UX_REPOSITORY_UNREGISTERED` を返す。閲覧できない候補の存在、件数、
+名前を `code` や診断で示さない。競合そのものは An の運用者向けの記録に残し、登録の修正で解消する。
 
-`UX_ACCESS_FORBIDDEN` (403) は Tool JWT の scope 不足に限り、repository の解決より前に判定する。
-したがって 403 から repository の存在は分からない。本契約の endpoint は読取専用であり、変更提案や
+`UX_ACCESS_FORBIDDEN` は Tool JWT の scope 不足に限り、repository の解決より前に判定する。
+したがって `UX_ACCESS_FORBIDDEN` から repository の存在は分からない。本契約の operation は読取専用であり、変更提案や
 承認の権限不足は、それらを受け付ける契約が自身の error で返す。
 
 ### サービス間の認証と認可
 
 private repository の取得権限は An の server-side credential 境界に置き、Pf / browser / LLM へ
 token、credential 付き remote、local root を渡さない。ただし server credential が読めるという
-理由だけで任意の利用者へ開示しない。Pf から An への要求は次の二つを分けて運ぶ。
+理由だけで任意の利用者へ開示しない。接続の相手は [サービス間 transport](service-transport.md) の TLS の
+相互認証で確かめる。その上で、Pf から An への要求は次の二つを要求ごとに分けて運ぶ。
 
 | 運ぶもの | 方式 |
 |---|---|
-| 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1 の Tool Client JWT を `Authorization: Bearer` で送る。An は署名、期限、`scopes` を検証する |
-| 利用者 subject | Cernere が発行・署名した証明を別 header で送り、An が検証して subject を得る |
+| 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1 の Tool Client JWT を要求の `auth.service` に入れる。An は署名、期限、`scopes` を検証する |
+| 利用者 subject | Cernere が発行・署名した証明を要求の `auth.subject` に入れ、An が検証して subject を得る |
 
 利用者 subject の証明は次の要件を満たす。[FORMAT_AUTH.md](../FORMAT_AUTH.md) §2.2 の利用者 access token は
 宛先を限定する claim を持たず、そのまま転送すると受け取った service が他の service に対して再利用
@@ -394,28 +426,35 @@ token、credential 付き remote、local root を渡さない。ただし server
 - 宛先を An に限定する。An は自分宛てでない証明を拒否する。
 - 有効期間が短く、発行元の Cernere の署名を An が検証できる。
 - 閲覧、変更提案、承認のどの scope を委ねたかを含む。
+- 発行元の service と Cernere の常時セッションが保たれている間だけ有効である
+  ([service-transport.md](service-transport.md)「Cernere との常時セッション」)。An は自分の Cernere との
+  セッションを通じて、失効していないことを確かめる。
 
-Pf が自己申告する平文の user ID や role (header、query、body のいずれも) を An は認可の根拠にしない。
+Pf が自己申告する平文の user ID や role (要求のどの field でも) を An は認可の根拠にしない。
 認証の失敗は repository の解決より前に判定し、次のように返す。
 
 | 状況 | 応答 |
 |---|---|
-| Tool JWT が無い、署名不正、期限切れ | `UX_UNAUTHENTICATED` (401) |
-| 利用者 subject の証明が付いているが、署名不正、期限切れ、または宛先が An でない | `UX_UNAUTHENTICATED` (401)。subject 無しへ読み替えて続行しない |
-| Tool JWT の scope が不足 | `UX_ACCESS_FORBIDDEN` (403) |
-| Tool JWT は有効で、利用者 subject の証明が無い | 利用者 subject 無しとして扱う。private repository は「存在の非開示」に従い 404 |
+| Tool JWT が無い、署名不正、期限切れ | `UX_UNAUTHENTICATED` |
+| 利用者 subject の証明が付いているが、署名不正、期限切れ、または宛先が An でない | `UX_UNAUTHENTICATED`。subject 無しへ読み替えて続行しない |
+| 利用者 subject の証明が失効している、または An 自身の Cernere とのセッションが切れていて確かめられない | `UX_UNAUTHENTICATED`。subject 無しへ読み替えて続行しない |
+| Tool JWT の scope が不足 | `UX_ACCESS_FORBIDDEN` |
+| Tool JWT は有効で、利用者 subject の証明が無い | 利用者 subject 無しとして扱う。private repository は「存在の非開示」に従い `UX_REPOSITORY_UNREGISTERED` |
 
 次は本契約では未確定であり、An / Pf の実装着手前に後続 task で確定する。
 
-- 上の要件を満たす証明を Cernere が発行する方式 (token の交換など) と、それを運ぶ header 名
+- 上の要件を満たす証明を Cernere が発行する方式。Cernere の一操作ごとの委譲 (有効 30 秒、一回限り、
+  宛先を固定。Cernere `spec/feature/composite-operation-delegation.md`) は要件に近いが、HTTP の method、
+  path、header の digest に束縛する仕様である。[サービス間 transport](service-transport.md) の要求へ
+  束縛する形は Cernere 側で定める必要がある
 - An が要求する Tool scope の名前
 - 利用者のいない定期検査や非同期の委託が private repository を読むための権限の与え方
 
 閲覧、変更提案、承認の権限は別々に検査する。
 
-本契約が定める endpoint は読取専用の REST である。[RULE.md](../RULE.md) §1.2 の WebSocket 規約は
-各サービスと Cernere の間の通信を対象とし、An と Pf の間の読取 REST を禁じない。変更提案や承認などの
-書き込みは本契約の endpoint に含めず、各サービスの書き込み経路の規約に従う。
+本契約が定める operation は読取専用である。[RULE.md](../RULE.md) §1.2 の WebSocket 規約は
+各サービスと Cernere の間の通信を対象とし、An と Pf の間の読取を禁じない。変更提案や承認などの
+書き込みは本契約の operation に含めず、各サービスの書き込み経路の規約に従う。
 
 ## 受け入れケース
 
@@ -433,25 +472,27 @@ Pf が自己申告する平文の user ID や role (header、query、body のい
 | 一文書に `UX-W1` が二件 | `invalid` と `duplicate_value_id` |
 | 別文書に同じ `UX-W1` | 単独では異常にせず文書 ID と組で参照 |
 | 新旧価値見出しの文書 | どちらも同じ抽出結果になる |
-| 要求 payload の `valueIds` と `winIds` が不一致 | `UX_REQUEST_INVALID` (422) と `conflicting_value_id_fields`。一方を推測しない |
+| 要求 payload の `valueIds` と `winIds` が不一致 | `UX_REQUEST_INVALID` と `conflicting_value_id_fields`。一方を推測しない |
 | `product_ux` 切れ、価値 ID 重複、repository alias 競合が同時発生 | 三診断を同時に返す |
 | main の cache を feature branch として要求 | `stale`。現行版の承認・委託に使わない |
 | 元文書 hash は同じだが参照先 domain spec が変更 | dependency fingerprint 不一致で `stale` |
 | stale cache があり provider も停止 | stale 本文を明示表示し `provider_unavailable` も返す |
-| private repository の閲覧権限無し | 未登録と区別できない 404 `UX_REPOSITORY_UNREGISTERED`。token、local path を漏らさない |
-| server credential は読取可だが利用者 subject は権限無し | 同じ 404。server 権限だけで開示しない |
-| Tool JWT の scope が不足 | 403 `UX_ACCESS_FORBIDDEN`。登録済みか未登録かで応答が変わらない |
-| Tool JWT は有効だが利用者 subject の証明が無い、または平文の user ID だけを付けた要求 | private repository は未登録と同じ 404。本文を返さない |
-| Tool JWT が無い、または期限切れの利用者 subject の証明を付けた要求 | 401 `UX_UNAUTHENTICATED`。subject 無しとして続行しない |
-| 宛先が An でない利用者 subject の証明、または転送された利用者 access token | 401 `UX_UNAUTHENTICATED` |
-| 競合する二候補のうち一方しか閲覧できない subject | 未登録と同じ 404。閲覧できる側へ解決せず、もう一方の存在も示さない |
-| provider 停止、要求 repository の cache が一件も無い | 503 `UX_SOURCE_UNAVAILABLE`。空の 200 にしない |
-| provider 停止、cache に一部の文書だけがある | 200、`listing: cache`。一覧に無い文書を `missing` と扱わない |
-| provider 停止、`path` で cache にある文書と無い文書を要求 | 200。cache に無い path は `missing` ではなく `unavailable` |
-| provider 停止、`path` で要求した文書が一件も cache に無い | 503 `UX_SOURCE_UNAVAILABLE` |
-| provider から文書一覧は取れたが一文書の bytes だけ取得失敗 | 200。その document だけ `unavailable` と `cache: null` |
+| private repository の閲覧権限無し | 未登録と区別できない `UX_REPOSITORY_UNREGISTERED`。token、local path を漏らさない |
+| server credential は読取可だが利用者 subject は権限無し | 同じ `UX_REPOSITORY_UNREGISTERED`。server 権限だけで開示しない |
+| Tool JWT の scope が不足 | `UX_ACCESS_FORBIDDEN`。登録済みか未登録かで応答が変わらない |
+| Tool JWT は有効だが利用者 subject の証明が無い、または平文の user ID だけを付けた要求 | private repository は未登録と同じ `UX_REPOSITORY_UNREGISTERED`。本文を返さない |
+| Tool JWT が無い、または期限切れの利用者 subject の証明を付けた要求 | `UX_UNAUTHENTICATED`。subject 無しとして続行しない |
+| 宛先が An でない利用者 subject の証明、または転送された利用者 access token | `UX_UNAUTHENTICATED` |
+| Pf と Cernere のセッションが切れる前に発行された利用者 subject の証明を、切れた後に付けた要求 | `UX_UNAUTHENTICATED`。Pf がセッションを張り直していても受理しない |
+| An と Cernere のセッションが切れている間に、利用者 subject の証明を付けた要求 | `UX_UNAUTHENTICATED`。subject 無しとして続行しない |
+| 競合する二候補のうち一方しか閲覧できない subject | 未登録と同じ `UX_REPOSITORY_UNREGISTERED`。閲覧できる側へ解決せず、もう一方の存在も示さない |
+| provider 停止、要求 repository の cache が一件も無い | `UX_SOURCE_UNAVAILABLE`。空の成功応答にしない |
+| provider 停止、cache に一部の文書だけがある | 成功応答、`listing: cache`。一覧に無い文書を `missing` と扱わない |
+| provider 停止、`path` で cache にある文書と無い文書を要求 | 成功応答。cache に無い path は `missing` ではなく `unavailable` |
+| provider 停止、`path` で要求した文書が一件も cache に無い | `UX_SOURCE_UNAVAILABLE` |
+| provider から文書一覧は取れたが一文書の bytes だけ取得失敗 | 成功応答。その document だけ `unavailable` と `cache: null` |
 | 現行取得の document と cache 由来の `stale` document が同じ応答に混在 | 各 document の `cache` で取得元を区別できる |
-| UX 参照が、固定した版の文書に無い価値 ID を含む | `UX_REQUEST_INVALID` (422) と `broken_value_reference`。その参照を落として続行しない |
+| UX 参照が、固定した版の文書に無い価値 ID を含む | `UX_REQUEST_INVALID` と `broken_value_reference`。その参照を落として続行しない |
 | 同名だが remote が異なる二 repository を、両方閲覧できる subject が要求 | resolver は `ambiguous`、一方を推測しない |
 | 非 UI の API / CLI UX | 画面定義なしで問題・価値・シナリオを返す |
 | 承認 record の無い document | `approval.recordId / approverRole / approvedAt` が null。top-level に `approvalState` を置かない |
@@ -459,16 +500,16 @@ Pf が自己申告する平文の user ID や role (header、query、body のい
 | consumer が未知の診断 code (severity `error`) を受信 | 捨てずに error として扱い、その document を正常な入力にしない |
 | consumer が未知の `readState` または `approval.state` を受信 | `ready` / `approved` に読み替えず、承認必須の行為に使わない |
 | consumer が未対応の `contractVersion` を受信 | payload 全体を拒否し、読めた field だけで処理を続けない |
-| 未知の query parameter を付けた要求 | `UX_REQUEST_INVALID` (422)。黙って無視しない |
-| JSON の要求 body に未知の field | 受け手は無視して処理できる |
+| 読取の要求の `params` に未知の field | `UX_REQUEST_INVALID`。黙って無視しない |
+| 価値 ID を運ぶ要求に未知の field | 受け手は無視して処理できる |
 | consumer が未知の `listing` を受信 | 不完全な一覧として扱い、一覧に無い文書を `missing` としない |
-| `body=none` で取得 | `sourceText` と `ux.bodyMarkdown` が null、`body: none`、`contentHash` と診断は `body=full` と一致 |
+| `body: none` で取得 | `sourceText` と `ux.bodyMarkdown` が null、`body: none`、`contentHash` と診断は `body: full` と一致 |
 | `path` に存在しない path を指定 (provider 稼働中) | その path の `missing` document を返し、空配列にしない |
-| `path` に `spec/ux/` の外の file を指定 | `UX_REQUEST_INVALID` (422)。存在、hash、本文のどれも返さない |
-| `branch` 無しで `revision` だけを指定 | `UX_REQUEST_INVALID` (422) |
+| `path` に `spec/ux/` の外の file を指定 | `UX_REQUEST_INVALID`。存在、hash、本文のどれも返さない |
+| `branch` 無しで `revision` だけを指定 | `UX_REQUEST_INVALID` |
 | 大文字小文字だけが異なる path を要求 | 完全一致しなければ `missing`。別の文書へ読み替えない |
-| `revision` が指定 `branch` から到達できない | `UX_REVISION_NOT_FOUND` (404)。別の branch から読まない |
-| 短縮 commit ID を `revision` に指定 | `UX_REQUEST_INVALID` (422) |
+| `revision` が指定 `branch` から到達できない | `UX_REVISION_NOT_FOUND`。別の branch から読まない |
+| 短縮 commit ID を `revision` に指定 | `UX_REQUEST_INVALID` |
 
 ## 後続所有者
 
