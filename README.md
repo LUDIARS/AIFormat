@@ -42,6 +42,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 
 - [`FORMAT_SPEC.md`](./FORMAT_SPEC.md) — 仕様書記法 (spec/ の標準9分類 data/domains/faq/feature/interface/knowledge/plan/setup/test、拡張可能な分類、ドキュメント充実度)
 - [`FORMAT_LKF.md`](./FORMAT_LKF.md) — 知識カード、原文、有向辺の交換形式（LKF 0.1）
+- [`FORMAT_LKF_CARD.md`](./FORMAT_LKF_CARD.md) — LKF に入れる論文カードの原文（Markdown）の雛形と、取得役の書き方
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)
