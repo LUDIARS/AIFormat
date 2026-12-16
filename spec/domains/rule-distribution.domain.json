@@ -1,0 +1,12 @@
+{
+  "name": "rule-distribution",
+  "description": "ルールとスキル・コマンドを各プロジェクトの作業ツリーへ写す同期スクリプトと、配布するスキル・コマンドの本文を所有する。埋め込むルールの本文 (design-rules) と C++ のツール設定の同期 (cpp-coding-rules) は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^sync(-local)?\\.sh$" },
+    { "pathPattern": "(^|/)\\.claude/" },
+    { "pathPattern": "(^|/)spec/(feature|interface|setup)/rule-distribution[^/]*\\.md$" }
+  ],
+  "specRefs": ["spec/feature/rule-distribution.md", "spec/interface/rule-distribution.md", "spec/setup/rule-distribution.md"]
+}

@@ -9,6 +9,26 @@
     },
     {
       "pathPattern": "(^|/)scripts/github-repository-reset\\.mjs$"
+    },
+    {
+      "pathPattern": "(^|/)scripts/REPOSITORY_RESET\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)scripts/github-repository-reset\\.example\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)skills/github-history-migration/"
+    },
+    {
+      "pathPattern": "(^|/)spec/(feature|test|tasks)/[^/]*repository-reset[^/]*\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)spec/plan/problem_logs/2026-07-28-public-repository-local-identity-and-reset\\.md$"
     }
+  ],
+  "specRefs": [
+    "scripts/REPOSITORY_RESET.md",
+    "spec/feature/repository-reset-handoff.md",
+    "spec/test/repository-reset-validation.md"
   ]
 }

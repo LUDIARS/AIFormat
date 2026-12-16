@@ -39,7 +39,7 @@ Manus / Tirocinium 等) と、移行中のサービス (Cernere 等) は C++ 版
 - 移している間は、TypeScript 版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
   `migrations/` はどちらの版からも同じ規則 (RULE.md §2) で適用する。
 - UI (Web フロントエンド) は移さない。下の「フロントエンド (Web)」のまま。
-- C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./RULE_CODE_CPP.md) に従う。
+- C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) に従う。
 
 ## サーバーサイド C++ スタック
 

@@ -7,7 +7,7 @@ AIFormat のフォーマット群 (`REVIEW.md` / `FORMAT_SPEC.md` 等) を、実
 
 | プロンプト | 用途 | 成果物 |
 |-----------|------|--------|
-| [`REVIEW_FULL.md`](./REVIEW_FULL.md) | フルレビュー (デイリー / リリース前。リポジトリ全体) | `review/<日付>/` 一式 + `latest.json` |
+| [`REVIEW_FULL.md`](./REVIEW_FULL.md) | フルレビュー (デイリー / リリース前。リポジトリ全体) | `review/<日付>/` 一式 + `latest.json` (コミットしない) |
 | [`REVIEW_PR.md`](./REVIEW_PR.md) | PR 差分レビュー (REVIEW.md「軽量プロファイル」) | PR インラインコメント + サマリ |
 | [`SPEC_GAP.md`](./SPEC_GAP.md) | 仕様欠落の検知 + spec 自動生成 (デイリーレビュー / AUTOFIX 連携) | 検知レポート + spec 生成 PR |
 

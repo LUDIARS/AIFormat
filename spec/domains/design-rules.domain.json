@@ -1,0 +1,14 @@
+{
+  "name": "design-rules",
+  "description": "LUDIARS 全リポジトリ共通の設計ルール (RULE*)、作業の枠組み (HARNESS)、仕様・認証・ハンドブック・Cc ハーネスの書式 (FORMAT_*) の本文と、セキュリティ方針の計画文書を所有する。C++ の規約 (cpp-coding-rules)、UX の書式 (core-domain-ux)、レビューの書式 (review-format)、サービス間の契約 (service-protocol) は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^RULE[^/]*\\.md$" },
+    { "pathPattern": "^HARNESS\\.md$" },
+    { "pathPattern": "^FORMAT_(AUTH|CC_HARNESS|HANDBOOK|SPEC)\\.md$" },
+    { "pathPattern": "(^|/)examples/handbook/" },
+    { "pathPattern": "(^|/)spec/plan/2026-11-08-security-policy-gaps\\.md$" }
+  ],
+  "specRefs": ["HARNESS.md", "RULE.md", "FORMAT_SPEC.md"]
+}

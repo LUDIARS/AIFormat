@@ -1,0 +1,14 @@
+{
+  "name": "harness-checks",
+  "description": "判断を挟まずに決められるルール違反を落とす決定的チェック (harness-check と check-*)、spec の雛形の配置、他リポジトリから呼ぶ再利用可能ワークフロー、未実装の検査の設計文書を所有する。検査が根拠にするルールの本文 (design-rules) は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "(^|/)scripts/(harness-check|check-[^/]+|scaffold-spec)\\.mjs$" },
+    { "pathPattern": "(^|/)scripts/HARNESS_CHECKS\\.md$" },
+    { "pathPattern": "(^|/)script_design/" },
+    { "pathPattern": "(^|/)\\.github/workflows/" },
+    { "pathPattern": "(^|/)spec/(feature|interface|setup|test)/(harness-checks|local-verification|test-overview)[^/]*\\.md$" }
+  ],
+  "specRefs": ["scripts/HARNESS_CHECKS.md", "spec/feature/harness-checks.md", "spec/interface/harness-checks.md"]
+}

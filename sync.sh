@@ -1,28 +1,37 @@
 #!/bin/bash
-# AIFormat の .claude/ skills をターゲットプロジェクトに同期する
+# AIFormat のスキル・コマンド・ルールを複数のプロジェクトへ同期する
 #
 # Usage:
-#   ./sync.sh                     # 全プロジェクトに同期
-#   ./sync.sh /path/to/project    # 特定プロジェクトに同期
+#   ./sync.sh                     # 導入済みの全プロジェクトに同期
+#   ./sync.sh /path/to/project    # 指定したプロジェクトに同期 (初回の導入はこちら)
 #
-# AIFormat の skills/ をプロジェクトの .claude/skills/ にコピーし、
-# RULE*.md / FORMAT*.md を CLAUDE.md に include 参照として追記する。
+# 引数が無いときは、AIFormat と同じ階層にあるディレクトリのうち、CLAUDE.md に
+# <!-- BEGIN AIFormat --> の区間を既に持つもの (導入済みのプロジェクト) を対象にする。
+# まだ導入していないプロジェクトには、パスを引数で明示して同期する。
+#
+# 1 プロジェクト分の処理は sync-local.sh が行う。同期する内容はそちらの冒頭を参照。
 
 set -euo pipefail
 
 AIFORMAT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SKILLS_DIR="$AIFORMAT_DIR/.claude/skills"
+PARENT="$(dirname "$AIFORMAT_DIR")"
 
-# ターゲットプロジェクト一覧 (引数がなければデフォルト)
+TARGETS=()
 if [ $# -gt 0 ]; then
   TARGETS=("$@")
 else
-  PARENT="$(dirname "$AIFORMAT_DIR")"
-  TARGETS=(
-    "$PARENT/Cernere"
-    "$PARENT/Schedula"
-    "$PARENT/ars"
-  )
+  for dir in "$PARENT"/*/; do
+    dir="${dir%/}"
+    [ "$dir" = "$AIFORMAT_DIR" ] && continue
+    if [ -f "$dir/CLAUDE.md" ] && grep -q '<!-- BEGIN AIFormat -->' "$dir/CLAUDE.md"; then
+      TARGETS+=("$dir")
+    fi
+  done
+fi
+
+if [ ${#TARGETS[@]} -eq 0 ]; then
+  echo "同期先が無い。初回の導入は ./sync.sh /path/to/project のようにパスを指定する。"
+  exit 0
 fi
 
 for TARGET in "${TARGETS[@]}"; do
@@ -30,49 +39,8 @@ for TARGET in "${TARGETS[@]}"; do
     echo "[skip] $TARGET (not found)"
     continue
   fi
-
-  PROJECT_NAME="$(basename "$TARGET")"
-  echo "[sync] $PROJECT_NAME"
-
-  # .claude/skills/ にスキルをコピー
-  mkdir -p "$TARGET/.claude/skills"
-
-  if [ -d "$SKILLS_DIR" ]; then
-    for skill in "$SKILLS_DIR"/*.md; do
-      [ -f "$skill" ] || continue
-      FILENAME="$(basename "$skill")"
-      # aiformat- プレフィックスを付けてコピー（プロジェクト固有スキルと区別）
-      cp "$skill" "$TARGET/.claude/skills/aiformat-$FILENAME"
-    done
-    echo "  Skills: $(ls "$SKILLS_DIR"/*.md 2>/dev/null | wc -l) files copied"
-  fi
-
-  # CLAUDE.md にルールファイルの内容を埋め込む
-  CLAUDE_MD="$TARGET/CLAUDE.md"
-
-  # 既存の AIFormat セクションを除去
-  if [ -f "$CLAUDE_MD" ]; then
-    sed -i '/<!-- BEGIN AIFormat -->/,/<!-- END AIFormat -->/d' "$CLAUDE_MD"
-  fi
-
-  # AIFormat セクションを追記
-  {
-    echo ""
-    echo "<!-- BEGIN AIFormat -->"
-    echo "# AIFormat Rules"
-    echo ""
-    for rule in "$AIFORMAT_DIR"/RULE*.md; do
-      [ -f "$rule" ] || continue
-      echo "## $(basename "$rule" .md)"
-      echo ""
-      cat "$rule"
-      echo ""
-    done
-    echo "<!-- END AIFormat -->"
-  } >> "$CLAUDE_MD"
-
-  echo "  CLAUDE.md: AIFormat rules appended"
+  bash "$AIFORMAT_DIR/sync-local.sh" "$TARGET"
   echo ""
 done
 
-echo "Done."
+echo "All done: ${#TARGETS[@]} 件"

@@ -1,0 +1,11 @@
+{
+  "name": "service-protocol",
+  "description": "複数の LUDIARS サービスが同じ意味で読み書きする契約の正本 (protocol/) と、その作業文書を所有する。1 つのサービスだけが所有する API と、各サービスの実装は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "(^|/)protocol/" },
+    { "pathPattern": "(^|/)spec/tasks/2026-09-07-praeforma-save-format\\.md$" }
+  ],
+  "specRefs": ["protocol/README.md"]
+}

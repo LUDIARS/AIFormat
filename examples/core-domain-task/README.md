@@ -13,7 +13,7 @@ UX の「勝ち」から実装と検証までを読み通せる最小構成。
 6. [観測](runtime/observe.mjs) / [受け入れ](runtime/acceptance.mjs): 実行と現在版の照合。
 
 Anatomia / Praeforma が参照する UX は同じファイル。書式は [FORMAT_UX.md](../../FORMAT_UX.md)、
-consumer の契約は [共通参照仕様](../../spec/interface/core-domain-ux-consumers.md)。
+consumer の契約は [共通参照仕様](../../protocol/core-domain-ux-consumers.md)。
 ここに存在するのは資料と実行サンプルで、両サービスの自動読取を有効にするものではない。
 
 ## 実行方法 (明示的に検証を許可された時のみ)

@@ -1,0 +1,15 @@
+{
+  "name": "repository-meta",
+  "description": "AIFormat 自身の索引と台帳 (README、ライセンス、gitignore、版の記録、Anatomia と Augur の設定、ドメイン定義、扱うデータの宣言) と、特定のドメインに属さない計画文書を所有する。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^(README\\.md|LICENSE|\\.gitignore|\\.revisor-version)$" },
+    { "pathPattern": "^\\.(anatomia|augur)/" },
+    { "pathPattern": "^spec/domains/" },
+    { "pathPattern": "^spec/data/" },
+    { "pathPattern": "(^|/)spec/plan/2026-09-04-public-identifier-rename\\.md$" },
+    { "pathPattern": "(^|/)spec/plan/problem_logs/2026-09-07-residual-task-eof-whitespace\\.md$" }
+  ],
+  "specRefs": ["README.md", "spec/data/data-schema.md"]
+}

@@ -5,7 +5,7 @@ kind: 設計相談
 created: 2026-09-07
 memory_links:
   - spec/tasks/core-domain-ux-contract-sample.md
-  - spec/interface/core-domain-ux-consumers.md
+  - protocol/core-domain-ux-consumers.md
   - FORMAT_UX.md
 ---
 # Anatomia と Praeforma の共通 UX 参照を導入可能な契約にする
@@ -23,7 +23,7 @@ memory_links:
 
 ## スコープ (編集可ディレクトリ)
 
-FORMAT_UX.md、spec/interface/core-domain-ux-consumers.md、spec/feature/、examples/core-domain-task/spec/ux/。他サービスのコードは対象外。
+FORMAT_UX.md、protocol/core-domain-ux-consumers.md、spec/feature/、examples/core-domain-task/spec/ux/。他サービスのコードは対象外。
 
 ## 作業条件
 

@@ -5,7 +5,7 @@ kind: 設計相談
 created: 2026-09-07
 memory_links:
   - spec/tasks/core-domain-ux-contract-sample.md
-  - spec/interface/core-domain-ux-consumers.md
+  - protocol/core-domain-ux-consumers.md
   - FORMAT_UX.md
 ---
 # 契約観測サンプルから本番実装への導入契約を定義する
