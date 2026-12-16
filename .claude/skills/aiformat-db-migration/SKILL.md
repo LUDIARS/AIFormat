@@ -1,6 +1,6 @@
 ---
-description: DBマイグレーションの実装ルール。新規マイグレーション作成時・マイグレーションランナー実装時に適用。
-globs: ["**/migrations/**", "**/migrate.ts", "**/migrate.rs"]
+name: aiformat-db-migration
+description: "DBマイグレーションの実装ルール。新規マイグレーション作成時・マイグレーションランナー実装時に適用。 対象ファイル: **/migrations/**, **/migrate.ts, **/migrate.rs"
 ---
 
 # DB マイグレーションルール

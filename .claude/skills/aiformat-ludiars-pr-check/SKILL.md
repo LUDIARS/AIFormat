@@ -1,3 +1,8 @@
+---
+name: aiformat-ludiars-pr-check
+description: "LUDIARS org 配下のクローン済みリポジトリについて、オープン PR の状況を横断的に確認する。"
+---
+
 # LUDIARS PR 状況確認スキル
 
 LUDIARS org 配下の全クローン済みリポジトリについて、オープン PR の状況を横断的に確認する。

@@ -1,3 +1,8 @@
+---
+name: aiformat-npm-scripts-crossplatform
+description: "package.json の scripts を Windows (cmd.exe) と Linux / macOS (bash) の両方で動かす書き方。npm scripts を追加・変更するときに適用。"
+---
+
 # npm scripts クロスプラットフォーム記法
 
 package.json の scripts を Windows (cmd.exe) と Linux/macOS (bash) の両方で動作させるためのルール。

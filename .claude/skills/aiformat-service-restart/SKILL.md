@@ -1,6 +1,6 @@
 ---
-description: サービス修正後の再起動判定。ホットデプロイ可否で実行を分岐する。
-globs: ["**/docker-compose*.yaml", "**/docker-compose*.yml", "**/src/**", "**/server/**", "**/vite.config.*"]
+name: aiformat-service-restart
+description: "サービス修正後の再起動判定。ホットデプロイ可否で実行を分岐する。 対象ファイル: **/docker-compose*.yaml, **/docker-compose*.yml, **/src/**, **/server/**, **/vite.config.*"
 ---
 
 # サービス再起動ルール

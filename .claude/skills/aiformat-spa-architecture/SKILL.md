@@ -1,3 +1,8 @@
+---
+name: aiformat-spa-architecture
+description: "LUDIARS の Web サービスの SPA 構成 (技術スタック、REST と WebSocket の使い分け、ディレクトリ構成)。Web フロントエンドを新設・変更するときに適用。"
+---
+
 # SPA アーキテクチャスキル
 
 LUDIARS ファミリーの Web サービスはすべて SPA (Single Page Application) 構成とする。

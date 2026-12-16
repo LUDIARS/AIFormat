@@ -1,6 +1,6 @@
 ---
-description: Drizzle ORM の使い方ルール。DB スキーマ作成・リポジトリ層実装・マイグレーション・Drizzle Studio 使用時に適用。
-globs: ["**/db/schema.ts", "**/db/repository.ts", "**/drizzle.config.ts", "**/db/connection.ts"]
+name: aiformat-drizzle-orm
+description: "Drizzle ORM の使い方ルール。DB スキーマ作成・リポジトリ層実装・マイグレーション・Drizzle Studio 使用時に適用。 対象ファイル: **/db/schema.ts, **/db/repository.ts, **/drizzle.config.ts, **/db/connection.ts"
 ---
 
 # Drizzle ORM ルール

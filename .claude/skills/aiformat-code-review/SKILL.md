@@ -1,3 +1,8 @@
+---
+name: aiformat-code-review
+description: "AIFormat のルール (RULE_TECH_STACK.md と各プロジェクトの CLAUDE.md) に基づいてコードベースをレビューする。ルール違反の洗い出しを頼まれたときに使う。"
+---
+
 # コードレビュースキル
 
 AIFormat ルール (RULE_TECH_STACK.md, 各プロジェクトの CLAUDE.md) に基づき、コードベースをレビューする。
