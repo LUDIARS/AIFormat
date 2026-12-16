@@ -92,7 +92,9 @@ UX から導く業務不変条件はドメイン仕様へ、計測予算はテ�
 
 - `status` は本文の作成 lifecycle (`draft / review / published / retired`) を表し、人間承認と分ける。
 - LLM は `draft` を作る。人間の確認なしに本文 lifecycle を進めず、版別承認も作らない。
-- 承認時には文書 ID とその内容ハッシュ、承認者の役割、承認記録を紐付ける。
+- 承認は repository、文書 ID、内容ハッシュ、承認の対象範囲に結び付け、承認者の役割、承認時刻、
+  承認記録の ID を残す (項目の正本は
+  [ux-reference-read-contract.md](protocol/ux-reference-read-contract.md)「版別承認」)。
   旧文書の `status: approved` は互換 reader が読めるが、その自己記載だけを承認証跡にしない。
 - 問題・価値・制約が変わったら承認を再評価する。変更前の承認・観測を使い回さない。
 - Praeforma の会話による修正は変更提案として扱い、対象リポジトリへの変更とレビューを経て反映する。

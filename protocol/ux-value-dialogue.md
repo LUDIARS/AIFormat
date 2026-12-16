@@ -70,8 +70,8 @@ exceptions / delegatedScope / score / retrievedAt` を記録する。人間が�
 
 ## 対話 session の v1 payload 案（未実装）
 
-Pf の後続実装では、例えば `POST /api/v1/ux-dialogue/sessions` へ次を渡す。endpoint と保存 schema は
-Pf の現行 route / 権限設計と照合して確定する。
+Pf の後続実装では、例えば `POST /api/projects/{pid}/ux-dialogue/sessions` へ次を渡す。endpoint と
+保存 schema は Pf の現行 route / 権限設計と照合して確定する。
 
 ```json
 {
@@ -82,7 +82,7 @@ Pf の現行 route / 権限設計と照合して確定する。
     "documentId": "UX-PRODUCT",
     "contentHash": "<sha256>",
     "branch": "main",
-    "revision": "abc123"
+    "revision": "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"
   },
   "valueIds": ["UX-W1"],
   "locale": "ja-JP",
@@ -90,13 +90,23 @@ Pf の現行 route / 権限設計と照合して確定する。
 }
 ```
 
+`document` と `valueIds` は [UX 参照読取契約](ux-reference-read-contract.md)の「価値 ID を運ぶ要求」の
+UX 参照であり、同契約の規則で検証する。互換入力の `winIds` を受け取る場合の扱い、subject の閲覧権限を
+先に確かめること、`conflicting_value_id_fields` と `broken_value_reference` の拒否は同契約に従う。
+
 session 応答は `sessionId / conversationVersion / baseContentHash / findings[] / nextQuestions[] /
 resolvedQuestionIds[]` を返す。質問回答は例えば
-`POST /api/v1/ux-dialogue/sessions/{sessionId}/answers` に
+`POST /api/projects/{pid}/ux-dialogue/sessions/{sessionId}/answers` に
 `conversationVersion / questionId / answerKind / selectedOptionId? / freeText?` を渡す。
 版が古ければ 409 `UX_DIALOGUE_VERSION_CONFLICT`、base 文書が変われば 409
 `UX_DIALOGUE_BASE_STALE`、権限不足は 403 `UX_DIALOGUE_FORBIDDEN`、根拠不足で提案を作れない場合は
-422 `UX_DIALOGUE_UNRESOLVED` とし、成功扱いへ fallback しない。
+422 `UX_DIALOGUE_UNRESOLVED` とし、成功扱いへ fallback しない。error の body は
+[UX 参照読取契約](ux-reference-read-contract.md)と同じ envelope
+(`{ "error": { "code", "message", "retryable", "diagnostics" } }`) とする。
+
+session の作成と回答は追記であり、既存の record を削除も上書きもしない。回答の修正と撤回も新しい
+record として残す。正本への変更提案の送出は [RULE.md](../RULE.md) §1 の破壊的操作の規約 (認証済みで
+接続中のセッションからだけ受け付ける) に従う。
 
 上の endpoint と status は、browser や mobile から Pf の frontend 向けの経路で受ける場合の形である。
 他の service が同じ session・question・answer・proposal を運ぶ場合は
@@ -134,7 +144,7 @@ CLI / API / agent 間利用では同じ session・question・answer・proposal s
 | 古い tab から旧 conversation version で回答 | 409、現行回答を失わない |
 | base content hash が変わった | proposal を stale にし、再baseなしで正本へ送らない |
 | 再解析で LLM の質問案が変わった | 人間回答を保持し、前提が変わった回答だけ再確認する |
-| 問いが解決済みだが正本未承認 | resolved と unapproved を同時に示す |
+| 問いが解決済みだが正本未承認 | 問いの解決と、`approved` でない `approval.state` を別々に示す |
 | 機械契約合格、UX 人間評価なし | 契約合格だけを価値達成と表示しない |
 | mobile の長い対話 | 一論点ずつ進め、戻る・保留・修正ができる |
 | 非 UI API の UX | scene を要求せず構造化 question / answer を返す |

@@ -19,9 +19,9 @@ Cernere は汎用認証プラットフォーム & データリレーサーバー
 | サーバー | C++ ([`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md)「サーバーサイド C++ スタック」) |
 | データベース | PostgreSQL 17 |
 | セッションストア | Redis 7（TTL 7日） |
-| 認証方式 | GitHub OAuth / Google OAuth / bcrypt パスワード |
+| 認証方式 | パスキー (WebAuthn)。OAuth (GitHub / Google) はアカウントの連携だけに使う ([`FORMAT_AUTH.md`](./FORMAT_AUTH.md) §2.1) |
 | MFA | TOTP / SMS (AWS SNS) / Email (AWS SES) |
-| トークン | JWT（アクセス: 60分、リフレッシュ: 30日） |
+| トークン | Cernere 自身の利用者 token は JWT（アクセス: 15分、リフレッシュ: 30日）。サービスが受け取るのは宛先つきの PASETO v4.public（15分） |
 | フロントエンド | React 19 + React Router 7 + TypeScript + Vite |
 
 ### 1.2 実装手順

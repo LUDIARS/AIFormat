@@ -13,14 +13,15 @@ status: planned
 
 ## 文書識別
 
-両 consumer は `repositoryId / path / documentId / contentHash` を同じ意味で保持する。
+両 consumer は `repositoryId / path / documentId / contentHash` と、読んだ `branch / revision` を
+同じ意味で保持する。
 詳細な解決規則、状態軸、診断、cache、v1 payload は
 [UX 参照読取契約](ux-reference-read-contract.md)を正本とする。
 `documentId` は frontmatter の `id`、`repositoryId` は Anatomia に登録された正規 repository の
-安定 ID であり、API の任意の `projectId` を無条件に転記しない。Praeforma は `anatomiaRepo`
-resolver で登録との対応を検証する。alias、worktree、同名の別 repository は診断対象とする。
-`contentHash` は正本ファイルの UTF-8 バイト列に対する SHA-256。読み取り時に改行や Unicode を
-正規化しない。パスは対象リポジトリ内の相対パス。
+安定 ID であり、API の任意の `projectId` を無条件に転記しない。Praeforma は `anatomiaRepo` を
+Anatomia に渡し、登録との対応を Anatomia に解決させる。alias、worktree、同名の別 repository は診断対象とする。
+`contentHash` は対象 revision の commit に記録された正本ファイルのバイト列に対する SHA-256。
+読み取り時に改行や Unicode を正規化しない。パスは対象リポジトリ内の相対パス。
 派生表示・キャッシュは元の ID とハッシュを必ず保持し、同名文書だけで対応付けない。
 
 価値 ID は `documentId` 内で安定かつ一意とする。同じ価値 ID を別文書で使うことはできるため、
@@ -54,7 +55,7 @@ resolver で登録との対応を検証する。alias、worktree、同名の別 
 `authoredLifecycle: draft` へ分解する。原文と参照整合を再検証できた場合だけ `readState: ready`、
 検証不能なら `stale` または `unavailable` と診断を返す。新規 API は `draft` を read state として返さない。
 `ready + unreviewed` は閲覧できるが、承認済み入力としての委託・受け入れには使えない。
-承認 provider が未対応なら `approvalState: unknown`、照会失敗なら `unavailable` とし、
+承認 provider が未対応なら `approval.state: unknown`、照会失敗なら `unavailable` とし、
 どちらも閲覧だけを許可して承認必須の行為には使わない。
 `approved` 以外の承認状態 (`changes_requested / revoked / stale` を含む) はすべて
 同様に扱い、承認済み入力にしない。
@@ -64,7 +65,7 @@ consumer 非対応時は文書を手動参照できる。自動ゲート未導�
 
 ## 受け入れ確認
 
-- 両 consumer に同じサンプルを与えると文書 ID・価値 ID・ハッシュが一致する。
+- 両 consumer に同じ commit の同じサンプルを与えると 6 識別子と価値 ID が一致する。
 - 一方のキャッシュを古くすると stale となり、その版では新しい委託を受理しない。
 - 参照切れ、重複 ID、draft lifecycle、文書の変更後の古い承認をそれぞれ検知する。
 - 非 UI プロダクトでも画面定義を要求せず問題・価値・シナリオを参照できる。

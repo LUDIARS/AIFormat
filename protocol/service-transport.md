@@ -111,7 +111,8 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 ```
 
 本書が定める `code` は `TRANSPORT_MALFORMED` と `TRANSPORT_OPERATION_UNKNOWN` の二つである。
-それ以外の `code` は各契約が定める。
+それ以外の `code` は各契約が定める。`retryable` は、要求を変えずに時間を置いて送り直せば成功し得る
+場合だけ true とする。本書の二つの `code` はどちらも false である。
 
 ## 接続の維持
 
@@ -171,9 +172,11 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
   拠点が生成した Ed25519 公開鍵の登録、主体・宛先・操作・資源の完全一致の grant、宛先が毎回 Cernere へ
   照会する有効 60 秒の token を持つ (Cernere `spec/feature/workload-authority.md`)。これを TLS の
   相互認証へどう結ぶか (登録済みの鍵との照合、証明書の形式、client が server の鍵を得る方法) を決める。
-- **`auth.service` に入れる資格情報の種類。** [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1 の Tool Client JWT は
-  宛先を限定する claim を持たない。Cernere には宛先 (`aud`) と scope を持つ有効 15 分の service token の
-  仕様がある (Cernere `spec/feature/service-token.md`)。どちらを使うかを決める。
+- **`auth.service` に入れる資格情報の種類。** [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2 の Tool JWT は
+  宛先を限定する claim を持たず、Tool Client を発行する API が 2026-12-16 時点の Cernere の server に無い。
+  Cernere には宛先 (`aud`) と scope を持つ有効 15 分の service token があり、発行の API も実装されている
+  (Cernere `spec/feature/service-token.md`、[FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.1)。どちらを使うかを
+  決める。
 - **資格情報を接続へ束縛するか。** 束縛する場合の方式 (TLS の exporter の値を証明に含めるなど)。
 - **Cernere との常時セッションの wire。** Cernere 側の待受、失効を他のサービスへ伝える方式、既存の
   利用者の常時接続セッション ([RULE.md](../RULE.md) §1.1) との関係。

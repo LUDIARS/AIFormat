@@ -5,76 +5,40 @@
 - Cernere リポジトリ: https://github.com/LUDIARS/Cernere
 - 基盤設計ルール: [RULE.md](./RULE.md)
 
+本書は 2026-12-16 に Cernere の現物 (commit `dce9070`) と照合して書き直した。要求と応答の細部の正本は
+Cernere の `spec/` であり、本書は各サービスが守る規則と、正本への入口だけを持つ。本書に Cernere の
+wire の写しを増やさない。写しは Cernere の変更に追従できず、廃止された方式を残すことになる。
+
 ---
 
-## 1. サービス間接続（プロジェクト認証）
+## 1. サービスの認証
 
-サービス同士の接続には **Tool Client 認証（`client_credentials` グラント）** を使用する。ユーザーセッションではなく、サービス固有の認証情報で JWT を取得するパターンである。
+サービスが自分自身として認証する経路は次の三つである。利用者の代わりに呼ぶ場合は §2 に従う。
 
-### 1.1 Tool Client の発行
+| 用途 | 経路 | token | 宛先の限定 | 有効 | Cernere の正本 |
+|---|---|---|---|---|---|
+| サービスのサーバが Cernere へ接続する | `POST /api/auth/login` の `grant_type: project_credentials` | project token (HS256 JWT) | 無し | 60 分 | `spec/setup/service-registration.md` §2 |
+| 利用者のいないサービス間の呼び出し | `POST /api/auth/service-token` | service token (PASETO v4.public、`kind: "service"`) | `aud` が呼び出し先 | 15 分 | `spec/feature/service-token.md` |
+| CLI や API ツール | `POST /api/auth/login` の `grant_type: client_credentials` | Tool JWT (HS256 JWT) | 無し | 60 分 | `spec/interface/auth-flows.md` §4 |
 
-認証済みユーザーが Cernere 管理画面または API からサービス用の Tool Client を作成する。
+### 1.1 service token
 
-```
-POST /api/auth/tools
-Authorization: Bearer <user_access_token>
-Content-Type: application/json
+claim は要求の body から受け取らず、Cernere が登録情報から決める。
 
-{
-  "name": "my-service",
-  "scopes": ["read", "write"]
-}
-```
+| claim | 値 |
+|---|---|
+| `sub` | 認証した呼び出し元の識別子 |
+| `aud` | 呼び出し先の識別子 |
+| `scope` | 呼び出し元の `service_scopes` 宣言 (管理者が所有する) |
 
-レスポンス（**clientSecret は作成時のみ返却される。再取得不可**）:
+受け側は呼び出し元の名前で分岐せず、署名、`exp`、`aud` が自分であること、endpoint が要求する scope を
+照合する。`service_scopes` を宣言していない呼び出し元には発行されない。
 
-```json
-{
-  "client": {
-    "id": "uuid",
-    "name": "my-service",
-    "clientId": "tool_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-    "ownerUserId": "uuid",
-    "scopes": ["read", "write"],
-    "isActive": true,
-    "lastUsedAt": null,
-    "createdAt": "2026-01-01T00:00:00Z",
-    "updatedAt": "2026-01-01T00:00:00Z"
-  },
-  "clientSecret": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-}
-```
-
-### 1.2 サービス認証フロー
-
-サービス起動時またはトークン期限切れ時に `client_credentials` でアクセストークンを取得する。
-
-```
-POST /api/auth/login
-Content-Type: application/json
-
-{
-  "grant_type": "client_credentials",
-  "client_id": "tool_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-  "client_secret": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-}
-```
-
-レスポンス:
-
-```json
-{
-  "tokenType": "tool",
-  "accessToken": "<jwt>",
-  "expiresIn": 3600,
-  "client": { ... }
-}
-```
-
-### 1.3 Tool JWT クレーム構造
+### 1.2 Tool JWT
 
 ```typescript
 {
+  tokenType: "tool";
   sub: string;          // tool_client.id
   owner: string;        // 作成者の user_id
   scopes: string[];     // 許可スコープ
@@ -83,265 +47,89 @@ Content-Type: application/json
 }
 ```
 
-### 1.4 プロジェクト認証の実装要件
+Tool JWT は宛先を限定する claim を持たない。受け取ったサービスが、そのまま他のサービスに対して使える。
+Tool Client を発行する `POST /api/auth/tools` は、2026-12-16 時点の Cernere の server に経路が無い
+(`tool_clients` の表と `client_credentials` の login は残っている)。
+
+### 1.3 実装要件
 
 | 要件 | 詳細 |
 |------|------|
-| シークレット管理 | `client_id` / `client_secret` は Excubitor Vault に登録し、サービス起動時の env 注入で受け取る |
-| トークンの有効期限 | 60 分。期限切れ前に再取得する |
+| シークレット管理 | `client_id` / `client_secret` は Excubitor Vault に登録し、サービス起動時の env 注入で受け取る。Cernere 以外へ送らない |
+| token の保持 | 発行された token は呼び出し元の process のメモリにだけ持つ。期限の前に取り直す |
 | リトライ | 認証失敗時は指数バックオフで再試行（最大 3 回） |
-| スコープ検証 | 受信側サービスは JWT の `scopes` を検証し、要求された操作が許可範囲内か確認する |
-| 無効化 | 不要になった Tool Client は `DELETE /api/auth/tools/:id` で削除する |
+| 検証 | 受信側サービスは署名、期限、宛先 (`aud` を持つ token)、scope を検証し、要求された操作が許可範囲内か確認する |
 
 ---
 
-## 2. フロントエンド認証（JWT）
+## 2. 利用者の認証
 
-フロントエンドからの認証は JWT ベースのトークン管理で行う。
+### 2.1 ログインはパスキーだけ
 
-### 2.1 トークン管理
+2026-10-14 から、利用者のログインはパスキー (WebAuthn) だけである。メールアドレスとパスワードの登録・
+ログイン、OAuth (Google / GitHub) によるログインは廃止され、入口は `410` と
+`{ "error": "login_method_retired", ... }` を返す。OAuth はアカウントの連携にだけ使い、連携の
+コールバックは結果の印 (`?linked=github` など) だけを返して token を運ばない。
+正本は Cernere `spec/plan/2026-10-14-passkey-only-authentication.md` と `spec/interface/auth-flows.md`。
 
-```typescript
-// ── トークンの保存・取得・削除 ────────────────────
-function setTokens(accessToken: string, refreshToken: string) {
-  localStorage.setItem("accessToken", accessToken);
-  localStorage.setItem("refreshToken", refreshToken);
-}
+各サービスは自前のログイン画面、パスワードの保存、OAuth のログインを持たない。
 
-function clearTokens() {
-  localStorage.removeItem("accessToken");
-  localStorage.removeItem("refreshToken");
-  localStorage.removeItem("user");
-}
+### 2.2 サービスが利用者を受け取る経路
 
-function getAccessToken(): string | null {
-  return localStorage.getItem("accessToken");
-}
+サービスは Cernere の token を browser 経由で受け取らない。受け取るのは一時コードであり、サービスの
+backend が Cernere と交換する (Cernere `spec/feature/composite-project-code-binding.md`)。
 
-function getRefreshToken(): string | null {
-  return localStorage.getItem("refreshToken");
-}
-```
+1. 利用者が Cernere でパスキーの認証を終えると、Cernere は一時コードを発行する。コードは project、
+   登録済みの origin、利用者、PKCE (S256) の challenge に束縛され、60 秒で失効し、一回しか使えない。
+   コード自体は access token も refresh token も含まない。
+2. browser は PKCE の verifier を持ち、コードと一緒にサービスの backend へ渡す。
+3. backend は自分の資格情報と verifier を付けて `POST /api/auth/exchange` を呼び、`{ user, projectToken }` を
+   受け取る。
 
-### 2.2 ユーザー JWT クレーム構造
+`projectToken` は次の token である。
 
-```typescript
-{
-  sub: string;    // user.id
-  role: string;   // "admin" | "general"
-  iat: number;    // 発行日時 (Unix timestamp)
-  exp: number;    // 有効期限 (Unix timestamp, 発行から60分)
-}
-```
+| 項目 | 値 |
+|---|---|
+| 形式 | PASETO v4.public (Ed25519) |
+| `kind` | `"user_for_project"` |
+| `aud` | この token を受けるサービスの登録済みの URL |
+| ほかの claim | `sub` (利用者 ID)、`projectKey`、`role`、`displayName`、`iat`、`exp`、任意の `jti` |
+| 有効 | 15 分 |
 
-| トークン | 有効期限 | 用途 |
-|----------|----------|------|
-| アクセストークン | 60 分 | API リクエストの認証 |
-| リフレッシュトークン | 30 日 | アクセストークンの再発行 |
+Cernere 自身の利用者 access token (HS256 JWT、`tokenType: "user_access"`、15 分、宛先の claim 無し) と
+refresh token (30 日、使うたびに更新、再提示を検出すると全セッションを失効) は、Cernere 自身の
+frontend のためのものである。他のサービスは受け取らず、保存せず、転送しない。
 
-### 2.3 API リクエスト（自動リフレッシュ付き）
+### 2.3 守る規則
 
-すべての認証付き API リクエストは以下のパターンに従う。
+- **access token と refresh token を URL に載せない。** query にも fragment にも載せない。URL で渡して
+  よいのは、PKCE に束縛した一回限りの一時コードだけである。
+- **長期の資格情報を `localStorage` と `sessionStorage` に置かない。** access token は browser の
+  メモリに持ち、長期の資格情報は `HttpOnly` の cookie に置く (Cernere の端末セッション方式は cookie
+  `__Host-cernere-device` を使う)。
+- **backend は PASETO を自分で検証する。** `/.well-known/cernere-public-key` の公開鍵で署名を確かめ、
+  `aud` が自分であることと `kind` を必ず照合する。`aud` が自分でない token を受理しない。
+- **受け取った利用者の token を他のサービスへ転送しない。** `aud` が自分なので、転送先では検証に
+  通らない。他のサービスへ利用者の権限を委ねるときは、宛先を限定した証明を Cernere に発行させる
+  ([`protocol/ux-reference-read-contract.md`](./protocol/ux-reference-read-contract.md)「サービス間の認証と認可」)。
+- **MFA を自前で実装しない。** MFA の設定と検証は Cernere の `/api/auth/mfa/*` が持つ。
 
-```typescript
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...((options.headers as Record<string, string>) || {}),
-  };
+2026-12-16 時点で、次はこの規則に合っていない。それぞれのリポジトリの task で直す。
 
-  const token = getAccessToken();
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
+| 場所 | 現状 |
+|---|---|
+| Cernere の frontend の旧方式 | 端末セッション方式が無効のとき、access token と refresh token を `localStorage` に置く。Cernere `spec/plan/commit-plan.md` の C8 が cookie への移行を計画している |
+| Cernere `docs/integration_guide.md`、`docs/auth_packages.md` | URL の query の token と `localStorage` を勧める記述が残っている |
+| Praeforma の frontend | token を URL の fragment (`#token=`) から取り込み、`localStorage` に置く |
 
-  let res = await fetch(path, { ...options, headers });
+### 2.4 error 応答の形
 
-  // 401 → リフレッシュトークンで再取得を試行
-  if (res.status === 401 && getRefreshToken()) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      headers["Authorization"] = `Bearer ${getAccessToken()}`;
-      res = await fetch(path, { ...options, headers });
-    }
-  }
+Cernere の REST の error は `{ "error": "<文字列>" }` であり、機械可読な code があるときは
+`{ "error": "<文字列>", "code": "<code>" }` になる。`error` は object にならない。廃止された入口の
+`410` と同意が必要なときの `403` は、`error` 自体が code で、ほかの field が付く。
 
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `HTTP ${res.status}`);
-  }
-  return res.json();
-}
-
-async function refreshAccessToken(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
-
-  try {
-    const res = await fetch("/api/auth/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) {
-      clearTokens();
-      return false;
-    }
-    const data = await res.json();
-    setTokens(data.accessToken, data.refreshToken);
-    return true;
-  } catch {
-    clearTokens();
-    return false;
-  }
-}
-```
-
-### 2.4 認証 API エンドポイント
-
-| 操作 | メソッド | エンドポイント | ボディ |
-|------|----------|---------------|--------|
-| 登録 | POST | `/api/auth/register` | `{ name, email, password }` |
-| ログイン | POST | `/api/auth/login` | `{ email, password }` |
-| ログアウト | POST | `/api/auth/logout` | `{ refreshToken }` |
-| トークンリフレッシュ | POST | `/api/auth/refresh` | `{ refreshToken }` |
-| 現在のユーザー | GET | `/api/auth/me` | — |
-
-**レスポンス形式（登録・ログイン成功時）:**
-
-```json
-{
-  "user": { "id": "...", "displayName": "...", "email": "...", "role": "..." },
-  "accessToken": "<jwt>",
-  "refreshToken": "<refresh_token>"
-}
-```
-
-### 2.5 OAuth フロー
-
-#### Google OAuth
-
-```typescript
-// 1. 認証ページへリダイレクト
-window.location.href = "/auth/google/login";
-
-// 2. コールバック後、URL パラメータからトークンを取得
-const params = new URLSearchParams(window.location.search);
-const accessToken = params.get("accessToken");
-const refreshToken = params.get("refreshToken");
-
-if (accessToken && refreshToken) {
-  setTokens(accessToken, refreshToken);
-  window.history.replaceState({}, "", window.location.pathname);
-}
-```
-
-#### GitHub OAuth
-
-```typescript
-window.location.href = "/auth/github/login";
-// コールバック処理は Google OAuth と同一
-```
-
-#### アカウントリンク（既存アカウントへの OAuth 連携追加）
-
-```typescript
-// GitHub リンク
-window.location.href = "/auth/link/github";
-// Google リンク
-window.location.href = "/auth/link/google";
-// 連携解除
-await request("/api/auth/unlink", {
-  method: "POST",
-  body: JSON.stringify({ provider: "github" }),
-});
-```
-
-### 2.6 MFA（多要素認証）
-
-ログイン時に MFA が有効なユーザーは、通常のトークンの代わりに MFA チャレンジが返される。
-
-**MFA チャレンジレスポンス:**
-
-```json
-{
-  "mfaRequired": true,
-  "mfaToken": "<temporary_token>",
-  "mfaMethods": ["totp", "sms", "email"]
-}
-```
-
-**MFA 検証フロー:**
-
-```typescript
-// 1. ログインで MFA チャレンジを受信
-const result = await auth.login({ email, password });
-if (result.mfaRequired) {
-  // 2. SMS / Email の場合はコード送信を要求
-  await fetch("/api/auth/mfa/send-code", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mfaToken: result.mfaToken, method: "sms" }),
-  });
-
-  // 3. ユーザーが入力したコードで検証
-  const verified = await fetch("/api/auth/mfa/verify", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      mfaToken: result.mfaToken,
-      method: "sms",
-      code: "123456",
-    }),
-  }).then((r) => r.json());
-
-  // 4. 検証成功 → 通常のトークンレスポンス
-  setTokens(verified.accessToken, verified.refreshToken);
-}
-```
-
-**MFA 管理 API:**
-
-| 操作 | メソッド | エンドポイント |
-|------|----------|---------------|
-| MFA ステータス確認 | GET | `/api/auth/mfa/status` |
-| TOTP セットアップ | POST | `/api/auth/mfa/totp/setup` |
-| TOTP 有効化 | POST | `/api/auth/mfa/totp/enable` |
-| TOTP 無効化 | POST | `/api/auth/mfa/totp/disable` |
-| SMS セットアップ | POST | `/api/auth/mfa/sms/setup` |
-| SMS 電話番号検証 | POST | `/api/auth/mfa/sms/verify-phone` |
-| SMS MFA 有効化 | POST | `/api/auth/mfa/sms/enable` |
-| SMS MFA 無効化 | POST | `/api/auth/mfa/sms/disable` |
-| Email MFA 有効化 | POST | `/api/auth/mfa/email/enable` |
-| Email MFA 無効化 | POST | `/api/auth/mfa/email/disable` |
-
-### 2.7 React 実装パターン（AuthContext）
-
-```typescript
-// ── AuthContext の提供する機能 ────────────────────
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  mfaChallenge: MfaChallenge | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  mfaSendCode: (method: string) => Promise<void>;
-  mfaVerify: (method: string, code: string) => Promise<void>;
-  mfaCancelChallenge: () => void;
-  googleAuthUrl: string;
-  githubAuthUrl: string;
-  linkGitHubUrl: string;
-  linkGoogleUrl: string;
-}
-```
-
-**初期化時の処理:**
-
-1. `localStorage` から保存済みユーザー情報を復元
-2. URL パラメータから OAuth コールバックのトークンを取得
-3. `/api/auth/me` でユーザー情報を最新化
-4. エラー時はユーザー状態をクリア
+[`protocol/`](./protocol/README.md) の契約の error envelope は `{ "error": { "code": ... } }` で、形が
+異なる。`body.error` を文字列として扱う共通の client を、契約の応答にそのまま使わない。
 
 ---
 
@@ -349,11 +137,12 @@ interface AuthContextType {
 
 各サービスのバックエンドは Cernere に認証を委譲し、自プロジェクト側にユーザーテーブルを持たない。
 
-- 受け取ったトークンは Cernere で検証し、検証できなければ拒否する。開発環境でも、ヘッダだけで利用者を名乗れる代替経路は作らない
-  ([`RULE_AI_SECURITY.md`](./RULE_AI_SECURITY.md) §3.0)。
+- 受け取ったトークンは §2.3 のとおり Cernere の公開鍵で検証し、検証できなければ拒否する。開発環境でも、
+  ヘッダだけで利用者を名乗れる代替経路は作らない ([`RULE_AI_SECURITY.md`](./RULE_AI_SECURITY.md) §3.0)。
 - 利用者の属性 (ロールなど) は Cernere の検証結果から受け取り、自前の DB に複製しない ([`RULE.md`](./RULE.md) §5)。
 - C++ のサービスが Cernere へ委譲する手順 (使うライブラリ、キャッシュの扱い) は、ここにはまだ無い。
-  TypeScript 向けの `@cernere/id-cache` + Hono の手順は 2026-12-16 に廃止した。
+  2026-12-16 時点で Cernere にも C++ 向けの client は無い。TypeScript 向けの `@cernere/id-cache` + Hono の
+  手順は 2026-12-16 に廃止した。
 
 ---
 
@@ -382,22 +171,21 @@ interface AuthContextType {
 
 ### フロントエンド
 
-- [ ] `localStorage` によるトークン管理（accessToken / refreshToken）
-- [ ] `Authorization: Bearer <token>` ヘッダーの付与
-- [ ] 401 レスポンス時の自動リフレッシュ
-- [ ] リフレッシュ失敗時のトークンクリア・ログアウト
-- [ ] OAuth コールバックの URL パラメータ処理
-- [ ] MFA チャレンジの分岐処理（`mfaRequired` フラグ）
+- [ ] 自前のログイン画面、パスワードの入力、OAuth のログインを持たない
+- [ ] access token と refresh token を URL (query、fragment) から受け取らない
+- [ ] 長期の資格情報を `localStorage` / `sessionStorage` に置かない
+- [ ] PKCE の verifier を browser が持ち、一時コードの交換は backend が行う
 
 ### バックエンド
 
 - [ ] 認証を Cernere に委譲し、自前のユーザーテーブルを持たない
 - [ ] 検証できないトークンと未認証のリクエストを拒否する
+- [ ] PASETO の `aud` が自分であることと `kind` を照合する
+- [ ] 受け取った利用者の token を他のサービスへ転送しない
 - [ ] ヘッダだけで利用者を名乗れる開発用の代替経路が無い
 
 ### サービス間接続
 
-- [ ] Tool Client の発行と `client_id` / `client_secret` の環境変数管理
-- [ ] `client_credentials` による JWT 取得
-- [ ] トークン有効期限の管理（60 分、5 分前に再取得）
-- [ ] JWT の `scopes` 検証
+- [ ] `client_id` / `client_secret` を Excubitor Vault で管理し、Cernere 以外へ送らない
+- [ ] token を process のメモリにだけ持ち、期限の前に取り直す
+- [ ] 受信側は署名、期限、宛先 (`aud` を持つ token)、scope を検証する
