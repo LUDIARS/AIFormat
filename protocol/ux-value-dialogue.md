@@ -98,6 +98,10 @@ resolvedQuestionIds[]` を返す。質問回答は例えば
 `UX_DIALOGUE_BASE_STALE`、権限不足は 403 `UX_DIALOGUE_FORBIDDEN`、根拠不足で提案を作れない場合は
 422 `UX_DIALOGUE_UNRESOLVED` とし、成功扱いへ fallback しない。
 
+上の endpoint と status は、browser や mobile から Pf の frontend 向けの経路で受ける場合の形である。
+他の service が同じ session・question・answer・proposal を運ぶ場合は
+[サービス間 transport](service-transport.md) に従い、status を使わず `code` を正本とする。
+
 変更案は `proposalId / baseContentHash / conversationVersion / patch / semanticChanges[] /
 supportingQuestionIds[] / unresolvedFindings[]` を持つ。`patch` は正本へ自動適用する命令ではない。
 人間 diff 確認と正本側の権限検査を経て初めて変更提案として送る。
