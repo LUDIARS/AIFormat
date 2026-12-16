@@ -30,6 +30,23 @@ An / Pf に API や検査が実装済みであることを示さない。
 hash 前に改行、BOM、Unicode、末尾空白、frontmatter を正規化しない。文字列へ decode できない
 UTF-8 は `invalid` であり、置換文字を入れた派生文字列の hash を正本 hash としない。
 
+`path` も正規化せず、repository の tree に記録された UTF-8 bytes の完全一致で照合する。大文字と
+小文字を区別し、Unicode の NFC / NFD を畳まない。したがって大文字小文字や正規化形だけが異なる
+二つの path は別の文書であり、要求 path が完全一致しなければ `missing` とする。先頭の `/`、空の
+segment、`.` / `..` の segment、`\` を含む要求 path は `UX_REQUEST_INVALID` (422) で拒否する。
+
+`branch` と `revision` は次のように解決する。応答の `revision` は常に完全な commit ID であり、
+要求の短縮 ID は受理しない (本書の例の `abc123` は完全な commit ID の略記である)。
+
+| 要求 | 解決 |
+|---|---|
+| どちらも省略 | 既定 branch の先頭 commit |
+| `branch` だけ | その branch の先頭 commit |
+| `revision` だけ | 既定 branch から到達できる commit として読む |
+| 両方 | `branch` から到達できる commit として読む |
+| 存在しない `branch`、または指定 branch から到達できない `revision` | `UX_REVISION_NOT_FOUND` (404)。別の branch を探して読まない |
+| 短縮 ID など commit ID の形式でない `revision` | `UX_REQUEST_INVALID` (422) |
+
 An の project registry ID は登録入力や name / URL から導出され、競合時に root path suffix を
 含み得る。`id` と `rootPath` は登録後の identity である。したがって An API の任意の
 `projectId` を検証なしに `repositoryId` と見なしてはならない。Pf の `anatomiaRepo` resolver は、
@@ -90,6 +107,20 @@ provider が未対応または authoritative store を特定できない場合�
 承認、すなわち承認時の `contentHash` または依存 fingerprint が現在版と一致しない承認は
 `stale` とし、`approved` として扱わない。record はさらに
 `approverRole / approvedAt / recordId` を持つ。
+
+`approvalState` と `approvalScope` は軸と概念の名前であり、wire では一つの `approval` object に
+まとめて運ぶ。同じ値を top-level の `approvalState` 等へ重複して置かない。
+
+| wire field | 内容 |
+|---|---|
+| `approval.state` | 上記 `approvalState` の値 |
+| `approval.scope` | 上記 `approvalScope` |
+| `approval.recordId` | 承認 record の ID |
+| `approval.approverRole` | record を作った者の role |
+| `approval.approvedAt` | record の作成時刻。UTC の ISO 8601 |
+
+record が存在しない `unknown / unavailable / unreviewed` では `recordId / approverRole / approvedAt` を
+null とする。record に基づく `approved / changes_requested / revoked / stale` では三つとも non-null とする。
 `ready + unreviewed` は閲覧・対話・変更提案に使えるが、承認済み UX を要求する委託や受け入れは拒否する。
 `ready + unknown` と `ready + unavailable` も本文閲覧はできるが、承認必須の行為は拒否し、確認不能の
 理由を表示する。
@@ -101,6 +132,29 @@ provider が未対応または authoritative store を特定できない場合�
 重複文書 ID、重複価値 ID、`product_ux` 参照切れ、domain `specRefs` の片方向、repository 解決競合を
 一応答で提示する。各診断は `code / severity / documentId? / path? / valueId? / relatedPath?` を持つ。
 機密の repository path、remote credential、本文断片は既定で含めない。
+
+`severity` は `error / warning` の二値とする。`error` はその document または要求を現行の正常な入力として
+使えないことを示し、`warning` は使えるが互換処理等が働いたことを示す。v1 の診断 code は次のとおり。
+
+| code | severity | 意味 | 置き場所と影響 |
+|---|---|---|---|
+| `invalid_utf8` | error | bytes を UTF-8 として decode できない | document。`invalid` |
+| `invalid_frontmatter` | error | frontmatter を解釈できない、または必須 field が不正 | document。`invalid` |
+| `duplicate_document_id` | error | 同じ `documentId` が repository 内の複数文書にある | 該当する各 document。`invalid`。相手を `relatedPath` に示す |
+| `invalid_value_id` | error | 価値 ID が形式に一致しない | document。`invalid` |
+| `duplicate_value_id` | error | 一文書内で価値 ID が重複 | document。`invalid` |
+| `broken_value_reference` | error | 参照先の文書に無い価値 ID を参照 | 参照元の document では `invalid`。要求の参照では応答の診断 |
+| `broken_product_ux_reference` | error | `product_ux` の参照先を解決できない | document。`invalid` |
+| `one_way_spec_ref` | error | `domain` とドメイン定義の `specRefs` が片方向 | document。`invalid` |
+| `legacy_draft_unverified` | error | 旧 `draft` state を再検証できない | document。`stale` または `unavailable` |
+| `provider_unavailable` | error | provider 障害で現行版を確認できない | document。`stale` または `unavailable` |
+| `legacy_authored_status` | warning | 旧 `status: approved` を `published` へ写像した | document。`readState` を変えない |
+| `repository_resolution_conflict` | error | repository の登録が競合している | 応答 top-level の `diagnostics[]`、または 409 の `error.diagnostics[]` |
+| `conflicting_value_id_fields` | error | 要求の `valueIds` と `winIds` が不一致 | 422 の `error.diagnostics[]` |
+
+特定の document に属さない診断は応答 top-level の `diagnostics[]` に置き、document の診断と同じ応答で
+返す。`repository_resolution_conflict` は、要求された repository 自体は一つに決まり文書を読める場合に
+top-level へ置き、一つに決められない場合は 409 の `error.diagnostics[]` に置く。code の追加は互換な変更である。consumer は未知の code を捨てず、`severity` に従って扱う。
 
 cache は document ごとに `fetchedAt / sourceBranch / sourceRevision / sourceContentHash /
 requestedBranch / requestedRevision / dependencyFingerprints[]` を保持する。一つの応答に現行取得の
@@ -128,7 +182,7 @@ endpoint 名を含めて後続 An task で現行 route 規約と照合する。
     "contentHash": "<sha256>",
     "readState": "ready",
     "authoredLifecycle": "draft",
-    "approval": { "state": "unreviewed", "scope": "document", "recordId": null },
+    "approval": { "state": "unreviewed", "scope": "document", "recordId": null, "approverRole": null, "approvedAt": null },
     "valueIds": ["UX-W1"],
     "sourceText": "---\n...\n---\n# Product UX\n...",
     "ux": {
@@ -155,7 +209,10 @@ endpoint 名を含めて後続 An task で現行 route 規約と照合する。
       "dependencyFingerprints": []
     },
     "diagnostics": []
-  }]
+  }],
+  "diagnostics": [],
+  "body": "full",
+  "nextCursor": null
 }
 ```
 
@@ -167,7 +224,8 @@ cache から返した `stale` document は実際に読んだ取得元を `source
 `cache: null` とする。
 
 collection は取得できた snapshot について HTTP 200 を返し、文書単位の異常を失わず並べる。
-`ready` document は上例の non-null `documentId / contentHash / sourceText / ux` を持つ。
+`ready` document は上例の non-null `documentId / contentHash / sourceText / ux` を持つ
+(`body: none` で省いた本文を除く)。
 `ready` 以外の document も `path / readState / diagnostics` を必須とする。`missing` は
 `documentId` が null になるため、`path` が唯一の識別子である。
 `invalid` document は取得できた bytes の hash は保持するが、
@@ -192,6 +250,44 @@ HTTP 200 と `UX_SOURCE_UNAVAILABLE` (503) は、要求 snapshot の文書一覧
 `documents[]` は要求 revision の完全な一覧であり、一覧に無い文書は存在しないと扱える。`cache` の
 ときは cache にある文書だけが並ぶため、consumer は一覧に無いことを `missing` と解釈しない。
 このとき provider が要求 branch を解決できていなければ `repository.revision` は null とする。
+
+### 応答の絞り込みと分割
+
+collection は既定で全文書の本文を返す。大きな repository でも扱えるよう、次の任意 query を持つ。
+
+| query | 動作 |
+|---|---|
+| `path=<path>` (複数可) | 指定した path の文書だけを返す。存在しない path は `missing` の document として返す |
+| `body=none` | `sourceText` と `ux.bodyMarkdown` を null にして返す。識別子、状態、`ux.values`、診断は省略しない |
+| `limit=<n>&cursor=<cursor>` | `path` の bytes 昇順で最大 n 件を返す。続きがあれば `nextCursor` が non-null |
+
+応答は適用した本文方針を top-level の `body` (`full / none`) で必ず示す。consumer は `body: none` の
+null を、decode 不能による `sourceText: null` と混同しない。`body: none` の応答の `contentHash` は
+本文を取得していなくても正本 bytes の hash であり、hash の照合と承認状態の確認に使える。
+`ux.bodyMarkdown` は `sourceText` から frontmatter を除いた派生であり、hash の対象にしない。
+
+分割して読む場合、二 page 目以降は最初の応答の `repository.revision` を `revision` に指定する。
+`cursor` は発行時の revision と query に結び付き、一致しなければ `UX_REQUEST_INVALID` (422) とする。
+`listing: provider` の一覧が完全であるのは、`nextCursor` が null になるまで読んだ場合だけである。
+`path` を指定した応答の `documents[]` は要求した path の結果であり、repository の一覧ではない。
+
+### 版と互換性
+
+`contractVersion` は整数とし、path の `/v1/` と一致させる。互換な変更では上げず、非互換な変更でだけ
+上げて新しい path で提供する。
+
+| 変更 | 扱い |
+|---|---|
+| 応答への任意 field の追加、診断 code と error code の追加 | 互換。版を上げない |
+| field の削除・改名・型や意味の変更、必須 field の null 化 | 非互換。版を上げる |
+| `readState / authoredLifecycle / approval.state / listing / body / severity` への値の追加 | 非互換。版を上げる |
+
+consumer は応答の未知の field を無視してよいが、射影や cache へ写すときに既知の識別子、状態、診断を
+落とさない。未対応の `contractVersion` の payload は部分的に解釈せず、全体を拒否する。上記 enum に
+未知の値があれば、`ready` や `approved` へ読み替えず、その document を承認必須の行為に使わない。
+要求 payload では、受け手は未対応の `contractVersion` と未知の field を黙って無視せず
+`UX_REQUEST_INVALID` (422) で拒否する。互換入力 `winIds` はこの規則の例外であり、
+「価値 ID を運ぶ要求」の規則に従う。
 
 Pf は `anatomiaRepo` を An の正規登録へ解決して、例えば
 `GET /api/v1/anatomia/repos/{anatomiaRepo}/ux-context?branch=<branch>&revision=<revision>` から、
@@ -319,6 +415,18 @@ Pf が自己申告する平文の user ID や role (header、query、body のい
 | 委託の `uxReferences` が文書に無い価値 ID を含む | `broken_value_reference`。その参照を落として続行しない |
 | 同名だが remote が異なる二 repository を、両方閲覧できる subject が要求 | resolver は `ambiguous`、一方を推測しない |
 | 非 UI の API / CLI UX | 画面定義なしで問題・価値・シナリオを返す |
+| 承認 record の無い document | `approval.recordId / approverRole / approvedAt` が null。top-level に `approvalState` を置かない |
+| `approved` の document | `approval` の五 field がすべて non-null |
+| consumer が未知の診断 code (severity `error`) を受信 | 捨てずに error として扱い、その document を正常な入力にしない |
+| consumer が未知の `readState` または `approval.state` を受信 | `ready` / `approved` に読み替えず、承認必須の行為に使わない |
+| consumer が未対応の `contractVersion` を受信 | payload 全体を拒否し、読めた field だけで処理を続けない |
+| 要求 payload に未知の field | `UX_REQUEST_INVALID` (422)。黙って無視しない |
+| `body=none` で取得 | `sourceText` と `ux.bodyMarkdown` が null、`body: none`、`contentHash` と診断は `body=full` と一致 |
+| `limit` で分割して全 page を取得 | 一括取得と同じ文書集合になる。revision を固定しない二 page 目は拒否 |
+| `path` に存在しない path を指定 | その path の `missing` document を返し、空配列にしない |
+| 大文字小文字だけが異なる path を要求 | 完全一致しなければ `missing`。別の文書へ読み替えない |
+| `revision` が指定 `branch` から到達できない | `UX_REVISION_NOT_FOUND` (404)。別の branch から読まない |
+| 短縮 commit ID を `revision` に指定 | `UX_REQUEST_INVALID` (422) |
 
 ## 後続所有者
 
