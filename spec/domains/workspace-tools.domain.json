@@ -1,11 +1,29 @@
 {
   "name": "workspace-tools",
-  "description": "LUDIARS のワークスペースを横断する補助スクリプト (リポジトリの状態一覧、PR の一覧、UTF-8 BOM の検査、旧シークレット基盤のセットアップ) と、ワークスペースの場所を解決する共通処理を所有する。",
+  "description": "C++ の道具 (tools/) のビルド基盤と共通ライブラリ aiformat_common、ワークスペースを横断する補助の道具 (リポジトリの状態一覧 aiformat-repo-status、UTF-8 BOM の検査 aiformat-utf8bom) を所有する。leak checker のライブラリとアプリ (leak-checker)、C++ 規約の正本 (cpp-coding-rules) は所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
-    { "pathPattern": "(^|/)scripts/(repo-status|ludiars-pr|utf8bom|infisical-setup)\\.mjs$" },
-    { "pathPattern": "(^|/)scripts/lib/" }
+    {
+      "pathPattern": "^tools/[^/]+$"
+    },
+    {
+      "pathPattern": "^tools/(cmake|testing)/"
+    },
+    {
+      "pathPattern": "^tools/(include/aiformat|src|tests)/common/"
+    },
+    {
+      "pathPattern": "^tools/tests/(support/|[^/]+$)"
+    },
+    {
+      "pathPattern": "^tools/apps/(repo-status|utf8bom)/"
+    },
+    {
+      "pathPattern": "^tools/tests/apps_(repo_status|utf8bom)/"
+    }
   ],
-  "specRefs": []
+  "specRefs": [
+    "tools/README.md"
+  ]
 }

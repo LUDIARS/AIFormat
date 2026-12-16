@@ -16,7 +16,7 @@ LUDIARS の C++ リポ (Ergo / Pictor / Ludellus-Native / AdventureCube / KuzuSu
 | `rules/cpp-rules.mjs` | 正規表現の規則表と公開 API・CLI。PostToolUse フックと `cpp-build-policy` gate が共有する | §C9.5 |
 | `rules/lib/` | 規則表の実装 (字句処理・設定 `cpp-rules.json` の検証・実行・git diff の収集・CLI)。C/C++ の字句処理と拡張子表は Revisor の同期コピー (下の「Revisor からの同期」) | §C9.5 / §C9.6 |
 | `rules/cpp-rules.test.mjs` | 規則表のテスト (`node --test cpp/rules/cpp-rules.test.mjs`)。各リポへは同期しない | §C9.5 |
-| `LudiarsCxxBaseline.test.mjs` | baseline のテスト。小さな CMake プロジェクトを g++ / clang++ で configure し、警告・エラー化・hardening が付く target を compile_commands.json で確かめる (cmake が無ければ skip)。各リポへは同期しない | §C2.9 / §C4.3 / §C4.10 |
+| `../tools/tests/cxx_baseline/` | baseline のテスト (`cxx_baseline_test.cmake`。`cmake -P` で動き、Node を使わない)。小さな CMake プロジェクトを g++ / clang++ で configure し、警告・エラー化・hardening が付く target を compile_commands.json で確かめる (コンパイラが無い組は skip)。`tools/` の CTest にも `cxx_baseline` のラベルで登録してある。各リポへは同期しない | §C2.9 / §C4.3 / §C4.10 |
 
 ## 固定版
 
@@ -198,11 +198,21 @@ echo "synced-from AIFormat/cpp@$c" > tools/cpp-rules/SYNCED_FROM
 clang-format --style=file:cpp/.clang-format --dump-config > /dev/null
 clang-tidy --config-file=cpp/.clang-tidy --verify-config
 node --test cpp/rules/cpp-rules.test.mjs
-node --test cpp/LudiarsCxxBaseline.test.mjs
+cmake -P tools/tests/cxx_baseline/cxx_baseline_test.cmake
 ```
 
 合格条件: LLVM 19 の clang-tidy で `--verify-config` が `No config errors detected.` だけを出すこと。
 18 では `(19+)` の check が unknown と出るのは想定どおり (版を下げて運用しない)。
+
+baseline のテストは、4 つのケース (`warnings` / `hardening` / `partial_hardening` / `removed_function`) を、入っている
+コンパイラの組 (gcc + g++、clang + clang++) ごとに回す。全部通れば終了コード 0、期待が 1 つでも外れれば `NG:` の行を
+出して 1 で終わる。1 つに絞るときは `-D` を `-P` より前に書く。
+
+```sh
+cmake -DCASE=hardening -DC_COMPILER=clang -DCXX_COMPILER=clang++ -P tools/tests/cxx_baseline/cxx_baseline_test.cmake
+```
+
+`tools/` をビルドしてあれば、同じテストを CTest から 1 ケースずつ動かせる (`ctest --test-dir <build> -L cxx_baseline`)。
 
 リポでの検査は Revisor 登録テスト `cpp-format` / `cpp-tidy` (§C3.4) が、merge-base からの変更範囲
 だけに掛ける (§C9.6)。コマンドの正は RULE_CODE_CPP §C9.3。

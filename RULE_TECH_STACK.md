@@ -24,19 +24,19 @@ Node.js を利用するプロジェクトは次の宣言を揃える。
 
 | 領域 | 言語 | 理由 |
 |------|------|------|
-| **サーバーサイド** | C++ / TypeScript | C++: 常駐のメモリ・実行時依存 (npm) の取り込みを減らす。TypeScript: C++ へ移す前のサービス |
+| **サーバーサイド** | C++ | 常駐のメモリと、実行時依存 (npm) の取り込みを減らす |
 | **クライアントアプリ** | Rust | パフォーマンス、型安全性、ネイティブ配布 |
 | **レンダリングエンジン** | C++ | GPU パイプライン、プラットフォーム制御 |
+| **開発用の道具** | C++ | 実行時依存 (npm) を持たない。Node.js のまま残すのは、Claude Code の hook が使うものと、npm パッケージに依存しない履歴移行ツールだけ (2026-12-16) |
 
-### サーバーサイドの言語 (neco 2026-12-13)
+### サーバーサイドの言語
 
-サーバーサイドは **C++ へ移していく**。既に C++ 版へ移したサービス (Ingenium / Odeum / Curare / Discutere /
-Manus / Tirocinium 等) と、移行中のサービス (Cernere 等) は C++ 版を正とする。TypeScript はまだ移していない
-サービスの現行実装として残す。
+サーバーサイドは **C++** で書く (neco 2026-12-13 に移行を決定、2026-12-16 に TypeScript 向けの規約を廃止)。
+TypeScript の実装が残っているサービスは C++ へ移す対象であり、TypeScript のサーバーサイドを新しく作らない。
 
-- 移すときは、移行前の TypeScript 実装の挙動を踏襲する (通信の形式・認可・エラー・データの扱い)。
+- 移すときは、移行前の実装の挙動を踏襲する (通信の形式・認可・エラー・データの扱い)。
   変える点は、移行計画の文書 (例: Cernere `native/PORTING.md`) に違いとして書き、人間が決める。
-- 移している間は、TypeScript 版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
+- 移している間は、移行前の版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
   `migrations/` はどちらの版からも同じ規則 (RULE.md §2) で適用する。
 - UI (Web フロントエンド) は移さない。下の「フロントエンド (Web)」のまま。
 - C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) に従う。
@@ -50,6 +50,7 @@ Manus / Tirocinium 等) と、移行中のサービス (Cernere 等) は C++ 版
 | ハードニング | Lorica (`lorica_harden_target`、外部由来の入力は `Lorica::boundary` の上限で受ける) |
 | サーバ基盤 | Portus (C++ 版) / Lapilli native。サービスごとに必要な部品だけを使う |
 | HTTP / WebSocket | Portus の `http` / `ws`、または Lapilli 経由の Boost.Asio / Beast |
+| サービス間の通信 | TCP + TLS 1.3 の相互認証の上の独自フレーム ([`protocol/service-transport.md`](./protocol/service-transport.md))。Boost.Asio と OpenSSL 3 で実装し、依存を足さない |
 | データベース | PostgreSQL (libpq、パラメータ付きの SQL)。ORM は使わない |
 | セッション / キャッシュ | Redis (Portus の `redis` などの RESP2 クライアント) |
 | 暗号 | OpenSSL 3 |
@@ -57,50 +58,8 @@ Manus / Tirocinium 等) と、移行中のサービス (Cernere 等) は C++ 版
 | 外向き HTTPS・AWS | Portus の `net` / `aws` |
 
 - Portus と Lorica は、サービスごとに必要なものを使う (全部品の取り込みを義務にしない)。
-- 依存は上の表と、サービスの移行計画に書いて固定した版に限る。Drizzle / Hono / ioredis などの
-  TypeScript の部品を C++ で置き換えるライブラリ (ORM・Web フレームワーク等) は足さない。
-
-## サーバーサイド共通スタック (TypeScript)
-
-C++ へ移す前のサービスの現行実装。
-
-| 分類 | 技術 |
-|------|------|
-| Web フレームワーク | Hono |
-| HTTP サーバー | @hono/node-server |
-| ORM | Drizzle ORM |
-| データベース | PostgreSQL |
-| セッション / キャッシュ | Redis (ioredis) |
-| 認証 | jsonwebtoken + bcryptjs |
-| バリデーション | Zod |
-| ランタイム | Node.js 24.17.0 LTS |
-
-### 常駐プロセスの起動形 (事前コンパイル JS のみ)
-
-常駐するサーバ・ワーカーは **事前コンパイルした JS を `node <js>` で直接起動する**
-(neco 2026-10-12、全サービス共通)。
-
-- ビルド (TypeScript → `dist/` への事前コンパイル) は Excubitor の `build_command` で起動前に行い、
-  `command` は `node dist/<entry>.js` (必要なら `--env-file-if-exists=.env` 等の node フラグ) だけにする。
-- `command` と、その中から呼ぶ script に **tsx / `tsx watch` / npm (`npm run` / `npm start`) /
-  `node --run` / `vite preview` を挟まない**。
-- tsx はテストと一回限りの CLI (セットアップスクリプト等) だけで使う。コード変更の反映は
-  Excubitor の再起動 (build_command → command) で行い、ファイル監視による自動再起動は使わない。
-
-理由 (本社 Windows での実測、Node 24):
-
-| 起動形 | 常駐プロセス | 上乗せ (private) |
-|--------|--------------|------------------|
-| `node dist/x.js` | node 1 本 | なし (Node 単体の下限は 25〜30MB、RSS 60MB) |
-| `node --run start` | node(--run) → cmd.exe → node | 約 30MB (node 1 本余分) |
-| `npm run start` | npm-cli(node) → cmd.exe → node | 約 60MB |
-| `tsx x.ts` | tsx 親 node → 子 node + esbuild.exe | 約 135MB (親 56 + ローダー 18 + esbuild 61) |
-
-Node の V8 フラグ (`--max-semi-space-size` / `--jitless` 等) では下限は下がらない。
-TypeScript を bundle するときは、共有ライブラリ (Hono 等) が 1 コピーになるよう entry をまとめて
-splitting し、native addon (better-sqlite3 等) は external にして出力先から解決できる
-`node_modules` に入れる。`import.meta.url` 基準のパスは `dist/` からソース基準へ戻して組み立てる。
-適用例: VGA-GLAB/GLAB-Hub (`scripts/build-server.mjs`、`startup/runtime-paths.ts`)。
+- 依存は上の表と、サービスの移行計画に書いて固定した版に限る。ORM や Web フレームワークなどの
+  ライブラリは足さない。
 
 ## フロントエンド (Web)
 
@@ -178,14 +137,10 @@ LUDIARS の Web サービスは、**ダブルタップによるブラウザの�
 
 ## DB アクセスルール
 
-TypeScript のサービスは **Drizzle ORM** を使用する。C++ のサービスは libpq でパラメータ付きの SQL を発行し、
-ハンドラから直接 SQL を書かずにリポジトリ層 (DB アクセスをまとめた層) を経由する。
+サービスは libpq でパラメータ付きの SQL を発行する。ORM は使わない。
 
-- スキーマ定義は `src/db/schema.ts` に `pgTable` で記述する
-- DB アクセスは必ず **リポジトリ層** (`src/db/repository.ts`) を経由する。ルートハンドラから直接 Drizzle を呼ばない
-- 型は `typeof table.$inferSelect` / `$inferInsert` で推論する
-- GIN インデックス等 Drizzle で表現できないものは `migrations/` の SQL で定義する
-- Drizzle Studio (`npx drizzle-kit studio`) を DB 閲覧ツールとして使用可能
+- DB アクセスは必ず **リポジトリ層** (DB アクセスをまとめた層) を経由する。ハンドラから直接 SQL を書かない
+- スキーマの変更は `migrations/` の SQL で定義する ([`RULE.md`](./RULE.md) §2)
 
 ## 共有インフラ
 
@@ -194,7 +149,7 @@ LUDIARS の全サービスは共有インフラ ([LUDIARS/Infra](https://github.
 - PostgreSQL: サービスごとにデータベースを分離（`cernere`, `schedula`, `curare` 等）
 - Redis: DB 番号で分離（`/0`, `/1`, `/2` 等）
 - MinIO: Curare 等オブジェクトストレージが必要なサービスのみ使用
-- DB 閲覧: pgweb (`http://localhost:8081`) または Drizzle Studio
+- DB 閲覧: pgweb (`http://localhost:8081`)
 
 各サービスの `docker-compose.yaml` は DB/Redis を含めない（外部前提）。単体運用が必要な場合は `docker-compose.standalone.yaml` を重ねて使用する。
 
@@ -204,26 +159,6 @@ LUDIARS の全サービスは共有インフラ ([LUDIARS/Infra](https://github.
 
 シークレットを含む環境変数は Excubitor Vault に登録し、Excubitor がサービス起動時に env として
 注入する (正本: Excubitor `spec/feature/vault.md`)。`.env` は作らない。
-
-> 以下の Infisical + `@cernere/env-cli` の手順は 2026-09-30 に Vault へ置き換えた旧方式で、
-> 移行前のサービスの参照用に残す。新規サービスでは使わない。
-
-```bash
-npm run env:setup        # Infisical 初回設定
-npm run env:initialize   # デフォルト値を Infisical に登録
-npm run env:gen          # .env 生成
-```
-
-### Docker Compose 起動
-
-各サービスは `npm run env:up` で Infisical → `.env` 一時生成 → `docker compose up` → `.env` 自動削除の流れで起動する。
-
-```bash
-npm run env:up                 # 開発 (ホットリロード, 外部 DB)
-npm run env:up:prod            # 本番 (ビルド済みイメージ, 外部 DB)
-npm run env:up:standalone      # All-in-One 本番 (DB 内蔵)
-npm run env:up:standalone:dev  # All-in-One 開発 (DB 内蔵 + ホットリロード)
-```
 
 ### Docker Compose ファイル構成
 
@@ -264,16 +199,15 @@ npm scripts は Windows (cmd.exe) と Linux/macOS (bash) の両方で動作す�
 | `cd dir && cmd` | `&&` は動くが `cd` のスコープが環境依存 | ツール側の `--workdir` オプション、または環境変数で制御 |
 | シングルクォート `'...'` | cmd.exe はシングルクォートを認識しない | ダブルクォート `\"...\"` にエスケープ |
 | `$(cmd)` コマンド置換 | bash 専用 | 環境変数または設定ファイルで事前定義 |
-| `export VAR=val` | bash 専用 | `dotenv-cli` で `.env` から読み込み |
-| `source .env` / `. .env` | bash 専用 | `dotenv-cli` で `.env` から読み込み |
-| `set -a` | bash 専用 | `dotenv-cli` で `.env` から読み込み |
+| `export VAR=val` | bash 専用 | 起動時に注入された env を使う (上の「Excubitor Vault」) |
+| `source .env` / `. .env` | bash 専用。`.env` は作らない | 同上 |
+| `set -a` | bash 専用 | 同上 |
 
 ### 推奨ツール
 
 | 用途 | ツール |
 |------|--------|
 | 並列実行 | `concurrently` (`-n name1,name2 -c color1,color2`) |
-| 環境変数注入 | `dotenv-cli` (`dotenv-cli -- cmd`) |
 | ディレクトリ変更 | ツールの `--workdir` オプション (例: `cargo watch --workdir dir`) |
 
 ### 記述例
@@ -281,7 +215,6 @@ npm scripts は Windows (cmd.exe) と Linux/macOS (bash) の両方で動作す�
 ```json
 {
   "dev:full": "concurrently -n vite,axum -c cyan,green \"npm run dev\" \"npm run dev:server\"",
-  "dev": "npm run env:env && npx dotenv-cli -- npm run dev:full",
   "dev:server": "cargo watch --workdir src-tauri -x \"run --features web-server\""
 }
 ```

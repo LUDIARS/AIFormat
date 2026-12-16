@@ -190,7 +190,7 @@ C++ [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md)。
 
 ## 8. 型・公開 API
 
-- TypeScript は `strict` 前提。公開関数 / モジュール境界の引数・戻り値は
+- TypeScript (フロントエンド) は `strict` 前提。公開関数 / モジュール境界の引数・戻り値は
   型を明示する (推論任せにしない)。
 - `any` の濫用を避ける。やむを得ない箇所は局所化し理由を書く。
 - 不適切な暗黙の型変換に依存しない。
@@ -202,7 +202,7 @@ C++ [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md)。
 
 - **信頼境界を越える入力** (HTTP リクエスト / WS メッセージ / ファイル /
   環境変数 / IPC / サブプロセス出力) は、内部ロジックに渡す前に **スキーマ検証**
-  する。TypeScript は Zod を既定とする ([`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md))。
+  する。TypeScript (フロントエンド) は Zod を既定とし、C++ は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C2.3 / §C5.2 に従う。
   検証済みの **型付き値だけ** を内部へ流す (`any` / 生 JSON のまま奥へ運ばない)。
 - **必須前提** (実行ファイル / トークン / capability / 権限 / 接続先) も入口で
   検証する。silent に握って後続で謎の挙動 (「動いているのに何も起きない」) に

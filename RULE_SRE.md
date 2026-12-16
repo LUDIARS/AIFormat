@@ -101,14 +101,13 @@ health は監視から高頻度に叩かれる。**1 リクエストで外部 I/
 「dist を再ビルドせずに再起動した」「長命ワーカーが旧コードを掴んだまま」といった
 **反映したつもり**を機械的に検出できる。health に version を載せる主目的はこれ。
 
-- 解決順は **`EXCUBITOR_SERVICE_VERSION` → サービス固有 env → `npm_package_version` →
-  `'unknown'`**。先頭が最優先。
+- 解決順は **`EXCUBITOR_SERVICE_VERSION` → サービス固有 env → `'unknown'`**。先頭が最優先。
 - `EXCUBITOR_SERVICE_VERSION` は **Excubitor が起動時に注入する版**
   (`Excubitor/src/process/service-version.ts`, SPEC-SERVICE-RUNTIME-VERSION)。catalog の
   `cwd` から `package.json` の version を、無ければ `0.0.0+<git hash>` を解決して子プロセスへ
   渡している。これをそのまま名乗り返せば、Excubitor は**自分が注入した値**と**いまディスクに
   ある値**を同じ土俵で比較でき、突き合わせが厳密になる。
-- **バージョン文字列をソースにハードコードしない。** package.json を bump した後も
+- **バージョン文字列をソースにハードコードしない。** 版を上げた後も
   古い値を名乗り続け、上の突き合わせが無意味になる。フォールバックは `'unknown'` にして
   「取れなかった」ことを見えるようにする。
 

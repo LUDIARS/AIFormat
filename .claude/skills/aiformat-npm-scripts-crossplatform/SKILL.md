@@ -47,16 +47,16 @@ package.json の `"scripts"` フィールド内の全コマンド。
 "start": "set -a && . ./.env && node index.js"
 "start": "FOO=$(pwd) node index.js"
 
-// OK
-"start": "dotenv-cli -- node index.js"
 ```
+
+環境変数は起動時に注入されたものを使う。`.env` を作って読み込む書き方はしない
+(RULE_TECH_STACK.md「環境変数・起動管理」)。
 
 ## 修正時の推奨ツール
 
 | 用途 | ツール |
 |------|--------|
 | 並列実行 | `concurrently` |
-| 環境変数 | `dotenv-cli` |
 | 作業ディレクトリ | 各ツールの `--workdir` / `--cwd` オプション |
 
 ## 適用タイミング

@@ -8,6 +8,9 @@
 全コミットから除去した履歴で同名repositoryを再作成する手順は
 [`scripts/REPOSITORY_RESET.md`](../scripts/REPOSITORY_RESET.md) を正本とする。
 
+決定的チェック (`harness-check` と `check-*`) は 2026-12-16 に廃止した。下の「CI ゲート」に区分した設計は、
+実行する場所が決まるまで設計のまま置く。
+
 ## 3 区分 — どこで守るか
 
 HARNESS の原則「強制できるものは記憶に頼らない」をレビューにも適用し、
@@ -15,7 +18,7 @@ HARNESS の原則「強制できるものは記憶に頼らない」をレビュ
 
 | 区分 | 性質 | 実行 | 失敗の扱い |
 |------|------|------|-----------|
-| **CI ゲート** | 判断を挟まず決定的に違反と言える | `harness-check.mjs` 経由・毎 PR | exit 1 でマージ阻止 |
+| **CI ゲート** | 判断を挟まず決定的に違反と言える | 未定 (`harness-check` は廃止) | exit 1 でマージ阻止 |
 | **Anatomia 計装** | 機械で列挙できるが該当性・重大度に判断が残る (シグナル) | Anatomia が定期実行・蓄積・トレンド化 | 落とさない。デイリーレビュー / SPEC_GAP プロンプトへの入力 |
 | **レビュー領分** | 設計判断・文脈理解が本体 | LLM レビュー ([`prompt/`](../prompt/)) | 指摘として起票 |
 
@@ -24,9 +27,10 @@ HARNESS の原則「強制できるものは記憶に頼らない」をレビュ
 
 ## Anatomia 連携契約 (共通 IF)
 
-全スクリプトは既存 `scripts/check-*.mjs` と同じ流儀に揃える:
+全スクリプトは同じ流儀に揃える。実装の言語は [`RULE_TECH_STACK.md`](../RULE_TECH_STACK.md) の言語選定基準に従う
+(Node.js 前提の実装は 2026-12-16 に廃止した):
 
-- CLI: `node <script>.mjs [repoDir] [--json]`。repoDir 省略時は cwd。
+- CLI: `<command> [repoDir] [--json]`。repoDir 省略時は cwd。
 - exit code: `0` = 問題なし(対象不在もスキップで 0) / `1` = 違反あり。計装系 (report-only) は
   常に `0` で終了し、結果は JSON で返す。
 - `--json` 出力スキーマ (Anatomia が蓄積・トレンド化する単位):
@@ -41,22 +45,17 @@ HARNESS の原則「強制できるものは記憶に頼らない」をレビュ
 }
 ```
 
-- 誤検知の抑制はリポ直下の設定ファイルで行う (`check-personal-data` の
-  `.harness-allow-personal-data.json` と同方式)。抑制はレビュー成果物から参照可能にする。
+- 誤検知の抑制はリポ直下の設定ファイルで行う。抑制はレビュー成果物から参照可能にする。
 
 ## インベントリ — レビュー観点 × スクリプト
 
-### 実装済み (scripts/)
+### 実装済み (tools/)
 
 | スクリプト | 区分 | 対応レビュー観点 |
 |-----------|------|----------------|
-| `check-migrations.mjs` | CI ゲート | RULE.md §2 (DB マイグレーション) |
-| `check-personal-data.mjs` | CI ゲート | RULE.md §5 / Web 個人データ保護 §1 (Cernere 集約) |
-| `check-spec-structure.mjs` | CI ゲート | FORMAT_SPEC §1 (標準フォルダ欠落 warning / data gitignore 事故) |
-| `check-latest-json.mjs` | CI ゲート | REVIEW.md (latest.json スキーマ) |
-| `env-leak-checker.mjs` | 計装 (手動起点) | 環境名・個人名の漏洩 |
-| `github-public-leak-audit.mjs` | 計装 (認証済みローカル手動起点) | public/private リポ境界の固有名・関連語漏洩 |
-| `utf8bom.mjs` | 修正ツール | RULE_CODE §17 (エンコーディング) |
+| `aiformat-leak-scan` | 計装 (手動起点) | 環境名・個人名の漏洩 |
+| `aiformat-public-leak-audit` | 計装 (認証済みローカル手動起点) | public/private リポ境界の固有名・関連語漏洩 |
+| `aiformat-utf8bom` | 修正ツール | RULE_CODE §17 (エンコーディング) |
 
 ### 設計 (本フォルダ。実装は Anatomia 側)
 

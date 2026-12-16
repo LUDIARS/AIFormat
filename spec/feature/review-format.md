@@ -26,8 +26,7 @@ domain: review-format
 
 1. 対象リポジトリのスタイルを判定し、使うテンプレートを決める。
 2. テンプレートを `review/<日付>/` へコピーして記入し、評価を重大度から導く。
-3. 総合評価表と `latest.json` を同じディレクトリに出す。`latest.json` は
-   [`check-latest-json`](./harness-checks.md) が検査する。
+3. 総合評価表と `latest.json` を同じディレクトリに出す。
 
 ## 制約と既知の制限
 

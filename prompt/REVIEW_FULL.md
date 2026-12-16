@@ -83,7 +83,6 @@ Critical / High の各指摘に対して、自分で反証を試みる:
    (スタイル REVIEW.md が集約行と明記している観点は、その規定に従って集約する)
 4. latest.json に format_version (現行 2) を含め、scores キーが AIFormat の
    scripts/scores-keys.json の該当スタイルのキー列と順序まで一致し、対象外は null
-   (node scripts/check-latest-json.mjs で機械検証できる)
 5. 空欄セルが 0 (「なし」「対象外 (理由)」「未確認 (理由)」で充足)
 6. 重み付けスコアの計算過程 (A〜D の件数・平均値) がサマリに明記され、再計算と一致する
 

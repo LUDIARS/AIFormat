@@ -156,8 +156,7 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
   (`data` / `domains` / `faq` / `feature` / `interface` / `knowledge` / `plan` / `setup` / `test`)を
   基本とする([`FORMAT_SPEC.md`](./FORMAT_SPEC.md))。分類は固定せず、`tasks/` など
   プロジェクト固有の正本を表すフォルダや直下ファイルを許可する。`plan/`・`faq/`・
-  `knowledge/`・`domains/` 以外の 5 分類が無い場合はローカル検証
-  (`check-spec-structure.mjs`) が warning を出すが、欠落だけでは失敗させない。
+  `knowledge/`・`domains/` 以外の 5 分類が無い場合はレビューで指摘する。
 - **発生した問題・障害の記録は `spec/knowledge/problems/` に蓄積する**
   (1 問題 1 ファイル。症状・原因・解決策・再発防止 —
   [`FORMAT_SPEC.md`](./FORMAT_SPEC.md) §8)。小規模な正本や索引は `knowledge/` 直下でもよい。
@@ -166,7 +165,7 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
 
 ### 2.5 技術スタック
 
-- Web サービスは **TypeScript**、ネイティブ機能を持つデスクトップは
+- Web サービスのサーバーサイドは **C++**、フロントエンドは **TypeScript**、ネイティブ機能を持つデスクトップは
   **Rust + Tauri**。既定どおりなら「既定に従う」で良く、外す場合は理由を
   `spec/` に書く([`RULE.md`](./RULE.md) §4.2 / [`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md))。
 
@@ -316,11 +315,10 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
   セッションが場当たりに spawn すると、終了後に残プロセス・孤児・ロック等の
   **ごみが残る**。起動は **Excubitor(ランチャー/運用コア)か人間**に任せる
   (Excubitor は detached spawn + reconcile + tree-kill でライフサイクル管理)。
-  セッションがやってよいのは**起動中**サービスへの再起動/反映判定まで
-  (→ スキル `service-restart`)。例外は cwd に `dev-process.md` がある
+  セッションがやってよいのは**起動中**サービスへの再起動/反映判定まで。例外は cwd に `dev-process.md` がある
   台帳管理下のみ(§1 / task ID で stop/restart 可能)。
 - **Rancher Desktop のエンジンは moby(dockerd) 固定。containerd に切り替えない。**
-  切り替えると `docker` CLI が全滅し、Infisical/Infra 等の compose 世界が丸ごと
+  切り替えると `docker` CLI が全滅し、Infra 等の compose 世界が丸ごと
   見えなくなる(イメージ/コンテナ/volume は dockerd と containerd で別ストア)。
   「Docker のイメージ/コンテナが消えた」はまずエンジン切替を疑う。voicevox も
   moby で動き、k3s は未使用。詳細・復旧手順は skill `rancher-desktop-moby`。

@@ -34,6 +34,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`prompt/`](./prompt/) — 実行プロンプト集 (フルレビュー / PR 差分レビュー / 仕様欠落検知・spec 自動生成)
 - [`script_design/`](./script_design/) — 機械解析スクリプトの設計 (ローカル検証ゲート / Anatomia 計装の振り分けと検知ロジック)
 - [`scripts/LEAK_CHECKER.md`](./scripts/LEAK_CHECKER.md) — ローカル漏洩走査と GitHub public/private 境界監査
+- [`tools/`](./tools/README.md) — C++ の道具 (leak checker、リポジトリの状態一覧、UTF-8 BOM の検査) のビルドとテスト
 - `common/REVIEW_*.md` — 共通レビューフォーマット (設計 / コード品質 / 脆弱性・サプライチェーン / 品質保証 / AI 活用 / 未実装)
 - `web/` `local-app/` `game/` — スタイル別レビューフォーマット
 

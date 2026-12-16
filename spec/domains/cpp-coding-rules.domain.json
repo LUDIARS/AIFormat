@@ -9,6 +9,9 @@
     },
     {
       "pathPattern": "(^|/)spec/(feature|interface|test)/cpp-coding-rules[^/]*\\.md$"
+    },
+    {
+      "pathPattern": "^tools/tests/cxx_baseline/"
     }
   ],
   "specRefs": [

@@ -14,13 +14,13 @@ AIFormat ルール (RULE_TECH_STACK.md, 各プロジェクトの CLAUDE.md) に�
 
 ## チェック項目
 
-### 1. TypeScript 型安全性
+### 1. TypeScript 型安全性 (フロントエンド)
 - `any` 型の使用を検出（`catch (e: any)`, `useState<any>`, `request<any>` 等）
 - 修正: `unknown` + 型ナローイング、または具体型の定義
 
 ### 2. Repository パターン
-- ルートハンドラ / WS コマンドハンドラが `db` を直接インポートしていないか
-- `src/db/repository.ts` のリポジトリ関数を経由しているか
+- ルートハンドラ / WS コマンドハンドラが DB へ直接アクセスしていないか
+- DB アクセスをまとめたリポジトリ層を経由しているか
 
 ### 3. フロントエンド・バックエンド整合性
 - WS コマンドのフィールド名がバックエンドハンドラと一致しているか

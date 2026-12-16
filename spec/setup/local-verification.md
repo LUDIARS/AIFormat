@@ -2,32 +2,48 @@
 type: setup
 title: AIFormat のローカル検証
 service: aiformat
-domain: harness-checks
+domain: repository-meta
 ---
 
 # AIFormat のローカル検証
 
-AIFormat はサービスを起動しない。検証は Node.js のスクリプトとテストを手元で実行する。
+AIFormat はサービスを起動しない。検証は、C++ の道具のビルドとテスト、Node.js で残している
+テストを手元で実行する。
 
 ## 前提
 
-- Node.js。版は [`RULE_TECH_STACK.md`](../../RULE_TECH_STACK.md) に従う。
-  依存パッケージは無い (`package.json` を持たず、`npm install` は不要)。
-- git。
-- `cpp/LudiarsCxxBaseline.test.mjs` は cmake と g++ / clang++ を使う。cmake が無ければ skip する。
-- 環境変数とシークレットは不要。`scripts/repo-status.mjs` と `scripts/ludiars-pr.mjs` を使うときだけ、
-  ワークスペースの場所を引数か `LUDIARS_BASE` で渡す。
+| もの | 用途 |
+|---|---|
+| CMake 3.24 以上、Ninja、C++20 のコンパイラ | `tools/` のビルド |
+| nlohmann_json、OpenSSL 3、GoogleTest | `tools/` の依存。ホストのパッケージを `find_package` で探す |
+| git | テストが一時リポジトリを作る |
+| Node.js | `cpp/rules/` の規則表と、履歴移行ツール (`scripts/repository-reset/`) だけが使う。依存パッケージは無い |
 
-## 決定的チェック
+版と Ubuntu でのパッケージ名は [`tools/README.md`](../../tools/README.md) を参照する。
+Node.js の版は [`RULE_TECH_STACK.md`](../../RULE_TECH_STACK.md) に従う。環境変数とシークレットは不要。
+
+## C++ の道具のビルドとテスト
+
+`tools/` で実行する。
 
 ```bash
-node scripts/harness-check.mjs .
+cmake --preset ninja-dev
+cmake --build --preset ninja-dev
+ctest --preset ninja-dev
 ```
 
-`spec/` の構造、マイグレーション、個人データ列、`review/` の `latest.json` を検査する。
-違反があれば exit 1。内容は [`scripts/HARNESS_CHECKS.md`](../../scripts/HARNESS_CHECKS.md)。
+提出の前に、警告をエラーにする `verify` と、サニタイザを付ける `asan-ubsan` でも同じ 3 つを実行する。
+preset の内容は [`tools/README.md`](../../tools/README.md) にある。
 
-## テスト
+## C++ 規約の検査
+
+リポジトリのルートで実行する。新しいファイルは `git add -N` してから渡す。
+
+```bash
+node cpp/rules/cpp-rules.mjs . --base origin/main
+```
+
+## Node.js で残しているテスト
 
 ```bash
 node --test $(git ls-files '*.test.mjs')
@@ -41,3 +57,8 @@ node --test $(git ls-files '*.test.mjs')
 `sync.sh` と `sync-local.sh` を変えたら、空のディレクトリと導入済みのディレクトリを用意して実行し、
 2 回目の実行で `CLAUDE.md` が変わらないこと (冪等) を確かめる。手順は
 [配布の導入と更新](./rule-distribution.md)。
+
+## 機械で確かめていないもの
+
+`spec/` の構造、個人データ列、マイグレーション、`latest.json` の形を検査していたスクリプトは
+2026-12-16 に廃止した。これらはレビューで確かめる。

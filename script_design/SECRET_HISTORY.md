@@ -4,12 +4,12 @@
 |------|-----|
 | 区分 | **2 段構え**: 高確度パターン = CI ゲート / 低確度パターン = Anatomia 計装 |
 | 対応レビュー観点 | [`common/REVIEW_VULNERABILITY.md`](../common/REVIEW_VULNERABILITY.md) §1 ハードコードシークレット / §2 secret 混入スキャン (git 履歴含む) |
-| 関連既存 | [`scripts/env-leak-checker.mjs`](../scripts/env-leak-checker.mjs) (キーワード方式・作業ツリーのみ) |
+| 関連既存 | `aiformat-leak-scan` ([`tools/`](../tools/README.md)。キーワード方式・作業ツリーのみ) |
 | 状態 | 設計 (実装は Anatomia 側) |
 
 ## 目的
 
-作業ツリーと **git 履歴**の両方からシークレット混入を検知する。env-leak-checker の
+作業ツリーと **git 履歴**の両方からシークレット混入を検知する。aiformat-leak-scan の
 キーワード方式 (登録した環境名・個人名) に、**構造パターン方式** (キーの形そのもの) を足す。
 
 ## 検知ロジック

@@ -5,16 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)scripts/leak-checker/(?:.*/)?[^/]+$"
+      "pathPattern": "^tools/(include/aiformat|src|tests)/leak/"
     },
     {
-      "pathPattern": "(^|/)scripts/github-public-leak-audit(?:\\.test)?\\.mjs$"
+      "pathPattern": "^tools/apps/(leak-scan|public-leak-audit|public-history-audit)/"
     },
     {
-      "pathPattern": "(^|/)scripts/github-public-history-audit\\.mjs$"
-    },
-    {
-      "pathPattern": "(^|/)scripts/env-leak-checker(?:\\.test)?\\.mjs$"
+      "pathPattern": "^tools/tests/apps_(leak_scan|public_leak_audit|public_history_audit)/"
     },
     {
       "pathPattern": "(^|/)spec/plan/2026-07-27-public-private-reference-audit\\.md$"

@@ -4,11 +4,28 @@
   "presetRules": [],
   "templateRules": [],
   "membership": [
-    { "pathPattern": "^RULE[^/]*\\.md$" },
-    { "pathPattern": "^HARNESS\\.md$" },
-    { "pathPattern": "^FORMAT_(AUTH|CC_HARNESS|HANDBOOK|SPEC)\\.md$" },
-    { "pathPattern": "(^|/)examples/handbook/" },
-    { "pathPattern": "(^|/)spec/plan/2026-11-08-security-policy-gaps\\.md$" }
+    {
+      "pathPattern": "^RULE[^/]*\\.md$"
+    },
+    {
+      "pathPattern": "^HARNESS\\.md$"
+    },
+    {
+      "pathPattern": "^FORMAT_(AUTH|CC_HARNESS|HANDBOOK|SPEC|LKF|LKF_CARD)\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)examples/handbook/"
+    },
+    {
+      "pathPattern": "(^|/)spec/plan/2026-11-08-security-policy-gaps\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)skills/lkf-paper-card/"
+    }
   ],
-  "specRefs": ["HARNESS.md", "RULE.md", "FORMAT_SPEC.md"]
+  "specRefs": [
+    "HARNESS.md",
+    "RULE.md",
+    "FORMAT_SPEC.md"
+  ]
 }
