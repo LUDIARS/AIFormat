@@ -6,6 +6,8 @@ LUDIARS のサービス認証系は全て **Cernere** に従う。
 
 - リポジトリ: https://github.com/LUDIARS/Cernere
 - 各サービスは Cernere を通してセッションを作成する
+- 各サービスは Cernere との常時接続のセッションを保ち、切れたら自分の利用者セッションをすべて失効させる
+  ([`protocol/service-transport.md`](./protocol/service-transport.md)「Cernere との常時セッション」)
 - セッション以外での破壊的変更を伴う REST 操作は行わない
 
 ### 1.1 Cernere 概要
@@ -14,8 +16,8 @@ Cernere は汎用認証プラットフォーム & データリレーサーバー
 
 | レイヤー | 技術 |
 |----------|------|
-| サーバー | TypeScript / Hono (Node.js) |
-| データベース | PostgreSQL 17 (Drizzle ORM) |
+| サーバー | C++ ([`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md)「サーバーサイド C++ スタック」) |
+| データベース | PostgreSQL 17 |
 | セッションストア | Redis 7（TTL 7日） |
 | 認証方式 | GitHub OAuth / Google OAuth / bcrypt パスワード |
 | MFA | TOTP / SMS (AWS SNS) / Email (AWS SES) |
@@ -245,7 +247,7 @@ LUDIARS はマイクロサービスアーキテクチャに従う。
 
 ### 4.2 技術選定
 
-- **Web サービス**のサーバーサイドは **C++** へ移していく (C++ へ移す前のサービスは **TypeScript** のまま)。フロントエンドは **TypeScript** で実装する
+- **Web サービス**のサーバーサイドは **C++** で実装する。フロントエンドは **TypeScript** で実装する
 - **デスクトップアプリケーション**（ネイティブ機能を持つもの）は **Rust + Tauri** で実装する
 - 技術スタックの詳細は `RULE_TECH_STACK.md` を参照
 

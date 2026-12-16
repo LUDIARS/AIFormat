@@ -1,19 +1,11 @@
-# HARNESS の決定的ルールを CI ゲート化する再利用可能ワークフロー (workflow_call)。
+# 再利用可能ワークフロー (workflow_call) の跡地。
 #
-# 各 LUDIARS リポは下記 3 行を自分の workflow に足すだけで有効化できる:
+# ここで実行していた決定的チェック (harness-check) は 2026-12-16 に廃止した。
+# 各リポジトリの workflow がこのファイルを `uses:` で呼んでいるので、呼び出し元を
+# 失敗させないために、何も検査しない job だけを残している。
 #
-#   jobs:
-#     harness:
-#       uses: LUDIARS/AIFormat/.github/workflows/harness-checks.yml@main
-#
-# private リポを横断 checkout するため、必要なら secrets.AIFORMAT_TOKEN (repo:read PAT)
-# を渡す (同 org public なら既定 GITHUB_TOKEN で足りる)。
-#
-#   jobs:
-#     harness:
-#       uses: LUDIARS/AIFormat/.github/workflows/harness-checks.yml@main
-#       secrets:
-#         aiformat_token: ${{ secrets.AIFORMAT_TOKEN }}
+# 呼び出し元の workflow を外し終えたら、このファイルも削除する
+# (RULE.md §6.5: GitHub CI の workflow は置かない)。
 
 name: harness-checks
 
@@ -22,27 +14,13 @@ on:
     secrets:
       aiformat_token:
         required: false
-        description: AIFormat (scripts 提供元) を checkout する PAT。未指定なら GITHUB_TOKEN。
+        description: 使わない。呼び出し元の指定を壊さないために受け取るだけ。
+
+permissions: {}
 
 jobs:
   harness:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout caller repo
-        uses: actions/checkout@v4
-
-      - name: Checkout AIFormat (harness scripts)
-        uses: actions/checkout@v4
-        with:
-          repository: LUDIARS/AIFormat
-          ref: main
-          path: .aiformat
-          token: ${{ secrets.aiformat_token || github.token }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Run HARNESS checks
-        run: node .aiformat/scripts/harness-check.mjs .
+      - name: Notice
+        run: echo "harness-check は 2026-12-16 に廃止した。この job は何も検査しない。"

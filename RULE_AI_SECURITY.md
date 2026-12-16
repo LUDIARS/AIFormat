@@ -264,6 +264,12 @@ loopback に限ることは **到達できる者を減らす対策であって�
 
 - **すべての経路を TLS にする。** 内部・拠点間も含め、TLS 終端の proxy から backend まで
   暗号化を保つ。平文の待受はループバック内の開発用途に限り、外へ公開しない。
+- **サービス間は HTTP に載せず、両端で認証する。** サービスとサービスの間の要求と応答は、
+  TCP + TLS 1.3 の相互認証の上の独自フレームで運び、TLS を終端する中継を経路に置かない
+  ([`protocol/service-transport.md`](./protocol/service-transport.md))。browser に面する経路は対象外。
+- **Cernere とのセッションが切れたら、利用者セッションをすべて失効させる。** サービスは Cernere との
+  常時接続のセッションを保つ。切れたら猶予を置かず、そのサービスの利用者セッションをサービス側と
+  Cernere 側の両方で失効させ、張り直しても復活させない (同「Cernere との常時セッション」)。
 - **bearer token だけに頼らない経路を増やす。** 高価値の経路 (拠点間 mesh、サービス間の
   書き込み、Vault 取得) では、要求署名・mTLS・DPoP などで token を送信者に束縛する。
 - **要求署名は中身を束縛する。** 署名する場合は method・path とクエリ・本文のハッシュ・
@@ -323,16 +329,15 @@ loopback に限ることは **到達できる者を減らす対策であって�
 
 | 手段 | 見るもの | 種別 |
 |------|---------|------|
-| `scripts/check-personal-data.mjs` | migration / schema に個人データ列が足されていないか | ローカル検証ゲート |
-| `scripts/env-leak-checker.mjs` | 作業ツリー内の非公開語彙・ホスト識別子 | ローカル走査 |
-| `scripts/github-public-leak-audit.mjs` | public / private 境界をまたぐ漏洩 | 監査 |
+| `aiformat-leak-scan` ([`tools/`](./tools/README.md)) | 作業ツリー内の非公開語彙・ホスト識別子 | ローカル走査 |
+| `aiformat-public-leak-audit` | public / private 境界をまたぐ漏洩 | 監査 |
 | シークレット履歴走査 ([`script_design/SECRET_HISTORY.md`](./script_design/SECRET_HISTORY.md)) | 作業ツリーと git 履歴の鍵・トークン形式 | 設計 (実装は Anatomia 側) |
 | Anatomia `verify` | 差分の規約適合 (編集時に hook で検査) | フック強制 |
 | Revisor の審査 (Praesidium を含む) | PR 差分 | 審査ゲート |
 | Excubitor security report | 稼働サービスの依存・通信・脆弱性 | 記録 |
 | [`common/REVIEW_VULNERABILITY.md`](./common/REVIEW_VULNERABILITY.md) / [`common/REVIEW_AI.md`](./common/REVIEW_AI.md) | コード脆弱性・サプライチェーン・AI 観点 | レビュー |
 
-`env-leak-checker` と `github-public-leak-audit` は git 履歴・Issue・PR・Release を走査しない。
+`aiformat-leak-scan` と `aiformat-public-leak-audit` は git 履歴・Issue・PR・Release を走査しない。
 「検査が通った」を履歴まで安全だと読まない。
 
 ### 4.2 重大度と対応
@@ -363,7 +368,7 @@ loopback に限ることは **到達できる者を減らす対策であって�
 3. **除去** — 作業ツリーから取り除き、ローカル検証ゲートを通して再混入を防ぐ。
    公開リポの履歴に残った場合は [`scripts/REPOSITORY_RESET.md`](./scripts/REPOSITORY_RESET.md)
    の手順で置き換える。force push・mirror push はしない。感染した端末は再構築してから戻す。
-4. **再検査** — `env-leak-checker` / `github-public-leak-audit` と監査ログで、他の残存と
+4. **再検査** — `aiformat-leak-scan` / `aiformat-public-leak-audit` と監査ログで、他の残存と
    不正利用の有無を確認する。
 5. **再発防止** — 原因を「記憶 / フック / ローカル検証」のどれで塞ぐかを決め、仕組み側へ
    落とす (§5)。
@@ -390,7 +395,7 @@ loopback に限ることは **到達できる者を減らす対策であって�
 | 解析耐性 (§3.2) | ○ | — | `game/` / `local-app/` 脆弱性レビュー |
 | 経路の保全証明 (§3.3) | ○ | — | Excubitor mesh の署名検証 / Revisor publication |
 | 脆弱性・感染対策 (§3.4) | ○ | — | Praesidium / Excubitor security report |
-| データ保存 (§3.5) | ○ | — | `check-personal-data` / シークレット履歴走査 (設計) |
+| データ保存 (§3.5) | ○ | — | シークレット履歴走査 (設計) |
 
 「—」の欄は機械担保がまだ無い項目である。新しく担保手段を足したら本表を更新する。
 

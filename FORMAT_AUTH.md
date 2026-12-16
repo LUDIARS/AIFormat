@@ -93,66 +93,6 @@ Content-Type: application/json
 | スコープ検証 | 受信側サービスは JWT の `scopes` を検証し、要求された操作が許可範囲内か確認する |
 | 無効化 | 不要になった Tool Client は `DELETE /api/auth/tools/:id` で削除する |
 
-### 1.5 サービス間接続の実装例
-
-```typescript
-// ── サービス認証クライアント ──────────────────────
-class ServiceAuth {
-  private accessToken: string | null = null;
-  private expiresAt: number = 0;
-
-  constructor(
-    private cernereUrl: string,
-    private clientId: string,
-    private clientSecret: string,
-  ) {}
-
-  async getToken(): Promise<string> {
-    // 有効期限の 5 分前に再取得
-    if (this.accessToken && Date.now() < this.expiresAt - 300_000) {
-      return this.accessToken;
-    }
-
-    const res = await fetch(`${this.cernereUrl}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        grant_type: "client_credentials",
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-      }),
-    });
-
-    if (!res.ok) throw new Error(`Auth failed: ${res.status}`);
-
-    const data = await res.json();
-    this.accessToken = data.accessToken;
-    this.expiresAt = Date.now() + data.expiresIn * 1000;
-    return this.accessToken!;
-  }
-
-  async fetch(url: string, options: RequestInit = {}): Promise<Response> {
-    const token = await this.getToken();
-    return fetch(url, {
-      ...options,
-      headers: {
-        ...options.headers,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-  }
-}
-
-// ── 使用例 ──────────────────────────────────────
-const serviceAuth = new ServiceAuth(
-  process.env.CERNERE_URL!,
-  process.env.TOOL_CLIENT_ID!,
-  process.env.TOOL_CLIENT_SECRET!,
-);
-
-const res = await serviceAuth.fetch("http://other-service/api/data");
-```
-
 ---
 
 ## 2. フロントエンド認証（JWT）
@@ -405,102 +345,15 @@ interface AuthContextType {
 
 ---
 
-## 3. バックエンド認証委譲（`@cernere/id-cache`）
+## 3. バックエンド認証委譲
 
 各サービスのバックエンドは Cernere に認証を委譲し、自プロジェクト側にユーザーテーブルを持たない。
 
-### 3.1 インストール
-
-```bash
-npm install @cernere/id-cache hono jsonwebtoken
-```
-
-### 3.2 キャッシュクライアントの初期化
-
-```typescript
-import { createIdCache } from "@cernere/id-cache";
-
-const idCache = createIdCache({
-  idServiceUrl: process.env.CERNERE_URL!,
-  jwtSecret: process.env.JWT_SECRET,       // ローカル検証で高速化（省略時は毎回 API コール）
-  cacheTtlSeconds: 300,                    // キャッシュ TTL（デフォルト: 5分）
-  maxCacheSize: 10000,                     // 最大エントリ数（デフォルト: 10000）
-});
-```
-
-### 3.3 ミドルウェアの適用
-
-```typescript
-import { Hono } from "hono";
-import { createIdCacheMiddleware } from "@cernere/id-cache";
-
-const app = new Hono();
-
-app.use("/api/*", createIdCacheMiddleware({
-  idCache,
-  jwtSecret: process.env.JWT_SECRET,
-  isDev: process.env.NODE_ENV !== "production",
-}));
-
-app.get("/api/data", (c) => {
-  const userId = c.get("userId");     // string
-  const role = c.get("userRole");     // string
-  const user = c.get("user");         // CachedUser
-
-  if (userId === "anonymous") {
-    return c.json({ error: "Unauthorized" }, 401);
-  }
-
-  return c.json({ userId, role });
-});
-```
-
-### 3.4 認証フロー
-
-```
-クライアント                あなたのサービス              Cernere コア
-    |                            |                           |
-    | Authorization: Bearer xxx  |                           |
-    | =========================> |                           |
-    |                            | 1. JWT ローカル検証        |
-    |                            |    (jwtSecret あり)       |
-    |                            |                           |
-    |                            | 2. キャッシュヒット?       |
-    |                            | |- Yes -> ユーザー返却    |
-    |                            | |- No                     |
-    |                            |   POST /api/auth/verify   |
-    |                            | =========================>|
-    |                            | <=========================|
-    |                            |   3. キャッシュ保存        |
-    |                            |                           |
-    | <===== レスポンス ======== |                           |
-```
-
-### 3.5 キャッシュの運用
-
-```typescript
-// 特定ユーザーのキャッシュ無効化（ロール変更時など）
-idCache.invalidate(userId);
-
-// 全キャッシュクリア
-idCache.clear();
-
-// 統計確認
-const stats = idCache.stats();
-// { size: number, hits: number, misses: number }
-```
-
-### 3.6 開発環境
-
-開発環境（`NODE_ENV !== "production"`）では、Bearer トークンの代わりにヘッダーで認証情報を渡せる。
-
-```bash
-curl -H "X-User-Id: test-user-id" \
-     -H "X-User-Role: admin" \
-     http://localhost:3000/api/data
-```
-
-> **本番環境ではこの機能は無効化される。**
+- 受け取ったトークンは Cernere で検証し、検証できなければ拒否する。開発環境でも、ヘッダだけで利用者を名乗れる代替経路は作らない
+  ([`RULE_AI_SECURITY.md`](./RULE_AI_SECURITY.md) §3.0)。
+- 利用者の属性 (ロールなど) は Cernere の検証結果から受け取り、自前の DB に複製しない ([`RULE.md`](./RULE.md) §5)。
+- C++ のサービスが Cernere へ委譲する手順 (使うライブラリ、キャッシュの扱い) は、ここにはまだ無い。
+  TypeScript 向けの `@cernere/id-cache` + Hono の手順は 2026-12-16 に廃止した。
 
 ---
 
@@ -520,7 +373,6 @@ curl -H "X-User-Id: test-user-id" \
 | 変数 | 用途 | 必須 |
 |------|------|------|
 | `CERNERE_URL` | Cernere コアサーバーの URL | はい |
-| `JWT_SECRET` | JWT 署名シークレット（ローカル検証用） | 推奨 |
 | `TOOL_CLIENT_ID` | サービス認証用 client_id | サービス間接続時 |
 | `TOOL_CLIENT_SECRET` | サービス認証用 client_secret | サービス間接続時 |
 
@@ -539,9 +391,9 @@ curl -H "X-User-Id: test-user-id" \
 
 ### バックエンド
 
-- [ ] `@cernere/id-cache` ミドルウェアの適用
-- [ ] `userId` / `userRole` のコンテキストからの取得
-- [ ] `anonymous` ユーザーの拒否
+- [ ] 認証を Cernere に委譲し、自前のユーザーテーブルを持たない
+- [ ] 検証できないトークンと未認証のリクエストを拒否する
+- [ ] ヘッダだけで利用者を名乗れる開発用の代替経路が無い
 
 ### サービス間接続
 

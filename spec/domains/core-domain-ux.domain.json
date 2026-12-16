@@ -1,6 +1,6 @@
 {
   "name": "core-domain-ux",
-  "description": "プロダクトの解決する問題と勝ちの条件を定義する UX 文書の共通規約、およびドメイン・契約・版付き証跡まで対応を追える参照サンプルを所有する。Anatomia/Praeforma のサービス実装や個別プロダクトの業務モデルは所有しない。",
+  "description": "プロダクトの解決する問題と勝ちの条件を定義する UX 文書の共通規約、およびドメイン定義と業務仕様まで対応を追える参照サンプル (文書) を所有する。Anatomia/Praeforma のサービス実装や個別プロダクトの業務モデルは所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [

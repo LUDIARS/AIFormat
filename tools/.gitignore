@@ -1,0 +1,2 @@
+# ビルドディレクトリは tools/build/ に固定する (CMakePresets.json の binaryDir)。
+/build/

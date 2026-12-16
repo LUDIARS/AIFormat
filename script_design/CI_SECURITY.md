@@ -2,7 +2,7 @@
 
 | 項目 | 値 |
 |------|-----|
-| 区分 | **CI ゲート** (harness-check に組み込み) |
+| 区分 | **CI ゲート** (実行する場所は未定。`harness-check` は廃止) |
 | 対応レビュー観点 | [`common/REVIEW_VULNERABILITY.md`](../common/REVIEW_VULNERABILITY.md) §2 CI/CD・サプライチェーン |
 | 状態 | 設計 (実装は Anatomia 側) |
 

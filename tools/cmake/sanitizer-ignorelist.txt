@@ -1,0 +1,20 @@
+# clang の sanitizer の検査から外すもの (RULE_CODE_CPP §C2.7 / §C3.7)。
+#
+# 境界層 (aiformat_add_library の BOUNDARY) には -fsanitize=unsigned-integer-overflow と
+# implicit-integer-truncation / implicit-integer-sign-change を付けている。これらは未定義動作ではない
+# 「定義された wraparound・縮小」も報告するので、自分たちのコードではない次のヘッダの中だけを外す。
+# 自分たちのコード (tools/ の下) はここに足さず、計算のほうを直す。
+#
+# - libstdc++ / libc++: string_view::rfind の `while (n-- > 0)`、basic_string::_M_limit、
+#   vector<bool> の反復子、ハッシュの計算などが、符号なしの wraparound を意図して使う。
+# - nlohmann/json: 数値の文字列化とハッシュで、符号なしの wraparound を意図して使う。
+#
+# address と undefined (未定義動作) の検査は外していない。
+
+[unsigned-integer-overflow]
+src:*/include/c++/*
+src:*/include/nlohmann/*
+
+[implicit-*]
+src:*/include/c++/*
+src:*/include/nlohmann/*

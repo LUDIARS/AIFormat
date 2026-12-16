@@ -2,40 +2,42 @@
 type: test
 title: AIFormat のテストの概要
 service: aiformat
+domain: repository-meta
 ---
 
 # AIFormat のテストの概要
 
-AIFormat はサービスを起動しないので、テストは Node.js 標準のテストランナーによるユニットテストだけを持つ。
-統合テストと E2E は対象が無い。
+AIFormat はサービスを起動しないので、テストはユニットテストだけを持つ。統合テストと E2E は対象が無い。
+C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node.js 標準のテストランナーで実行する。
 
 ## 種別と対象
 
-| 種別 | 対象 | ファイル数 | 担保するもの |
+| 実行 | 対象 | 置き場所 | 担保するもの |
 |---|---|---|---|
-| ユニット | `cpp/rules/` の規則表 | 1 | 各規則が規約どおりに検出し、抑制と設定の検証が働くこと |
-| ユニット | `cpp/LudiarsCxxBaseline.cmake` | 1 | baseline を取り込んだ target に警告・hardening のフラグが付くこと (cmake が無ければ skip) |
-| ユニット | `scripts/leak-checker/` と leak checker のコマンド | 10 | 登録語と 4 種別の検出、除外、報告に値を載せないこと |
-| ユニット | `scripts/repository-reset/` | 5 | manifest の入力契約、履歴 bundle、GitHub 操作の順序、公開引き継ぎ ([台帳と所見](./repository-reset-validation.md)) |
-| ユニット | `scripts/check-spec-structure.mjs` | 1 | 標準フォルダの欠落が warning に留まり、`.gitignore` の罠だけが失敗になること |
-| ユニット | `examples/core-domain-task/` | 3 | 参照サンプルの契約と振る舞い |
+| CTest | 共通ライブラリ `aiformat_common` | `tools/tests/common/` | プロセス実行、JSON、ファイル入出力、文字列処理、引数の解釈が、失敗を `Expected` で返すこと |
+| CTest | leak checker のライブラリ `aiformat_leak` | `tools/tests/leak/` | 登録語と 4 種別の検出、除外、報告に値を載せないこと |
+| CTest | leak checker のアプリ 3 本 | `tools/tests/apps_leak_scan/` など | 引数、終了コード、レポートの形 |
+| CTest | `aiformat-repo-status`、`aiformat-utf8bom` | `tools/tests/apps_repo_status/`、`tools/tests/apps_utf8bom/` | 引数、終了コード、対象外のファイルを書き換えないこと |
+| CTest | `cpp/LudiarsCxxBaseline.cmake` | `tools/tests/cxx_baseline/` | baseline を取り込んだ target に警告と hardening のフラグが付くこと |
+| Node.js | `cpp/rules/` の規則表 | `cpp/rules/` | 各規則が規約どおりに検出し、抑制と設定の検証が働くこと |
+| Node.js | `scripts/repository-reset/` | `scripts/repository-reset/` | manifest の入力契約、履歴 bundle、GitHub 操作の順序、公開引き継ぎ ([台帳と所見](./repository-reset-validation.md)) |
 
-テストは本番の GitHub と外部サービスへ接続しない。ローカルの git と代替の adapter を使う。
+テストは本番の GitHub と外部サービスへ接続しない。ローカルの git と代替の実行関数を使う。
 
 ## ローカルでの実行
 
-```bash
-node --test $(git ls-files '*.test.mjs')
-node scripts/harness-check.mjs .
-```
+手順は [ローカル検証](../setup/local-verification.md) にある。
 
 ## 現状
 
-- GitHub Actions のワークフローは `harness-check` だけを実行し、テストは実行しない。
+- GitHub Actions はテストを実行しない。
 - `.augur/tests.jsonl` に登録しているのは `scripts/repository-reset/` の 5 件と `diff-check` の 6 件で、ほかのテストは登録していない。
-- `check-migrations` / `check-personal-data` / `check-latest-json` と `sync.sh` / `sync-local.sh` にはテストが無い。
+- `sync.sh` / `sync-local.sh` にはテストが無い。
+- `tools/` の Windows 用のソースは、Windows でビルドも実行もしていない。
+- 整形と clang-tidy は LLVM 18 で確かめており、規約が固定する 19 では確かめていない。
 
 ## やること
 
-- 登録していないテストを Augur の台帳に登録するか、実行する場所を決める。
+- C++ のテストを Revisor に登録する ([`RULE_CODE_CPP.md`](../../cpp/RULE_CODE_CPP.md) §C3.4)。
 - `sync-local.sh` の冪等と削除の振る舞いをテストにする。
+- `tools/` を Windows (MSVC) でビルドしてテストする。

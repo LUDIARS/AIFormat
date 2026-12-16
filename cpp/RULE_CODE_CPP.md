@@ -341,7 +341,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 担保: [gate — CMake と ctest]
   - 関係: RULE_CODE §7.1 の具体化
 - **§C3.4 Revisor への登録テスト — 必須**: **C++ リポはビルド・テスト用の GitHub Actions workflow (ci.yml など) を置かず、検証は Revisor の登録テストで回す**
-  (RULE_TEST §1 の再確認)。AIFormat が配信する `harness.yml` は本規約の対象外で、扱いは配信元 ([`scripts/HARNESS_CHECKS.md`](../scripts/HARNESS_CHECKS.md)) に従う。
+  (RULE_TEST §1 の再確認)。AIFormat の `harness-checks.yml` は、決定的チェックの廃止 (2026-12-16) に伴い何も検査しない (呼び出し元を壊さないために残している)。
   次の 4 件を `kinds` 付きで登録し、登録後に読み戻して確認する。
   - `cpp-format` [code, test, config] — §C9.3 の `git clang-format` (C/C++ の拡張子に限る) を merge-base に掛け、出力が空なら pass
   - `cpp-tidy` [code, test, config] — §C9.3 の clang-tidy-diff (C/C++ の拡張子に限る) を merge-base からの diff に掛ける (LLVM 19、リポの `.clang-tidy`、verify preset の `compile_commands.json`)
@@ -731,7 +731,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   REVIEW の対応先は「担保マトリクス」の REVIEW 列で 1 つ以上示し、対応先の REVIEW にはその規約を確かめる C++ 項目を置く。
   RULE_CODE の「運用」の「言語別 RULE」の行から本書を指す。
   - 根拠: HARNESS.md「ハーネスの原則」。
-  - 担保: [gate (未実装。「未実装の担保」) — `AIFormat/scripts/check-rule-ids.mjs` を `harness-check.mjs` から呼び、ID の重複、参照する §N の実在、REVIEW との対応、規則表の各規則が実在する §C を指すことを検査する。実装されるまでは memory]
+  - 担保: [gate (未実装。「未実装の担保」) — `AIFormat/scripts/check-rule-ids.mjs` で、ID の重複、参照する §N の実在、REVIEW との対応、規則表の各規則が実在する §C を指すことを検査する。実装されるまでは memory]
   - 関係: RULE_CODE「運用」の拡張
 - **§C9.2 スキルと委託 — 必須**: Castra の `cpp-conventions` スキル (`Castra/.claude/skills/cpp-conventions/SKILL.md`) は本書への同期ポインタにする
   (本文は写さず、使うたびに正本の本書を読ませる。スキルに置くのは読む順序・機械で止まるもの・フックが見る範囲・ローカルで回すコマンド・委託 template の場所と、
@@ -943,10 +943,10 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - (a) `build-and-test` (windows-latest の MSVC Release + ctest) は §C3.4 の `ctest` に移す。`ERGO_AUDIO_BACKEND=dummy` は §C3.10 に従い verify preset で明示指定する。
   - (b) `unity-package-core` (`dotnet test tests/unity_packages/Ergo.Packages.Core.Tests.csproj`) は C++ 以外のテストだが、`unity-package-core` [code, test] として別に登録する。
   - 登録して読み戻したことを確認してから ci.yml を削除する。ci.yml に sanitizer の構成は無いので、§C3.7 の `asan-ubsan` preset と `ctest-asan-ubsan` は新しく作る。
-    AIFormat が配信する `harness.yml` は残す (§C3.4)。Ergo 側の実作業は別 PR で行う。
+    Ergo 側の実作業は別 PR で行う。
 - **推奨する順序**:
   1. AIFormat に本書、`cpp/` のツール設定、規則表を置く。RULE_CODE の「運用」と §17 から本書を参照する。
-     §C9.1 の `scripts/check-rule-ids.mjs` を作り、`harness-check.mjs` から呼ぶ。
+     §C9.1 の `scripts/check-rule-ids.mjs` を作る。
   2. Ergo に preset、`ludiars_cxx_warnings`、compile_commands を入れる (標準と動作は変えない)。
   3. `ludiars_cxx_usage` を入れて C++20 に引き上げる。
   4. `ergo/common` に共通部品を置く: `expected.h` (自前最小実装 + alias 判定)、`ByteReader` / `take_bytes`、`narrow`、`UniqueHandle`、注釈付き `Mutex`、共通マクロ、
@@ -987,7 +987,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 各項目は Issue で追跡し、実装したらこの一覧から消して担保マトリクスを更新する。
 
 1. `AIFormat/scripts/check-rule-ids.mjs` (§C9.1 / §C9.2 / §C2.11) — §C の ID の重複、参照する §N の実在、REVIEW 列との対応、
-   規則表の各規則が実在する §C を指すこと、スキルの同期のずれを検査し、`scripts/harness-check.mjs` から呼ぶ。推奨する順序 1 で作る。
+   規則表の各規則が実在する §C を指すこと、スキルの同期のずれを検査する。推奨する順序 1 で作る。
 2. `AIFormat/scripts/cpp-changed-units.mjs` (§C9.6) — 変更ヘッダを include する TU を `clang -MM` (compile_commands.json) で展開する。
    現在の変更集合は `cpp/rules/lib/git-diff.mjs` が変更行と変更ファイルだけを集めている。
 3. GenericTaint の Config (§C2.3) — recv / read / fread を taint source にする設定。LLVM 19 では alpha

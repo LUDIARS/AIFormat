@@ -1,14 +1,20 @@
 # Leak checker
 
-AIFormat provides two related commands:
+AIFormat provides three related commands. They are C++ programs; build them
+from [`tools/`](../tools/README.md) (`cmake --preset ninja-dev` and
+`cmake --build --preset ninja-dev` in `tools/`). The Node.js versions were
+removed on 2026-12-16.
 
-- `env-leak-checker.mjs` scans one local repository or a local workspace.
-- `github-public-leak-audit.mjs` discovers repository visibility with the
+- `aiformat-leak-scan` scans one local repository or a local workspace.
+- `aiformat-public-leak-audit` discovers repository visibility with the
   authenticated GitHub CLI and scans repositories already present in a local
   workspace.
+- `aiformat-public-history-audit` scans commit messages reachable from the
+  remote refs of repositories already present in a local workspace.
 
-Neither command scans git history, issues, pull requests, releases, or wikis.
-Use `script_design/SECRET_HISTORY.md` for the separate history-scanning design.
+The first two do not scan git history. None of them scans issues, pull
+requests, releases, or wikis. Use `script_design/SECRET_HISTORY.md` for the
+separate history-scanning design.
 
 ## Keep the sensitive vocabulary local
 
@@ -69,7 +75,7 @@ expressions, so a malformed pattern cannot silently disable the check.
 is `advisory`. Unknown kinds or modes are configuration errors. Keywords without
 a `category` and derived private-repository names keep failing the gate as before.
 
-Advisory findings never change the exit status. `github-public-leak-audit.mjs`
+Advisory findings never change the exit status. `aiformat-public-leak-audit`
 puts them in `advisoryFindings` and keeps gating findings in `findings`. It also
 reports `metrics.findingsByCategory` and `metrics.findingsByRepository` (counts
 by kind for each public repository). Findings carry the kind and id
@@ -78,7 +84,7 @@ by kind for each public repository). Findings carry the kind and id
 ### Exclusions for host kinds
 
 Host-kind findings (`private-ip`, `local-path`, `machine-name`, `site-name`) are
-not counted in these places (`leak-checker/leak-exclusions.mjs`):
+not counted in these places (`tools/src/leak/leak_exclusions.cpp`):
 
 | Exclusion | Rule | Kinds |
 |---|---|---|
@@ -99,13 +105,22 @@ rules for local PR review. Change both together.
 ## Local scan
 
 ```powershell
-node scripts/env-leak-checker.mjs scan C:\path\to\repo `
+aiformat-leak-scan scan C:\path\to\repo `
   --config scripts/env-leak-keywords.local.json
 ```
 
-Exit status is `1` when findings exist. Matching source lines are omitted unless
-the operator explicitly passes `--show-content`. Workspace-wide scan and the GUI
-require `LUDIARS_BASE`; there is no machine-specific fallback path.
+```text
+aiformat-leak-scan <scan [repo_path] | list | add <keyword...> | remove <keyword...>>
+                   [--config <path>] [--show-content] [-v|--verbose]
+```
+
+Exit status is `0` without gating findings, `1` when gating findings exist, and
+`2` for a usage error or a failure (the Node.js version exited `1` with a stack
+trace). Matching source lines are omitted unless the operator explicitly passes
+`--show-content`. A workspace-wide scan requires `LUDIARS_BASE`; there is no
+machine-specific fallback path. Without `--config`, the keyword file is
+`env-leak-keywords.local.json` next to the executable, so pass `--config`
+explicitly. The browser GUI (`serve`, `--port`) was not ported.
 
 ## GitHub public audit
 
@@ -114,7 +129,7 @@ Private repository names are derived at runtime and assigned hash-based labels;
 they are never written to AIFormat:
 
 ```powershell
-node scripts/github-public-leak-audit.mjs `
+aiformat-public-leak-audit `
   --org <organization> `
   --workspace C:\path\to\local\workspace `
   --keywords-file scripts/env-leak-keywords.local.json `
@@ -142,3 +157,19 @@ public repository names, file paths, and public scan errors are replaced with
 their neutral IDs. Legacy string-only keywords receive hash-based IDs instead
 of using the sensitive value as an ID. Keep the keyword file and any report
 containing public-reference locations out of public repositories and CI logs.
+
+## Published commit message audit
+
+```powershell
+aiformat-public-history-audit `
+  --org <organization> `
+  --workspace C:\path\to\local\workspace `
+  --keywords-file scripts/env-leak-keywords.local.json `
+  --output C:\secure-local-path\public-history-report.json
+```
+
+The command reads commit messages reachable from the remote refs of the local
+checkouts and never clones. `--limit <count>` bounds the number of commits per
+repository (`0` means all). Exit status is `0`, `1` for gating findings, and
+`2` when the audit could not finish or the arguments are invalid. Reports carry
+keyword IDs and commit IDs, never the matched value.
