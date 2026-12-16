@@ -1,0 +1,40 @@
+---
+type: feature
+title: 公開リポジトリへの機密流出の監査 (leak checker)
+service: aiformat
+domain: leak-checker
+---
+
+# 公開リポジトリへの機密流出の監査 (leak checker)
+
+## 目的
+
+公開リポジトリに、非公開の案件名・人名・ホスト名・社内アドレス・PC の絶対パスが残っていないかを確かめる。
+使うのは、リポジトリを公開する前と公開した後に監査する人。
+
+## 振る舞い
+
+| コマンド | 入力 | 出力 |
+|---|---|---|
+| `scripts/env-leak-checker.mjs scan <repo>` | ローカルのリポジトリ 1 つ、またはワークスペース。登録語の設定ファイル | 検出した種別・語の ID・ファイル・行。検出があれば exit 1 |
+| `scripts/github-public-leak-audit.mjs` | `gh` で取得した organization の公開状態と、ローカルにあるリポジトリ | 公開リポジトリの検出だけを載せた報告。取得や走査に失敗して監査が不完全なら exit 2 |
+| `scripts/github-public-history-audit.mjs` | ローカルにあるリポジトリの remote ref から辿れるコミットメッセージ | 同じ登録語による検出。リポジトリは clone しない |
+
+- 登録語のほかに、ホストを特定する 4 種別 (`private-ip` / `local-path` / `machine-name` / `site-name`) を検査する。
+  種別ごとに `advisory` / `enforce` / `off` を選べる。
+- 報告には語の値と一致した行の本文を載せない。載せるのは語の ID と位置だけ。
+- 非公開リポジトリの名前は実行時に導き、ハッシュのラベルに置き換える。
+
+使い方の正本は [`scripts/LEAK_CHECKER.md`](../../scripts/LEAK_CHECKER.md)。
+
+## データ
+
+登録語の設定は機微な情報を含むので、追跡しないローカルのファイルに置く
+([データスキーマ](../data/data-schema.md))。
+
+## 制約と既知の制限
+
+- `env-leak-checker` と `github-public-leak-audit` は、git の履歴、Issue、PR、Release、Wiki を走査しない。
+- 公開リポジトリのうちローカルに無いものは、取得せずに skip として報告する。
+- ホスト種別の規則は Revisor にも同じものがあり、片方だけを変えると判定がずれる。
+- 履歴全体のシークレット走査は [`script_design/SECRET_HISTORY.md`](../../script_design/SECRET_HISTORY.md) の設計だけで、実装は無い。

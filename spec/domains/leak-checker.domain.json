@@ -18,6 +18,22 @@
     },
     {
       "pathPattern": "(^|/)spec/plan/2026-07-27-public-private-reference-audit\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)scripts/LEAK_CHECKER\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)scripts/env-leak-keywords\\.json$"
+    },
+    {
+      "pathPattern": "(^|/)spec/(feature|interface|test)/leak-checker[^/]*\\.md$"
+    },
+    {
+      "pathPattern": "(^|/)spec/plan/problem_logs/2026-07-27-public-private-reference-audit-gap\\.md$"
     }
+  ],
+  "specRefs": [
+    "scripts/LEAK_CHECKER.md",
+    "spec/feature/leak-checker.md"
   ]
 }

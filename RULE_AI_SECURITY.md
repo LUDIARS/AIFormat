@@ -41,9 +41,10 @@ AIFormat の規約は、**Cernere を本人証明・認可・個人データの�
   受け取る。各サービスの設定とリポジトリには変数名だけを置く (正本: Excubitor
   `spec/feature/vault.md`。旧 `@cernere/env-cli` + Infisical 方式は Cernere
   `spec/plan/secrets-runtime.md` の履歴扱い)。
-- **配置の仕組み** — `sync.sh` が `RULE*.md` を各サービスの `CLAUDE.md` の
-  `<!-- BEGIN AIFormat -->` 区間へ埋め込み、AIFormat の skills を `.claude/skills/aiformat-*`
-  として配る。本書は `RULE_` 接頭辞を持つため、この同期で各サービスへ届く。
+- **配置の仕組み** — `sync.sh` が直下の `RULE*.md` を各サービスの `CLAUDE.md` の
+  `<!-- BEGIN AIFormat -->` 区間へ埋め込み、AIFormat の skills を
+  `.claude/skills/aiformat-<name>/SKILL.md` として配る (手順: [`spec/setup/rule-distribution.md`](./spec/setup/rule-distribution.md))。
+  本書は直下の `RULE_` 接頭辞を持つため、この同期で各サービスへ届く。
 
 ### 0.3 担保の強さ
 
@@ -285,7 +286,7 @@ loopback に限ることは **到達できる者を減らす対策であって�
   添付は隔離したディレクトリに置き、そこからスクリプト・ビルドを実行しない。AI エージェントも
   同じ扱いにする (§2.5)。
 - **書く側で塞ぐ。** コード脆弱性は [`common/REVIEW_VULNERABILITY.md`](./common/REVIEW_VULNERABILITY.md)、
-  C/C++ は Praesidium と [`RULE_CODE_CPP.md`](./RULE_CODE_CPP.md) §C2、スタイル固有の攻撃面は
+  C/C++ は Praesidium と [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C2、スタイル固有の攻撃面は
   `web/` / `local-app/` / `game/` の `REVIEW_VULNERABILITY_*.md` に従う。
 - **稼働中のサービスの状態を記録する。** 依存・通信・脆弱性の調査結果は Excubitor の
   security report に残し、古い・欠けた報告を安全の証明として扱わない

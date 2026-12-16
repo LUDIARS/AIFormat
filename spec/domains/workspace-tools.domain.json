@@ -1,0 +1,11 @@
+{
+  "name": "workspace-tools",
+  "description": "LUDIARS のワークスペースを横断する補助スクリプト (リポジトリの状態一覧、PR の一覧、UTF-8 BOM の検査、旧シークレット基盤のセットアップ) と、ワークスペースの場所を解決する共通処理を所有する。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "(^|/)scripts/(repo-status|ludiars-pr|utf8bom|infisical-setup)\\.mjs$" },
+    { "pathPattern": "(^|/)scripts/lib/" }
+  ],
+  "specRefs": []
+}
