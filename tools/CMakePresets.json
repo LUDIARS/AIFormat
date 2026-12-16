@@ -1,0 +1,72 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "AIFORMAT_BUILD_TESTS": "ON",
+        "LUDIARS_CXX_STANDARD": "20",
+        "LUDIARS_CXX_HARDENING": "ON"
+      }
+    },
+    {
+      "name": "ninja-dev",
+      "displayName": "開発用 (Debug)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "verify",
+      "displayName": "検証用 (警告をエラーにする。公開ヘッダの自己完結性も検査する)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "LUDIARS_CXX_WARNINGS_AS_ERRORS": "ON",
+        "CMAKE_VERIFY_INTERFACE_HEADER_SETS": "ON"
+      }
+    },
+    {
+      "name": "asan-ubsan",
+      "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LUDIARS_CXX_WARNINGS_AS_ERRORS": "ON",
+        "LUDIARS_CXX_SANITIZE": "asan-ubsan"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "ninja-dev", "configurePreset": "ninja-dev" },
+    {
+      "name": "verify",
+      "configurePreset": "verify",
+      "targets": ["all", "all_verify_interface_header_sets"]
+    },
+    { "name": "asan-ubsan", "configurePreset": "asan-ubsan" }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    { "name": "ninja-dev", "inherits": "base", "configurePreset": "ninja-dev" },
+    { "name": "verify", "inherits": "base", "configurePreset": "verify" },
+    {
+      "name": "asan-ubsan",
+      "inherits": "base",
+      "configurePreset": "asan-ubsan",
+      "environment": {
+        "ASAN_OPTIONS": "detect_stack_use_after_return=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      }
+    }
+  ]
+}
