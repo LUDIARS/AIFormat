@@ -1,3 +1,8 @@
+---
+tags: [repository-reset, public-repository, confidentiality, history]
+date: 2026-07-28
+---
+
 # Public repository retained local identity and workspace paths
 
 - Date: 2026-07-28

@@ -26,7 +26,7 @@
       "pathPattern": "(^|/)spec/(feature|interface|test)/leak-checker[^/]*\\.md$"
     },
     {
-      "pathPattern": "(^|/)spec/plan/problem_logs/2026-07-27-public-private-reference-audit-gap\\.md$"
+      "pathPattern": "(^|/)spec/knowledge/problems/2026-07-27-public-private-reference-audit-gap\\.md$"
     }
   ],
   "specRefs": [

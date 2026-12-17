@@ -34,6 +34,8 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`prompt/`](./prompt/) — 実行プロンプト集 (フルレビュー / PR 差分レビュー / 仕様欠落検知・spec 自動生成)
 - [`script_design/`](./script_design/) — 機械解析スクリプトの設計 (ローカル検証ゲート / Anatomia 計装の振り分けと検知ロジック)
 - [`scripts/LEAK_CHECKER.md`](./scripts/LEAK_CHECKER.md) — ローカル漏洩走査と GitHub public/private 境界監査
+- [`scripts/REPOSITORY_RESET.md`](./scripts/REPOSITORY_RESET.md) — 公開リポジトリの履歴の打ち直し (旧リポジトリを非公開の控えにし、同名で作り直す)。
+  進め方は [`skills/github-history-migration/`](./skills/github-history-migration/SKILL.md)、引き継ぎの仕様は [`spec/feature/repository-reset-handoff.md`](./spec/feature/repository-reset-handoff.md)
 - [`tools/`](./tools/README.md) — C++ の道具 (leak checker、リポジトリの状態一覧、UTF-8 BOM の検査) のビルドとテスト
 - `common/REVIEW_*.md` — 共通レビューフォーマット (設計 / コード品質 / 脆弱性・サプライチェーン / 品質保証 / AI 活用 / 未実装)
 - `web/` `local-app/` `game/` — スタイル別レビューフォーマット
@@ -63,5 +65,5 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 ## このリポジトリ自身の仕様
 
 - [`spec/`](./spec/) — AIFormat 自身の仕様 ([`FORMAT_SPEC.md`](./FORMAT_SPEC.md) に従う)。
-  `feature/` (機能)、`interface/` (配布とチェックの呼び出し契約)、`data/` (扱うデータ)、`setup/` (配布とローカル検証)、
-  `test/` (テストの概要)、`domains/` (コードの帰属)、`plan/`・`tasks/` (作業文書)
+  `feature/` (機能)、`interface/` (配布の契約と、再利用ワークフローの呼び出し契約)、`data/` (扱うデータ)、`setup/` (配布とローカル検証)、
+  `test/` (テストの概要)、`domains/` (コードの帰属)、`knowledge/` (発生した問題の記録)、`plan/`・`tasks/` (作業文書)

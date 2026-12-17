@@ -1,6 +1,6 @@
 {
   "name": "repository-meta",
-  "description": "AIFormat 自身の索引と台帳 (README、ライセンス、gitignore、版の記録、Anatomia と Augur の設定、ドメイン定義、扱うデータの宣言) と、特定のドメインに属さない計画文書を所有する。AIFormat 自身の検証手順 (spec/setup/local-verification、spec/test/test-overview)、検査スクリプトの設計メモ (script_design/)、GitHub Actions の定義も所有する。",
+  "description": "AIFormat 自身の索引と台帳 (README、ライセンス、gitignore、版の記録、Anatomia と Augur の設定、ドメイン定義、扱うデータの宣言) と、特定のドメインに属さない計画文書を所有する。AIFormat 自身の検証手順 (spec/setup/local-verification、spec/test/test-overview)、蓄積型ナレッジの索引 (spec/knowledge/index)、検査スクリプトの設計メモ (script_design/)、GitHub Actions の定義とその呼び出し契約 (spec/interface/harness-checks-workflow) も所有する。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
@@ -20,7 +20,7 @@
       "pathPattern": "(^|/)spec/plan/2026-09-04-public-identifier-rename\\.md$"
     },
     {
-      "pathPattern": "(^|/)spec/plan/problem_logs/2026-09-07-residual-task-eof-whitespace\\.md$"
+      "pathPattern": "(^|/)spec/knowledge/problems/2026-09-07-residual-task-eof-whitespace\\.md$"
     },
     {
       "pathPattern": "^script_design/"
@@ -33,6 +33,12 @@
     },
     {
       "pathPattern": "^spec/test/test-overview\\.md$"
+    },
+    {
+      "pathPattern": "^spec/knowledge/index\\.md$"
+    },
+    {
+      "pathPattern": "^spec/interface/harness-checks-workflow\\.md$"
     }
   ],
   "specRefs": [

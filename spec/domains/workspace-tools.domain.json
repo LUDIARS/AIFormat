@@ -21,9 +21,14 @@
     },
     {
       "pathPattern": "^tools/tests/apps_(repo_status|utf8bom)/"
+    },
+    {
+      "pathPattern": "^spec/(feature|interface|test)/(repo-status|utf8bom)[^/]*\\.md$"
     }
   ],
   "specRefs": [
-    "tools/README.md"
+    "tools/README.md",
+    "spec/feature/repo-status.md",
+    "spec/feature/utf8bom.md"
   ]
 }

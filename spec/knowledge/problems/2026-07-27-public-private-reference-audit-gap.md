@@ -1,3 +1,8 @@
+---
+tags: [leak-checker, public-repository, confidentiality]
+date: 2026-07-27
+---
+
 # Public repositories lacked a private-reference audit
 
 - Date: 2026-07-27
