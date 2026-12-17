@@ -78,7 +78,7 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 
 | field | bytes | 内容 |
 |---|---|---|
-| `operation` | 2 | 操作の番号 (「番号の割り当て」) |
+| `operation` | 2 | 操作の番号 ([README.md](README.md)「番号の割り当て」) |
 | `contractVersion` | 2 | その契約の版 |
 | `serviceAuthLength` | 2 | 次の field の bytes 数 |
 | `serviceAuth` | 可変 | 呼び出し元 service の資格情報。発行された文字列の bytes をそのまま入れる |
@@ -94,7 +94,7 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 
 | field | bytes | 内容 |
 |---|---|---|
-| `code` | 2 | error の番号 (「番号の割り当て」) |
+| `code` | 2 | error の番号 ([README.md](README.md)「番号の割り当て」) |
 | `flags` | 1 | 最下位 bit が `retryable`。残りの bit は 0 で送り、受け手は読まない |
 | `messageLength` | 2 | 次の field の bytes 数 |
 | `message` | 可変 | 人が読む説明。UTF-8。処理の分岐に使わない |
@@ -171,41 +171,6 @@ a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
 80                                diagnostics = []
 ```
 
-## 番号の割り当て
-
-`operation` と `code` は、上位 1 byte を契約の番号、下位 1 byte を契約の中の番号とする。番号は本節で
-割り当て、契約の文書は割り当てられた番号と名前を併記する。一度割り当てた番号を、別の意味に使い回さない。
-`code` の `0x0000` は使わない。
-
-| 契約の番号 | 契約 |
-|---|---|
-| `0x00` | 本書 |
-| `0x01` | [UX 参照読取契約](ux-reference-read-contract.md) |
-| `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
-
-| `operation` | 名前 |
-|---|---|
-| `0x0101` | `ux.documents.read` |
-
-| `code` | 名前 | `retryable` |
-|---|---|---|
-| `0x0001` | `TRANSPORT_MALFORMED` | 0 |
-| `0x0002` | `TRANSPORT_OPERATION_UNKNOWN` | 0 |
-| `0x0101` | `UX_UNAUTHENTICATED` | 0 |
-| `0x0102` | `UX_ACCESS_FORBIDDEN` | 0 |
-| `0x0103` | `UX_REPOSITORY_UNREGISTERED` | 0 |
-| `0x0104` | `UX_REVISION_NOT_FOUND` | 0 |
-| `0x0105` | `UX_REPOSITORY_AMBIGUOUS` | 0 |
-| `0x0106` | `UX_REQUEST_INVALID` | 0 |
-| `0x0107` | `UX_SOURCE_UNAVAILABLE` | 1 |
-| `0x0201` | `UX_DIALOGUE_VERSION_CONFLICT` | 0 |
-| `0x0202` | `UX_DIALOGUE_BASE_STALE` | 0 |
-| `0x0203` | `UX_DIALOGUE_FORBIDDEN` | 0 |
-| `0x0204` | `UX_DIALOGUE_UNRESOLVED` | 0 |
-
-受け手は、知らない `code` を成功として扱わず、送り直さない error として扱う。UX 価値対話契約の operation は
-まだ定まっていないので、番号を割り当てていない。
-
 ## 接続の維持
 
 - 接続は張ったまま使い、要求ごとに張り直さない。handshake の費用を要求ごとに払わないためである。
@@ -256,7 +221,7 @@ HTTP の道具 (curl、proxy のログ) では中身を確かめられず、フ�
 | QUIC の上の独自フレーム | 暗号は同じ TLS 1.3 で、機密性は上がらない。QUIC の利点は損失の多い回線で出るので、サービス間では出にくい。[RULE_TECH_STACK.md](../RULE_TECH_STACK.md) のスタック表に QUIC の実装が無く、依存を足す必要がある。UDP を通さない中継がある ([RULE_SRE.md](../RULE_SRE.md) §1.5) |
 | `body` の全体を JSON にする (2026-12-16 の案) | 受け手が認証を確かめる前に、相手の送った JSON の全体を汎用の解析器にかけることになる。長い本文を escape して運ぶ |
 | `body` の全体を自作の配置にする | 入力と応答は操作ごとに入れ子と任意の項目を持つ。手書きのデコーダが操作の数だけ増える |
-| `operation` と `code` を文字列のまま運ぶ | 固定長にならない。番号にすると割り当ての台帳が要るが、本書の「番号の割り当て」で持つ |
+| `operation` と `code` を文字列のまま運ぶ | 固定長にならない。番号にすると割り当ての台帳が要るが、[README.md](README.md) の「番号の割り当て」で持つ |
 
 フレームは一つの要求に一つの応答を `requestId` で対応させるだけなので、client まで伸ばす必要が出たときに
 QUIC の stream へ載せ替える余地を残している。載せ替えは別の決定とする。

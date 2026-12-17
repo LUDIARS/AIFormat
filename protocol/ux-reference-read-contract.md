@@ -511,7 +511,7 @@ Pf の現行の An 関連の route は `/api/projects/{pid}/anatomia/` の下に
 ### error
 
 error は [サービス間 transport](service-transport.md) の `error` フレームで返す。本契約の code と番号は
-次のとおり。番号の正本は同書の「番号の割り当て」である。
+次のとおり。番号の正本は [README.md](README.md) の「番号の割り当て」である。
 
 | 番号 | code | `retryable` |
 |---|---|---|

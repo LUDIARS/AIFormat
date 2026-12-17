@@ -111,7 +111,7 @@ record として残す。正本への変更提案の送出は [RULE.md](../RULE.
 上の endpoint と status は、browser や mobile から Pf の frontend 向けの経路で受ける場合の形である。
 他の service が同じ session・question・answer・proposal を運ぶ場合は
 [サービス間 transport](service-transport.md) に従い、status を使わず `code` を正本とする。四つの error の
-番号は同書の「番号の割り当て」にある (`0x0201` から `0x0204`)。operation の番号は、operation を
+番号は [README.md](README.md) の「番号の割り当て」にある (`0x0201` から `0x0204`)。operation の番号は、operation を
 定めるときに割り当てる。
 
 変更案は `proposalId / baseContentHash / conversationVersion / patch / semanticChanges[] /

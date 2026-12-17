@@ -19,6 +19,41 @@
 サービス間 (server と server) の要求と応答は HTTP に載せず、`service-transport.md` で運ぶ。
 browser や mobile に面する経路は対象外である。
 
+## 番号の割り当て
+
+[`service-transport.md`](./service-transport.md) の `operation` と `code` は、上位 1 byte を契約の番号、
+下位 1 byte を契約の中の番号とする。番号は本節で割り当て、契約の文書は割り当てられた番号と名前を併記する。一度割り当てた番号を、別の意味に使い回さない。
+`code` の `0x0000` は使わない。
+
+| 契約の番号 | 契約 |
+|---|---|
+| `0x00` | [サービス間 transport](service-transport.md) |
+| `0x01` | [UX 参照読取契約](ux-reference-read-contract.md) |
+| `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
+
+| `operation` | 名前 |
+|---|---|
+| `0x0101` | `ux.documents.read` |
+
+| `code` | 名前 | `retryable` |
+|---|---|---|
+| `0x0001` | `TRANSPORT_MALFORMED` | 0 |
+| `0x0002` | `TRANSPORT_OPERATION_UNKNOWN` | 0 |
+| `0x0101` | `UX_UNAUTHENTICATED` | 0 |
+| `0x0102` | `UX_ACCESS_FORBIDDEN` | 0 |
+| `0x0103` | `UX_REPOSITORY_UNREGISTERED` | 0 |
+| `0x0104` | `UX_REVISION_NOT_FOUND` | 0 |
+| `0x0105` | `UX_REPOSITORY_AMBIGUOUS` | 0 |
+| `0x0106` | `UX_REQUEST_INVALID` | 0 |
+| `0x0107` | `UX_SOURCE_UNAVAILABLE` | 1 |
+| `0x0201` | `UX_DIALOGUE_VERSION_CONFLICT` | 0 |
+| `0x0202` | `UX_DIALOGUE_BASE_STALE` | 0 |
+| `0x0203` | `UX_DIALOGUE_FORBIDDEN` | 0 |
+| `0x0204` | `UX_DIALOGUE_UNRESOLVED` | 0 |
+
+受け手は、知らない `code` を成功として扱わず、送り直さない error として扱う。UX 価値対話契約の operation は
+まだ定まっていないので、番号を割り当てていない。
+
 ## 関連する正本
 
 - UX 文書の書式: [`FORMAT_UX.md`](../FORMAT_UX.md)
