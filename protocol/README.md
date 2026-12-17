@@ -8,11 +8,12 @@
 
 | 文書 | 当事者 | 内容 | 状態 |
 |---|---|---|---|
-| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、operation と error の番号の割り当て、Cernere との常時セッション | planned |
+| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
 | [`ux-reference-read-contract.md`](./ux-reference-read-contract.md) | Anatomia (提供)、Praeforma とその他の consumer (利用) | UX 正本の参照読取と版別承認。識別子、状態、診断、cache、認証、互換規則 | planned |
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
 | [`praeforma-save-format.md`](./praeforma-save-format.md) | Praeforma、UX 正本を持つ各リポジトリ | OKF Markdown と構造化 JSON を分ける保存形式 | planned |
 | [`ux-value-dialogue.md`](./ux-value-dialogue.md) | Praeforma などの対話を行うサービス、Anatomia | UX 価値の不足と矛盾を対話で解決する契約 | planned |
+| [`common-identifiers.md`](./common-identifiers.md) | 共通基盤を使うサービス | サービスコードと認証タイプの意味、確認済みの値、採用・採番時の登録方法 | 採用済みの値 |
 
 `planned` は設計の合意であり、当事者のサービスに実装があることを示さない。
 
@@ -51,7 +52,8 @@ browser や mobile に面する経路は対象外である。
 | `0x0203` | `UX_DIALOGUE_FORBIDDEN` | 0 |
 | `0x0204` | `UX_DIALOGUE_UNRESOLVED` | 0 |
 
-受け手は、知らない `code` を成功として扱わず、送り直さない error として扱う。UX 価値対話契約の operation は
+受け手は、知らない `code` を成功として扱わない。送り直すかどうかは、`code` を知らなくても `flags` の
+`retryable` に従って決める。UX 価値対話契約の operation は
 まだ定まっていないので、番号を割り当てていない。
 
 ## 関連する正本
@@ -62,8 +64,9 @@ browser や mobile に面する経路は対象外である。
 
 ## 決まり
 
+- 各操作の状態・エラー・再実行・復旧は [仕様書式の状態契約](../FORMAT_SPEC.md#状態とエラーの契約) に従う。提供側が現在状態を確認して契約を守る。
 - 契約を変えるときは、互換規則をその契約の本文に従って判定する。互換でない変更は、当事者のサービスの対応と合わせて計画する。
 - 当事者のサービスは、自分のリポジトリに契約の写しを持たず、この文書を参照する。
-- ここの文書は [sync](../spec/interface/rule-distribution.md) では配らない。
+- ここの文書も[正本を直接参照](../spec/interface/rule-distribution.md)する。
 - 契約を足すときは、上の表に当事者と状態を登録する。
 - 契約は応答の意味を `code` で定め、HTTP の status に意味を持たせない。

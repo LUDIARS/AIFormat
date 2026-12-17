@@ -64,11 +64,9 @@ tools/build/ninja-dev/apps/leak-scan/aiformat-leak-scan scan . --config scripts/
 登録語が 1 件も無いと、何も走査せずに exit 0 で終わる。`local-path` などホストを特定する種別は既定で `advisory` で、
 検出があっても exit 0 のままなので、一覧を読んで確かめる。雛形の例 (`C:\path\to\repo` など) も検出に出る。
 
-## 配布の確認
+## 正本の参照確認
 
-`sync.sh` と `sync-local.sh` を変えたら、空のディレクトリと導入済みのディレクトリを用意して実行し、
-2 回目の実行で `CLAUDE.md` が変わらないこと (冪等) を確かめる。手順は
-[配布の導入と更新](./rule-distribution.md)。
+[移行手順](./rule-distribution.md) に従い、利用する環境で正本を開き、参照前後で作業ツリーに変更がないことを確認する。
 
 ## 機械で確かめていないもの
 
