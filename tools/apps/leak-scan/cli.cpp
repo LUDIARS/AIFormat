@@ -114,9 +114,7 @@ struct ScanSettings {
     if (arguments.empty()) return {};
     const std::string& command = arguments.front();
     if (command == "serve") {
-        return fail(
-            "the 'serve' GUI mode is not available in the C++ version. "
-            "Use scripts/env-leak-checker.mjs serve.");
+        return fail("the 'serve' GUI mode is not available in the C++ version.");
     }
     if (command != "add" && command != "remove" && contains(arguments, "--port")) {
         return fail(

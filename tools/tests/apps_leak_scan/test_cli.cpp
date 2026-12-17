@@ -430,8 +430,7 @@ TEST(LeakScanCliGui, ServeAndPortFailAsNotAvailable) {
     EXPECT_EQ(serve.exit_code, 2);
     EXPECT_EQ(serve.standard_output, "");
     EXPECT_EQ(serve.standard_error,
-              "aiformat-leak-scan: the 'serve' GUI mode is not available in the C++ version. Use "
-              "scripts/env-leak-checker.mjs serve.\n");
+              "aiformat-leak-scan: the 'serve' GUI mode is not available in the C++ version.\n");
 
     for (const std::vector<std::string>& arguments :
          std::vector<std::vector<std::string>>{{"list", "--port", "7700", "--config", config},
