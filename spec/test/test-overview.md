@@ -32,12 +32,11 @@ C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node
 
 - GitHub Actions はテストを実行しない。
 - `.augur/tests.jsonl` に登録しているのは `scripts/repository-reset/` の 5 件と `diff-check` の 6 件で、ほかのテストは登録していない。
-- `sync.sh` / `sync-local.sh` にはテストが無い。
+- 共通規約の参照は[移行手順](../setup/rule-distribution.md) に沿って各環境で手動確認する。
 - `tools/` の Windows 用のソースは、Windows でビルドも実行もしていない。
 - 整形と clang-tidy は LLVM 18 で確かめており、規約が固定する 19 では確かめていない。
 
 ## やること
 
 - C++ のテストを Revisor に登録する ([`RULE_CODE_CPP.md`](../../cpp/RULE_CODE_CPP.md) §C3.4)。
-- `sync-local.sh` の冪等と削除の振る舞いをテストにする。
 - `tools/` を Windows (MSVC) でビルドしてテストする。

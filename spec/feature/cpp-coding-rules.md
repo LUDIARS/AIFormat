@@ -24,8 +24,7 @@ LUDIARS の C++ リポジトリが、同じ規約と同じ検査設定を使え�
 各リポジトリは、ここから版を付けてコピーした同期コピーを使う。コピーの手順と上書きの決まりは
 [`cpp/README.md`](../../cpp/README.md) に定める。
 
-規約本文は、C++ を使うプロジェクトの `CLAUDE.md` に [sync](./rule-distribution.md) が埋め込む。
-ツール設定は sync では配らず、`cpp/README.md` の手順でコピーする。
+規約本文は[直接参照](./rule-distribution.md)する。ツール設定は [専用手順](../../cpp/README.md) でコピーする。
 
 ## 制約と既知の制限
 

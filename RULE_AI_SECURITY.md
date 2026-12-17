@@ -41,10 +41,7 @@ AIFormat の規約は、**Cernere を本人証明・認可・個人データの�
   受け取る。各サービスの設定とリポジトリには変数名だけを置く (正本: Excubitor
   `spec/feature/vault.md`。旧 `@cernere/env-cli` + Infisical 方式は Cernere
   `spec/plan/secrets-runtime.md` の履歴扱い)。
-- **配置の仕組み** — `sync.sh` が直下の `RULE*.md` を各サービスの `CLAUDE.md` の
-  `<!-- BEGIN AIFormat -->` 区間へ埋め込み、AIFormat の skills を
-  `.claude/skills/aiformat-<name>/SKILL.md` として配る (手順: [`spec/setup/rule-distribution.md`](./spec/setup/rule-distribution.md))。
-  本書は直下の `RULE_` 接頭辞を持つため、この同期で各サービスへ届く。
+- **共通規約の参照** — 各サービスから本書を[直接参照](./spec/interface/rule-distribution.md)する。埋め込み済みの旧版に依存しない。
 
 ### 0.3 担保の強さ
 

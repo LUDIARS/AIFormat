@@ -13,6 +13,7 @@
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
 | [`praeforma-save-format.md`](./praeforma-save-format.md) | Praeforma、UX 正本を持つ各リポジトリ | OKF Markdown と構造化 JSON を分ける保存形式 | planned |
 | [`ux-value-dialogue.md`](./ux-value-dialogue.md) | Praeforma などの対話を行うサービス、Anatomia | UX 価値の不足と矛盾を対話で解決する契約 | planned |
+| [`common-identifiers.md`](./common-identifiers.md) | 共通基盤を使うサービス | サービスコードと認証タイプの意味、確認済みの値、採用・採番時の登録方法 | 採用済みの値 |
 
 `planned` は設計の合意であり、当事者のサービスに実装があることを示さない。
 
@@ -63,8 +64,9 @@ browser や mobile に面する経路は対象外である。
 
 ## 決まり
 
+- 各操作の状態・エラー・再実行・復旧は [仕様書式の状態契約](../FORMAT_SPEC.md#状態とエラーの契約) に従う。提供側が現在状態を確認して契約を守る。
 - 契約を変えるときは、互換規則をその契約の本文に従って判定する。互換でない変更は、当事者のサービスの対応と合わせて計画する。
 - 当事者のサービスは、自分のリポジトリに契約の写しを持たず、この文書を参照する。
-- ここの文書は [sync](../spec/interface/rule-distribution.md) では配らない。
+- ここの文書も[正本を直接参照](../spec/interface/rule-distribution.md)する。
 - 契約を足すときは、上の表に当事者と状態を登録する。
 - 契約は応答の意味を `code` で定め、HTTP の status に意味を持たせない。
