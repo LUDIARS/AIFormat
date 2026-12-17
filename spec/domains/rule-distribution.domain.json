@@ -1,6 +1,6 @@
 {
   "name": "rule-distribution",
-  "description": "ルールとスキル・コマンドを各プロジェクトの作業ツリーへ写す同期スクリプトと、配布するスキル・コマンドの本文を所有する。埋め込むルールの本文 (design-rules) と C++ のツール設定の同期 (cpp-coding-rules) は所有しない。",
+  "description": "共通規約の直接参照、移行手順、旧コマンドの廃止案内、AIFormat 内のスキル・コマンドを所有する。規約本文と C++ のツール設定は各ドメインが所有する。",
   "presetRules": [],
   "templateRules": [],
   "membership": [

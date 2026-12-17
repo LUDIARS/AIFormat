@@ -23,7 +23,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   (例: MSVC の `/utf-8` は RULE_CODE §17 から本書 §C4.2 を参照する)。
 
 この文書が C++ 規約の **正本**。ツール設定の正本は [`cpp/`](./)、スキルと harness は
-ここを参照・同期する (末尾「運用」)。
+ここを直接参照する (末尾「運用」)。
 
 ## 読み方
 
@@ -733,11 +733,11 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 根拠: HARNESS.md「ハーネスの原則」。
   - 担保: [gate (未実装。「未実装の担保」) — `AIFormat/scripts/check-rule-ids.mjs` で、ID の重複、参照する §N の実在、REVIEW との対応、規則表の各規則が実在する §C を指すことを検査する。実装されるまでは memory]
   - 関係: RULE_CODE「運用」の拡張
-- **§C9.2 スキルと委託 — 必須**: Castra の `cpp-conventions` スキル (`Castra/.claude/skills/cpp-conventions/SKILL.md`) は本書への同期ポインタにする
+- **§C9.2 スキルと委託 — 必須**: Castra の `cpp-conventions` スキル (`Castra/.claude/skills/cpp-conventions/SKILL.md`) は本書への参照リンクにする
   (本文は写さず、使うたびに正本の本書を読ませる。スキルに置くのは読む順序・機械で止まるもの・フックが見る範囲・ローカルで回すコマンド・委託 template の場所と、
   着手前に §C 違反を指摘するなどの挙動の指示だけ)。
   coding-conventions には「C/C++ は cpp-conventions」の 1 行だけを足す。
-  リポの CLAUDE.md には上書き内容だけを書く。C++ の委託用 delegation template (`Castra/.claude/delegation-templates/`) には、本書のパス、§C3.4 の gate のコマンド
+  リポの CLAUDE.md には正本へのリンクと固有の指示だけを書く。C++ の委託用 delegation template (`Castra/.claude/delegation-templates/`) には、本書のパス、§C3.4 の gate のコマンド
   (`cpp-format` と `cpp-tidy` は §C9.3 のコマンド、`cpp-build-policy` は規則表の CLI、`ctest` は `verify` と §C4.1 の条件での `verify-cxx23`、`ctest-asan-ubsan`)、
   仕上げる前に Praesidium の CLI をローカルで回し、落ちた検査を警告パス・展開パス・解析パスで再現する手順 (フラグは RV-PRAESIDIUM-03 を参照) を固定文で入れる。
   Codex にはフックが効かないので、hook で担保する規則は必ず §C9.5 の規則表を通して `cpp-build-policy` gate にも載せ、hook だけの規則を作らない (例外は §C9.5 (a) の要点表示だけ)。
@@ -745,7 +745,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   `CMakeLists.txt` / `*.cmake` / `CMakePresets.json` / `shaders/*` を編集するときに読み込まれるよう、description にこれらの拡張子とパスを書く。
   - 根拠: HARNESS §2.0、`Castra/.claude/delegation-templates/`。
   - 担保: [memory — Castra の `cpp-conventions` スキル、coding-conventions の 1 行、C++ の委託 template (いずれも Castra の C++ harness の PR で実装)。
-    同期のずれを見つける §C9.1 の検査は未実装]
+    参照切れを見つける §C9.1 の検査は未実装]
   - 関係: RULE_CODE「運用」の具体化
 - **§C9.3 ツール設定の正本と版の固定 — 必須**: `.clang-format` / `.clang-tidy` / `.editorconfig` は [`cpp/`](./) からコピーし、先頭に正本の版を書く。
   - リポ側で上書きできるのは末尾のキーと CheckOptions の追記だけ。third_party には `DisableFormat: true` を置く。
@@ -987,7 +987,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 各項目は Issue で追跡し、実装したらこの一覧から消して担保マトリクスを更新する。
 
 1. `AIFormat/scripts/check-rule-ids.mjs` (§C9.1 / §C9.2 / §C2.11) — §C の ID の重複、参照する §N の実在、REVIEW 列との対応、
-   規則表の各規則が実在する §C を指すこと、スキルの同期のずれを検査する。推奨する順序 1 で作る。
+   規則表の各規則が実在する §C を指すこと、スキルの参照切れを検査する。推奨する順序 1 で作る。
 2. `AIFormat/scripts/cpp-changed-units.mjs` (§C9.6) — 変更ヘッダを include する TU を `clang -MM` (compile_commands.json) で展開する。
    現在の変更集合は `cpp/rules/lib/git-diff.mjs` が変更行と変更ファイルだけを集めている。
 3. GenericTaint の Config (§C2.3) — recv / read / fread を taint source にする設定。LLVM 19 では alpha
@@ -1028,18 +1028,18 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 
 ## 運用 (規約の所在と強制)
 
-本規約は次の 4 層で運用する。**本文の正本はこの `RULE_CODE_CPP.md` のみ** とし、他層は重複保持せず参照・同期する。
+本規約は次の 4 層で運用する。**本文の正本はこの `RULE_CODE_CPP.md` のみ** とし、他層は重複保持せず直接参照する。
 
 | 層 | 役割 | 実体 |
 |----|------|------|
 | **正本** | single source of truth | この `AIFormat/cpp/RULE_CODE_CPP.md` |
 | **ツール設定の正本** | 機械が読む設定 | [`cpp/`](./) (`.clang-format` / `.clang-tidy` / `.editorconfig` / `LudiarsCxxBaseline.cmake` / `rules/cpp-rules.mjs`、使い方は [`cpp/README.md`](./README.md))。各 C++ リポには版を書いた同期コピーを置く |
-| **スキル** | C++ を書くときに手元へ出す窓口 | Castra の `cpp-conventions` スキル (`.claude/skills/cpp-conventions/SKILL.md`、本書への同期ポインタ。本文は写さず正本を読む)。`coding-conventions` からは 1 行のポインタだけ |
+| **スキル** | C++ を書くときに手元へ出す窓口 | Castra の `cpp-conventions` スキル (`.claude/skills/cpp-conventions/SKILL.md`、本書への参照リンク。本文は写さず正本を読む)。`coding-conventions` からは 1 行のポインタだけ |
 | **harness** | 機械的トリップワイヤ + 要点注入 | 規則表 (`cpp/rules/cpp-rules.mjs`) + C++ / CMake / シェーダ編集時の PostToolUse フック (Castra の `.claude/hooks/cpp-convention-check.mjs`)。同じ規則表を Revisor の `cpp-build-policy` gate も使う |
 
 - レビュー時は、担保マトリクスの REVIEW 列 (CQ / VU / VL / DS / QA) が指す各レビューの C++ 項目で裏取りする
   ([`common/REVIEW_CODE_QUALITY.md`](../common/REVIEW_CODE_QUALITY.md)・[`common/REVIEW_VULNERABILITY.md`](../common/REVIEW_VULNERABILITY.md)・
   [`local-app/REVIEW_VULNERABILITY_LOCAL.md`](../local-app/REVIEW_VULNERABILITY_LOCAL.md)・[`common/REVIEW_DESIGN.md`](../common/REVIEW_DESIGN.md)・
   [`common/REVIEW_QUALITY.md`](../common/REVIEW_QUALITY.md)。Praesidium の結果の読み方は §C2.11)。
-- 規約を変更したら、正本 → `cpp/` のツール設定と規則表 → スキルと各リポの同期コピーの順に更新する。§C 番号を変えたときは規則表の参照も同じ PR で直す (§C9.1)。
+- 規約を変更したら、正本 → `cpp/` のツール設定と規則表 → 各リポのツール設定の同期コピーの順に更新する。§C 番号を変えたときは規則表の参照も同じ PR で直す (§C9.1)。
 - RULE_CODE.md 第 II 部を変更したときは、本書の「関係」欄が指す §N がずれていないかを確認する。

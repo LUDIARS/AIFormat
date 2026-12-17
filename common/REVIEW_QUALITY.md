@@ -83,6 +83,7 @@ unit / integration / E2E のレベル別にテストの有無と実効性を評�
 
 ### チェック項目
 
+- [ ] 共通規約・スキルは [AIFormat の正本](../spec/interface/rule-distribution.md) を直接参照し、作業環境から参照できるか
 - [ ] README にプロジェクト概要・前提・最短起動手順があるか
 - [ ] DESIGN.md / ADR (Architecture Decision Record) が重要決定について残されているか
 - [ ] API (REST / gRPC / IPC / 内部 trait) のリファレンスが自動生成 or 手書きで整備されているか
