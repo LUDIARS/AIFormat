@@ -6,7 +6,7 @@ description: 公開GitHubリポジトリの履歴を作り直す際、PR・Issue
 # GitHub history migration
 
 まず `${ARS_ROOT}/AIFormat/spec/feature/repository-reset-handoff.md` を読む。
-ARS_ROOT 未設定時のこの環境の workspace は `E:/Document/Ars`。ツール正本は同じ AIFormat の
+ARS_ROOT が未設定なら、workspace の場所を利用者に確かめる (端末ごとの既定のパスは持たない)。ツール正本は同じ AIFormat の
 `scripts/github-repository-reset.mjs`。作業済みPictorの名前・ID・SHAを他repoに流用しない。
 未マージの変更しかない場合は存在するreview worktreeを確認し、mainに反映済みと扱わない。
 

@@ -52,6 +52,18 @@ node --test $(git ls-files '*.test.mjs')
 ディレクトリを渡すと失敗するので、ファイルを列挙して渡す。種別と現状は
 [テストの概要](../test/test-overview.md) を参照する。
 
+## 公開面の確認
+
+追跡するファイルに非公開の名前と端末固有のパスが残っていないかを、提出の前に確かめる。
+登録語のファイルは追跡しないローカルのファイルに置く ([`scripts/LEAK_CHECKER.md`](../../scripts/LEAK_CHECKER.md))。
+
+```bash
+tools/build/ninja-dev/apps/leak-scan/aiformat-leak-scan scan . --config scripts/env-leak-keywords.local.json
+```
+
+登録語が 1 件も無いと、何も走査せずに exit 0 で終わる。`local-path` などホストを特定する種別は既定で `advisory` で、
+検出があっても exit 0 のままなので、一覧を読んで確かめる。雛形の例 (`C:\path\to\repo` など) も検出に出る。
+
 ## 正本の参照確認
 
 [移行手順](./rule-distribution.md) に従い、利用する環境で正本を開き、参照前後で作業ツリーに変更がないことを確認する。

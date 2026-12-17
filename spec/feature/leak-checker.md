@@ -35,6 +35,9 @@ domain: leak-checker
 ## 制約と既知の制限
 
 - `aiformat-leak-scan` と `aiformat-public-leak-audit` は、git の履歴、Issue、PR、Release、Wiki を走査しない。
+- `aiformat-leak-scan` は、登録語が 1 件も無いと何も走査せずに exit 0 で終わる。ホストを特定する 4 種別も検査しない。
+  追跡している空のテンプレート (`scripts/env-leak-keywords.json`) を渡した走査は、検査したことにならない。
+- `aiformat-leak-scan` の browser の GUI (`serve`、`--port`) は C++ 版に無い。指定すると exit 2 で終わる。
 - 公開リポジトリのうちローカルに無いものは、取得せずに skip として報告する。
 - ホスト種別の規則は Revisor にも同じものがあり、片方だけを変えると判定がずれる。
 - 履歴全体のシークレット走査は [`script_design/SECRET_HISTORY.md`](../../script_design/SECRET_HISTORY.md) の設計だけで、実装は無い。

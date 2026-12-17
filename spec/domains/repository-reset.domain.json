@@ -23,7 +23,7 @@
       "pathPattern": "(^|/)spec/(feature|test|tasks)/[^/]*repository-reset[^/]*\\.md$"
     },
     {
-      "pathPattern": "(^|/)spec/plan/problem_logs/2026-07-28-public-repository-local-identity-and-reset\\.md$"
+      "pathPattern": "(^|/)spec/knowledge/problems/2026-07-28-public-repository-local-identity-and-reset\\.md$"
     }
   ],
   "specRefs": [

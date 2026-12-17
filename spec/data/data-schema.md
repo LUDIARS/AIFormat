@@ -25,7 +25,7 @@ AIFormat は DB を持たず、マイグレーションも無い。個人デー�
 | `scripts/github-repository-reset.example.json` (manifest の例) | master | AIFormat | git | 保護不要。実在の名前を書き込まない |
 
 公開リポジトリなので、追跡するファイルには非公開の案件名・人名・ホスト名・絶対パスを書かない。
-これは [leak checker](../feature/leak-checker.md) で確かめる。
+これは [leak checker](../feature/leak-checker.md) で確かめる。手順は [ローカル検証](../setup/local-verification.md)「公開面の確認」。
 
 ## 追跡しないデータ (端末内)
 
@@ -36,4 +36,9 @@ AIFormat は DB を持たず、マイグレーションも無い。個人デー�
 | 履歴移行の manifest・state・bundle・語ファイル・監査結果・handoff | user | 移行を実施する人 | ローカルのファイル (対象リポジトリと公開用 checkout の外) | 必要 | 語・本文・認証情報をログと共有資料に出さない ([履歴移行の引き継ぎ](../feature/repository-reset-handoff.md) AF-RH-02) |
 | レビュー成果物 (`review/<日付>/`、`latest.json`) | user | レビューを実施した人 | 各リポジトリの作業ツリー | 必要 | `.gitignore` に `/review/` を入れ、コミットしない |
 
-同期やキャッシュで複製するデータは無い。
+実行時に同期やキャッシュで複製するデータは無い。追跡するファイルのうち、ほかの正本の写しは次の 2 つで、直すときは写しの元を直す。
+
+| 写し | 写しの元 |
+|---|---|
+| `tools/.clang-format`、`tools/.clang-tidy` | `cpp/` の同名のファイル。1 行目の `# synced-from` が同期元のコミットを指す |
+| `cpp/rules/lib/` の字句処理と拡張子表 | Revisor ([`cpp/README.md`](../../cpp/README.md)) |
