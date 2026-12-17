@@ -13,6 +13,7 @@
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
 | [`praeforma-save-format.md`](./praeforma-save-format.md) | Praeforma、UX 正本を持つ各リポジトリ | OKF Markdown と構造化 JSON を分ける保存形式 | planned |
 | [`ux-value-dialogue.md`](./ux-value-dialogue.md) | Praeforma などの対話を行うサービス、Anatomia | UX 価値の不足と矛盾を対話で解決する契約 | planned |
+| [`common-identifiers.md`](./common-identifiers.md) | 共通基盤を使うサービス | サービスコードと認証タイプの意味、確認済みの値、採用・採番時の登録方法 | 採用済みの値 |
 
 `planned` は設計の合意であり、当事者のサービスに実装があることを示さない。
 
