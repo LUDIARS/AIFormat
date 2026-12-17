@@ -27,8 +27,11 @@ status: planned
 
 文書と構造要素は安定 ID で関連付ける。表示名、ファイル名、配置位置の変更で ID を変えない。
 定義 ID とインスタンス ID は区別し、参照には種別を持たせ、LLM が名前だけから型や所属を推定する
-必要のない形にする。文書の取得・版識別は
-[UX 参照読取契約](ux-reference-read-contract.md)を使用する。
+必要のない形にする。OKF Markdown の UX 文書 (`spec/ux/`) の取得・版識別は
+[UX 参照読取契約](ux-reference-read-contract.md)を使用する。同契約が読むのは `spec/ux/` の Markdown
+だけであり、構造化 JSON を読む operation と、その承認 record の形を含まない。構造化 JSON の取得、
+版識別、承認は、同契約と同じ考え方 (commit に記録された生 bytes の hash で版を固定する、読取の正常と
+人間の承認を別の状態にする) に沿って、実装時に別の契約として定める。
 
 ## アクターとシーン
 
