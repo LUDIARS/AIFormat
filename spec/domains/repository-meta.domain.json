@@ -20,6 +20,9 @@
       "pathPattern": "(^|/)spec/plan/2026-09-04-public-identifier-rename\\.md$"
     },
     {
+      "pathPattern": "(^|/)spec/plan/2026-12-17-aiformat-review\\.md$"
+    },
+    {
       "pathPattern": "(^|/)spec/knowledge/problems/2026-09-07-residual-task-eof-whitespace\\.md$"
     },
     {
