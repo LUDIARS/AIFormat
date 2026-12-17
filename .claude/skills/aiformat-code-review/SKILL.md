@@ -1,11 +1,11 @@
 ---
 name: aiformat-code-review
-description: "AIFormat のルール (RULE_TECH_STACK.md と各プロジェクトの CLAUDE.md) に基づいてコードベースをレビューする。ルール違反の洗い出しを頼まれたときに使う。"
+description: "AIFormat の共通規約とプロジェクト固有の指示に基づいてコードベースをレビューする。ルール違反の洗い出しを頼まれたときに使う。"
 ---
 
 # コードレビュースキル
 
-AIFormat ルール (RULE_TECH_STACK.md, 各プロジェクトの CLAUDE.md) に基づき、コードベースをレビューする。
+[レビュー方針](../../../REVIEW.md) と [共通規約の索引](../../../README.md) から対象の正本を読み、プロジェクト固有の指示と合わせて確認する。
 
 ## 実行タイミング
 
@@ -44,9 +44,6 @@ AIFormat ルール (RULE_TECH_STACK.md, 各プロジェクトの CLAUDE.md) に�
 |--------|-----------|--------|------|--------|
 | error | path:line | rule | desc | fix |
 
-## 修正フロー
+## 指摘後の対応
 
-1. レビュー結果を報告
-2. クリティカル（ランタイムバグ）を優先修正
-3. ブランチを切ってコミット・PR
-4. PR 本文に「Other findings」として残りの課題を記載
+修正範囲は [レビュー方針](../../../REVIEW.md) の AUTOFIX と依頼内容に従う。提出は [運用規約](../../../RULE.md) に従う。

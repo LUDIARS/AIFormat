@@ -54,14 +54,16 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 
 - [`protocol/`](./protocol/README.md) — 複数のサービスが同じ意味で読み書きする契約の正本 (UX 参照読取 / consumer の受け入れ条件 / Praeforma の保存形式 / UX 価値の対話)
 
-## 配布
+## 共通規約の参照
 
-- `sync.sh` / `sync-local.sh` — 直下の `RULE*.md` を各プロジェクトの `CLAUDE.md` へ埋め込み、スキルとコマンドを `aiformat-` の名前で配る。
-  手順は [`spec/setup/rule-distribution.md`](./spec/setup/rule-distribution.md)、書き換える範囲は [`spec/interface/rule-distribution.md`](./spec/interface/rule-distribution.md)。
-- C++ のツール設定は sync では配らない。手順は [`cpp/README.md`](./cpp/README.md)。
+各プロジェクトの `CLAUDE.md` や `AGENTS.md` には正本へのリンクと固有の指示を置く。
+規約本文の埋め込みとスキル・コマンドの同期は廃止した。
+[方針](./spec/feature/rule-distribution.md) · [参照契約](./spec/interface/rule-distribution.md) · [既存環境の移行](./spec/setup/rule-distribution.md)
+
+C++ のツール設定は [専用の手順](./cpp/README.md) に従う。
 
 ## このリポジトリ自身の仕様
 
 - [`spec/`](./spec/) — AIFormat 自身の仕様 ([`FORMAT_SPEC.md`](./FORMAT_SPEC.md) に従う)。
-  `feature/` (機能)、`interface/` (配布とチェックの呼び出し契約)、`data/` (扱うデータ)、`setup/` (配布とローカル検証)、
+  `feature/` (機能)、`interface/` (規約の参照とチェックの呼び出し契約)、`data/` (扱うデータ)、`setup/` (移行とローカル検証)、
   `test/` (テストの概要)、`domains/` (コードの帰属)、`plan/`・`tasks/` (作業文書)
