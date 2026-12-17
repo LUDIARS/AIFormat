@@ -109,6 +109,11 @@ frontend のためのものである。他のサービスは受け取らず、�
   `__Host-cernere-device` を使う)。
 - **backend は PASETO を自分で検証する。** `/.well-known/cernere-public-key` の公開鍵で署名を確かめ、
   `aud` が自分であることと `kind` を必ず照合する。`aud` が自分でない token を受理しない。
+- **署名の検証だけで利用者を受理し続けない。** 各サービスは Cernere との常時セッションを保つ。切れたら、
+  その時点で自分の利用者セッションと、利用者に結び付く認可結果と証明をすべて捨て、張り直しても戻さない。
+  他のサービスから利用者の証明を受け取ったときは、自分の Cernere とのセッションを通じて、その証明が
+  失効していないことを確かめる。自分のセッションが切れている間は確かめられないので、拒否する
+  ([`protocol/service-transport.md`](./protocol/service-transport.md)「Cernere との常時セッション」)。
 - **受け取った利用者の token を他のサービスへ転送しない。** `aud` が自分なので、転送先では検証に
   通らない。他のサービスへ利用者の権限を委ねるときは、宛先を限定した証明を Cernere に発行させる
   ([`protocol/ux-reference-read-contract.md`](./protocol/ux-reference-read-contract.md)「サービス間の認証と認可」)。
@@ -128,8 +133,10 @@ Cernere の REST の error は `{ "error": "<文字列>" }` であり、機械�
 `{ "error": "<文字列>", "code": "<code>" }` になる。`error` は object にならない。廃止された入口の
 `410` と同意が必要なときの `403` は、`error` 自体が code で、ほかの field が付く。
 
-[`protocol/`](./protocol/README.md) の契約の error envelope は `{ "error": { "code": ... } }` で、形が
-異なる。`body.error` を文字列として扱う共通の client を、契約の応答にそのまま使わない。
+[`protocol/`](./protocol/README.md) の契約を browser 向けに HTTP で運ぶ場合の error envelope は
+`{ "error": { "code": ... } }` で、形が異なる。`body.error` を文字列として扱う共通の client を、
+契約の応答にそのまま使わない。サービス間の error は JSON ではなく、
+[`protocol/service-transport.md`](./protocol/service-transport.md) のバイナリのフレームで返る。
 
 ---
 
@@ -137,7 +144,8 @@ Cernere の REST の error は `{ "error": "<文字列>" }` であり、機械�
 
 各サービスのバックエンドは Cernere に認証を委譲し、自プロジェクト側にユーザーテーブルを持たない。
 
-- 受け取ったトークンは §2.3 のとおり Cernere の公開鍵で検証し、検証できなければ拒否する。開発環境でも、
+- 受け取ったトークンは §2.3 のとおり Cernere の公開鍵で検証し、Cernere との常時セッションを通じて
+  失効を確かめる。検証できなければ、また確かめられなければ拒否する。開発環境でも、
   ヘッダだけで利用者を名乗れる代替経路は作らない ([`RULE_AI_SECURITY.md`](./RULE_AI_SECURITY.md) §3.0)。
 - 利用者の属性 (ロールなど) は Cernere の検証結果から受け取り、自前の DB に複製しない ([`RULE.md`](./RULE.md) §5)。
 - C++ のサービスが Cernere へ委譲する手順 (使うライブラリ、キャッシュの扱い) は、ここにはまだ無い。
@@ -182,6 +190,8 @@ Cernere の REST の error は `{ "error": "<文字列>" }` であり、機械�
 - [ ] 検証できないトークンと未認証のリクエストを拒否する
 - [ ] PASETO の `aud` が自分であることと `kind` を照合する
 - [ ] 受け取った利用者の token を他のサービスへ転送しない
+- [ ] Cernere との常時セッションが切れたら、利用者セッションをすべて失効させ、張り直しても戻さない
+- [ ] 他のサービスから受け取った利用者の証明の失効を、Cernere とのセッションを通じて確かめる
 - [ ] ヘッダだけで利用者を名乗れる開発用の代替経路が無い
 
 ### サービス間接続
