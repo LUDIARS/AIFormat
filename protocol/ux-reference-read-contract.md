@@ -273,21 +273,30 @@ stale cache と provider 障害が同時なら `readState: stale` と `provider_
 ## v1 API payload 案（未実装）
 
 An への要求と応答は [サービス間 transport](service-transport.md) のフレームで運び、HTTP の method、path、
-status、header を使わない。operation 名は `ux.documents.read` とする。An は次の要求を受け、登録済み
-repository を解決した後に、その下の応答を返す。`params.projectId` には呼び出し元が持つ An の登録 ID
-(Pf では `anatomiaRepo`) を入れる。An は「識別と resolver」のとおり正規 repository へ解決し、結果を
-応答の `repository.repositoryId` で返す。
+status、header を使わない。operation は `ux.documents.read` (番号 `0x0101`) とする。An は次の要求を受け、
+登録済み repository を解決した後に、その下の応答を返す。`params.projectId` には呼び出し元が持つ An の
+登録 ID (Pf では `anatomiaRepo`) を入れる。An は「識別と resolver」のとおり正規 repository へ解決し、
+結果を応答の `repository.repositoryId` で返す。
+
+| フレームの field | 値 |
+|---|---|
+| `operation` | `0x0101` |
+| `contractVersion` | 1 |
+| `serviceAuth` | 呼び出し元 service の資格情報 |
+| `subjectAuth` | 利用者 subject の証明。利用者のいない要求では長さ 0 |
+| `params` | 次の map |
+
+`params` と応答は CBOR で運ぶ。本書は、その中身を JSON の表記で示す。
 
 ```json
 {
-  "operation": "ux.documents.read",
-  "contractVersion": 1,
-  "auth": { "service": "<Tool Client JWT>", "subject": "<利用者 subject の証明>" },
-  "params": { "projectId": "an-project-id", "branch": "main", "revision": "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39" }
+  "projectId": "an-project-id",
+  "branch": "main",
+  "revision": "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"
 }
 ```
 
-`params.branch` と `params.revision` は「識別と resolver」の表のとおり省略できる。応答は次の形とする。
+`branch` と `revision` は「識別と resolver」の表のとおり省略できる。応答は次の形とする。
 
 ```json
 {
@@ -421,8 +430,9 @@ null を、decode 不能による `sourceText: null` と混同しない。`body:
 
 ### 版と互換性
 
-`contractVersion` は整数とし、要求と応答の両方に入れる。互換な変更では上げず、非互換な変更でだけ
-上げる。受け手は対応している版の要求だけを受理する。
+`contractVersion` は整数とし、要求と応答の両方に入れる。要求ではフレームの `contractVersion`、応答では
+map の `contractVersion` である。互換な変更では上げず、非互換な変更でだけ上げる。受け手は対応している
+版の要求だけを受理する。
 
 | 変更 | 扱い |
 |---|---|
@@ -498,39 +508,51 @@ Pf の現行の An 関連の route は `/api/projects/{pid}/anatomia/` の下に
 | `valueIds` と `winIds` の両方があり、順序を無視した集合として一致しない | `conflicting_value_id_fields` |
 | `document` が `contentHash` で固定した版に、指定した価値 ID が無い | `broken_value_reference` |
 
-共通エラー envelope 案:
+### error
 
-```json
-{ "error": { "code": "UX_REPOSITORY_AMBIGUOUS", "message": "Repository registration is ambiguous", "retryable": false, "diagnostics": [] } }
-```
+error は [サービス間 transport](service-transport.md) の `error` フレームで返す。本契約の code と番号は
+次のとおり。番号の正本は同書の「番号の割り当て」である。
 
-少なくとも `UX_UNAUTHENTICATED`、`UX_ACCESS_FORBIDDEN`、
-`UX_REPOSITORY_UNREGISTERED`、`UX_REVISION_NOT_FOUND`、`UX_REPOSITORY_AMBIGUOUS`、
-`UX_REQUEST_INVALID`、`UX_SOURCE_UNAVAILABLE` を成功 payload と区別する。文書内容の不正は成功応答内の
-`readState: invalid` と document 診断で返す。
+| 番号 | code | `retryable` |
+|---|---|---|
+| `0x0101` | `UX_UNAUTHENTICATED` | 0 |
+| `0x0102` | `UX_ACCESS_FORBIDDEN` | 0 |
+| `0x0103` | `UX_REPOSITORY_UNREGISTERED` | 0 |
+| `0x0104` | `UX_REVISION_NOT_FOUND` | 0 |
+| `0x0105` | `UX_REPOSITORY_AMBIGUOUS` | 0 |
+| `0x0106` | `UX_REQUEST_INVALID` | 0 |
+| `0x0107` | `UX_SOURCE_UNAVAILABLE` | 1 |
 
-`retryable` は、要求を変えずに時間を置いて送り直せば成功し得る場合だけ true とする。本契約の code では
-`UX_SOURCE_UNAVAILABLE` だけが true である。`UX_UNAUTHENTICATED` は資格情報を取り直す必要があるので
-false とする。
+`retryable` は、要求を変えずに時間を置いて送り直せば成功し得る場合だけ 1 とする。
+`UX_UNAUTHENTICATED` は資格情報を取り直す必要があるので 0 とする。フレームの `diagnostics` には、
+「診断と cache freshness」の診断の配列を入れる。本書が `error.diagnostics[]` と書くのはこの配列である。
+文書内容の不正は error にせず、成功応答内の `readState: invalid` と document 診断で返す。
 
 受け手は要求を次の順に判定し、先に当たった error を返す。repository を見ないと分からない error を、
 閲覧権限を確かめる前に返さない。
 
 | 順 | 判定 | error |
 |---|---|---|
-| 1 | フレームと `operation` ([サービス間 transport](service-transport.md)) | `TRANSPORT_*` |
-| 2 | `auth.service` と `auth.subject` の検証 | `UX_UNAUTHENTICATED` |
+| 1 | フレームの固定長の部分と `operation` ([サービス間 transport](service-transport.md)) | `TRANSPORT_*` |
+| 2 | `serviceAuth` と `subjectAuth` の検証 | `UX_UNAUTHENTICATED` |
 | 3 | Tool JWT の scope | `UX_ACCESS_FORBIDDEN` |
-| 4 | `contractVersion` と、repository を見ずに判定できる要求の形 (未知の field、path、`revision` の形式) | `UX_REQUEST_INVALID` |
-| 5 | repository の解決と subject の閲覧権限 | `UX_REPOSITORY_UNREGISTERED`、`UX_REPOSITORY_AMBIGUOUS` |
-| 6 | `branch` と `revision` の解決 | `UX_REVISION_NOT_FOUND` |
-| 7 | 文書一覧と bytes の取得、UX 参照の価値 ID の検証 | `UX_SOURCE_UNAVAILABLE`、`UX_REQUEST_INVALID` |
+| 4 | `params` の CBOR としての解釈 | `TRANSPORT_MALFORMED` |
+| 5 | `contractVersion` と、repository を見ずに判定できる要求の形 (未知の field、path、`revision` の形式) | `UX_REQUEST_INVALID` |
+| 6 | repository の解決と subject の閲覧権限 | `UX_REPOSITORY_UNREGISTERED`、`UX_REPOSITORY_AMBIGUOUS` |
+| 7 | `branch` と `revision` の解決 | `UX_REVISION_NOT_FOUND` |
+| 8 | 文書一覧と bytes の取得、UX 参照の価値 ID の検証 | `UX_SOURCE_UNAVAILABLE`、`UX_REQUEST_INVALID` |
 
 ### HTTP で運ぶ場合
 
 Pf が自身の frontend へ射影を返す経路など、[サービス間 transport](service-transport.md) の対象外の経路で
-本契約の応答を HTTP で返す場合も、`code` を正本とする。status は次のとおり対応させ、status だけから
-意味を決めない。
+本契約の応答を HTTP で返す場合は、body を JSON にする。成功応答は同じ field の JSON、error は次の
+envelope とし、`code` には名前を入れる。
+
+```json
+{ "error": { "code": "UX_REPOSITORY_AMBIGUOUS", "message": "Repository registration is ambiguous", "retryable": false, "diagnostics": [] } }
+```
+
+この場合も `code` を正本とする。status は次のとおり対応させ、status だけから意味を決めない。
 
 | 応答 | status |
 |---|---|
@@ -571,8 +593,8 @@ token、credential 付き remote、local root を渡さない。ただし server
 
 | 運ぶもの | 方式 |
 |---|---|
-| 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2 の Tool JWT を要求の `auth.service` に入れる。An は署名、期限、`scopes` を検証する |
-| 利用者 subject | Cernere が発行・署名した証明を要求の `auth.subject` に入れ、An が検証して subject を得る |
+| 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2 の Tool JWT を要求の `serviceAuth` に入れる。An は署名、期限、`scopes` を検証する |
+| 利用者 subject | Cernere が発行・署名した証明を要求の `subjectAuth` に入れ、An が検証して subject を得る |
 
 利用者 subject の証明は次の要件を満たす。Pf が利用者について持つ token
 ([FORMAT_AUTH.md](../FORMAT_AUTH.md) §2.2 の `projectToken`) は `aud` が Pf 自身なので、An へ転送しても
@@ -597,7 +619,7 @@ Pf が自己申告する平文の user ID や role (要求のどの field でも
 | Tool JWT の scope が不足 | `UX_ACCESS_FORBIDDEN` |
 | Tool JWT は有効で、利用者 subject の証明が無い | 利用者 subject 無しとして扱う。private repository は「存在の非開示」に従い `UX_REPOSITORY_UNREGISTERED` |
 
-証明の発行方式、`auth.service` の資格情報の種類と scope の名前、利用者のいない要求の権限は「未確定」に
+証明の発行方式、`serviceAuth` の資格情報の種類と scope の名前、利用者のいない要求の権限は「未確定」に
 挙げる。閲覧、変更提案、承認の権限は別々に検査する。
 
 本契約が定める operation は読取専用である。[RULE.md](../RULE.md) §1.2 の WebSocket 規約は
@@ -614,7 +636,7 @@ Pf が自己申告する平文の user ID や role (要求のどの field でも
   宛先を固定。Cernere `spec/feature/composite-operation-delegation.md`) は要件に近いが、HTTP の method、
   path、header の digest に束縛する仕様である。[サービス間 transport](service-transport.md) の要求へ
   束縛する形は Cernere 側で定める必要がある。
-- `auth.service` の資格情報の種類と、An が要求する scope の名前。種類は
+- `serviceAuth` の資格情報の種類と、An が要求する scope の名前。種類は
   [service-transport.md](service-transport.md) の「未確定」で決める。Tool JWT は宛先を限定する claim を
   持たず、Tool Client を発行する API が Cernere の server に無い ([FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2)。
 - 利用者のいない定期検査や非同期の委託が private repository を読むための権限の与え方。利用者の
