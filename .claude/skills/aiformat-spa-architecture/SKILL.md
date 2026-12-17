@@ -5,6 +5,8 @@ description: "LUDIARS の Web サービスの SPA 構成 (技術スタック、R
 
 # SPA アーキテクチャスキル
 
+作業前に正本の[技術スタック規約](../../../RULE_TECH_STACK.md)「フロントエンド (Web)」を読む。以下の補助説明と食い違う場合は正本を優先する。
+
 LUDIARS ファミリーの Web サービスはすべて SPA (Single Page Application) 構成とする。
 
 ## 技術スタック

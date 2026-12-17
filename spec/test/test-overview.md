@@ -31,7 +31,10 @@ C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node
 ## 現状
 
 - GitHub Actions はテストを実行しない。
-- `.augur/tests.jsonl` に登録しているのは `scripts/repository-reset/` の 5 件と `diff-check` の 6 件で、ほかのテストは登録していない。
+- [Augur の登録一覧](../../.augur/tests.jsonl) は計 6 件。うち 5 件は `scripts/repository-reset/` の Node.js テスト、
+  1 件は `diff-check` (`git diff --check`)。後者は作業ツリーとインデックスの差分で空白の誤りや競合マーカーを検出する。
+  ステージ済みの差分を調べる場合は別途 `git diff --cached --check` を使う。
+- CTest と `cpp/rules/` のテストはこの登録に含まれない。登録の有無と実行結果を区別する。
 - 共通規約の参照は[移行手順](../setup/rule-distribution.md) に沿って各環境で手動確認する。
 - `tools/` の Windows 用のソースは、Windows でビルドも実行もしていない。
 - 整形と clang-tidy は LLVM 18 で確かめており、規約が固定する 19 では確かめていない。
