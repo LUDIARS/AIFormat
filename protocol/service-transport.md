@@ -138,8 +138,9 @@ hash や commit ID のような値は、byte string ではなく hex の text st
   要求に使い回さない。
 - `serviceAuth` と `subjectAuth` の値、`params` の本文をログに出さない。
 
-フレームのデコーダは外部由来の入力を読む。[RULE_CODE_CPP.md](../cpp/RULE_CODE_CPP.md) §C2.6 (縮小変換) と
-§C3.8 (fuzz とコーパス回帰) を適用する。
+フレームのデコーダは外部由来の入力を読む。[RULE_TECH_STACK.md](../RULE_TECH_STACK.md) の Lorica の
+上限と、[RULE_CODE_CPP.md](../cpp/RULE_CODE_CPP.md) §C2.6 (縮小変換) と §C3.8 (fuzz とコーパス回帰) を
+適用する。
 
 ### 例
 
@@ -270,7 +271,7 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
 | `params` の後ろに余りの bytes がある `request` | `TRANSPORT_MALFORMED` |
 | 資格情報を検証できず、`params` が不正な CBOR である `request` | 契約の認証の error。`params` を解釈しない |
 | `flags` の最下位以外の bit が立った `error` | client は `retryable` だけを読み、残りを読まない |
-| client が知らない `code` の `error` | 成功として扱わず、送り直さない |
+| client が知らない `code` の `error` | 成功として扱わない。送り直すかどうかは `retryable` に従う |
 | 「例」の 36 bytes の `request` | `operation` `0x0101`、`contractVersion` 1、`params` の `projectId` が `demo` と読める |
 | 提供していない `operation` | `TRANSPORT_OPERATION_UNKNOWN` |
 | 一つの接続で二つの要求を出し、応答が逆の順に返る | `requestId` で対応できる |

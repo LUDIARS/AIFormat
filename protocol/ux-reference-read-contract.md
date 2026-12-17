@@ -536,11 +536,12 @@ error は [サービス間 transport](service-transport.md) の `error` フレ�
 | 1 | フレームの固定長の部分と `operation` ([サービス間 transport](service-transport.md)) | `TRANSPORT_*` |
 | 2 | `serviceAuth` と `subjectAuth` の検証 | `UX_UNAUTHENTICATED` |
 | 3 | Tool JWT の scope | `UX_ACCESS_FORBIDDEN` |
-| 4 | `params` の CBOR としての解釈 | `TRANSPORT_MALFORMED` |
-| 5 | `contractVersion` と、repository を見ずに判定できる要求の形 (未知の field、path、`revision` の形式) | `UX_REQUEST_INVALID` |
-| 6 | repository の解決と subject の閲覧権限 | `UX_REPOSITORY_UNREGISTERED`、`UX_REPOSITORY_AMBIGUOUS` |
-| 7 | `branch` と `revision` の解決 | `UX_REVISION_NOT_FOUND` |
-| 8 | 文書一覧と bytes の取得、UX 参照の価値 ID の検証 | `UX_SOURCE_UNAVAILABLE`、`UX_REQUEST_INVALID` |
+| 4 | フレームの `contractVersion`。未対応の版では `params` を解釈しない | `UX_REQUEST_INVALID` |
+| 5 | `params` の CBOR としての解釈 | `TRANSPORT_MALFORMED` |
+| 6 | repository を見ずに判定できる要求の形 (未知の field、path、`revision` の形式) | `UX_REQUEST_INVALID` |
+| 7 | repository の解決と subject の閲覧権限 | `UX_REPOSITORY_UNREGISTERED`、`UX_REPOSITORY_AMBIGUOUS` |
+| 8 | `branch` と `revision` の解決 | `UX_REVISION_NOT_FOUND` |
+| 9 | 文書一覧と bytes の取得、UX 参照の価値 ID の検証 | `UX_SOURCE_UNAVAILABLE`、`UX_REQUEST_INVALID` |
 
 ### HTTP で運ぶ場合
 
