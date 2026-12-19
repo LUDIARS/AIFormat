@@ -5,6 +5,8 @@ description: "package.json の scripts を Windows (cmd.exe) と Linux / macOS (
 
 # npm scripts クロスプラットフォーム記法
 
+作業前に正本の[技術スタック規約](../../../RULE_TECH_STACK.md)「npm scripts クロスプラットフォームルール」を読む。以下の補助説明と食い違う場合は正本を優先する。
+
 package.json の scripts を Windows (cmd.exe) と Linux/macOS (bash) の両方で動作させるためのルール。
 
 ## チェック対象

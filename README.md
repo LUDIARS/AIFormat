@@ -65,6 +65,12 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 
 C++ のツール設定は [専用の手順](./cpp/README.md) に従う。
 
+## 検証と提出
+
+- [ローカル検証手順](./spec/setup/local-verification.md) と [テスト一覧](./spec/test/test-overview.md) で、C++ の規則表、CTest、Node.js テスト、公開前の流出検査の対象を確認する。
+- 開発時の PR は [Revisor 経由](./RULE.md) (§6.5)。GitHub への公開はリリース時に限る。
+- [旧同期コマンド](./spec/setup/rule-distribution.md) と [旧 harness-checks](./spec/interface/harness-checks-workflow.md) は既存の呼び出し元への廃止案内だけを行う。新規導入せず、成功を同期・検査の証跡に使わない。
+
 ## このリポジトリ自身の仕様
 
 - [`spec/`](./spec/) — AIFormat 自身の仕様 ([`FORMAT_SPEC.md`](./FORMAT_SPEC.md) に従う)。
