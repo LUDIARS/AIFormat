@@ -40,7 +40,9 @@ status: planned
   認証の根拠にしない ([RULE_AI_SECURITY.md](../RULE_AI_SECURITY.md) §3.0)。
 
 TLS の相互認証が示すのは接続の相手だけである。要求ごとの主体と権限は、要求の `serviceAuth` と
-`subjectAuth` で要求ごとに検証する (同 §3.0「要求ごとに検証する」)。
+`subjectAuth` で要求ごとに検証する。主体・宛先・操作・資源を確かめる (同 §3.0「要求ごとに検証する」)。
+利用者の権限を委ねる場合、自分宛ての token を転送せず、宛先を限定した証明を使う
+([FORMAT_AUTH.md](../FORMAT_AUTH.md) §2.3)。接続相手と各証明をどう対応付けるかは「未確定」を参照。
 
 ## フレーム
 
@@ -114,7 +116,7 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
   tag、`undefined` を使わない。
 - map の key は text string とし、一つの map に同じ key を二度入れない。
 - 長さを確定した形 (definite length) で符号化し、整数は最短の形にする。
-- 受け手は、上のどれかに反する `params` を `TRANSPORT_MALFORMED` で拒否する。入れ子の深さと要素数には
+- 受け手は、map 一つでないか、上のどれかに反する `params` を `TRANSPORT_MALFORMED` で拒否する。入れ子の深さと要素数には
   [RULE_TECH_STACK.md](../RULE_TECH_STACK.md) の Lorica の上限を適用する。
 
 hash や commit ID のような値は、byte string ではなく hex の text string で運ぶ。browser へ JSON で返す
@@ -123,7 +125,8 @@ hash や commit ID のような値は、byte string ではなく hex の text st
 
 ### 受け手の扱い
 
-受け手は次の順に読む。`serviceAuth` と `subjectAuth` の検証が済むまで、`params` を CBOR として解釈しない。
+受け手は次の順に読む。各契約で CBOR の解釈より前に定めた判定（対応する版の確認など）を先に行う。
+`serviceAuth` と `subjectAuth` の検証が済むまで、`params` を CBOR として解釈しない。
 
 | 状況 | 扱い |
 |---|---|
@@ -175,7 +178,9 @@ hash や commit ID のような値は、byte string ではなく hex の text st
 a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
 ```
 
-これに `TRANSPORT_MALFORMED`、`retryable` 無し、`message` が `bad params`、診断無しで答える `error` は、
+上は配置の例で、仮の資格情報が認証に通ることを示さない。次は別の要求への応答例である。
+`requestId` が 7 で、認証などの先行判定を通過し、`params` の map の後ろに余分な bytes がある場合、
+`TRANSPORT_MALFORMED`、`retryable` 無し、`message` が `bad params`、診断無しで答える `error` は、
 次の 25 bytes になる。
 
 ```
@@ -194,8 +199,10 @@ a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
 - 通信が無い接続の生存は `ping` で確かめる。`pong` が返らなければ接続を切って張り直す。
 - サービスとサービスの間の接続の切断は、通常の事象として扱う。中継によっては接続が張り直される。
   張り直した接続では handshake からやり直す。Cernere との常時セッションの切断は次節のとおり扱いが異なる。
-- 応答を受け取る前に接続が切れた読取の要求は、張り直した接続で送り直してよい。書き込みを運ぶ契約は、
-  送り直しの扱いを自分の本文で定める。
+- 応答を受け取る前に接続が切れた読取の要求は、操作契約が許せば張り直した接続で送り直せる。
+  書き込みの再実行を許す契約は、[状態とエラーの契約](../FORMAT_SPEC.md#状態とエラーの契約)に従い、
+  同じ処理の識別方法、判断するサービス、重複した副作用の防止方法と打ち切り条件を定める。
+  切断だけで失敗と判定せず、接続内の `requestId` だけで同じ処理と判断しない。
 
 ## Cernere との常時セッション
 
@@ -213,9 +220,15 @@ a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
 - **張り直しても戻さない。** セッションを張り直した後も、失効させた利用者セッションは復活させない。
   利用者は再認証する。
 - **受け手は Cernere に確かめる。** `subjectAuth` を受け取ったサービスは、自分の Cernere との
-  セッションを通じて、その証明が失効していないことを確かめる。自分のセッションが切れている間は
-  確かめられないので、利用者 subject を要する要求を拒否する
+  セッションを通じて、その証明が失効していないことを確かめる。自分のセッションが切れている場合も、
+  接続中に失効の有無を確認できない場合も、証明の付いた要求を拒否する。
+  利用者 subject を要する要求を証明なしで通さない
   ([RULE_AI_SECURITY.md](../RULE_AI_SECURITY.md) §3.0 の fail-closed)。
+
+[Cernere の署名検証鍵の配布と交代](https://github.com/LUDIARS/Cernere/blob/dce9070d0306c0e60385aaf9a5ad560a7946f532/spec/setup/paseto-keys.md#L62)
+は PASETO の署名を検証するためのもの。旧鍵で署名を検証できても、利用者の証明が失効していないことは分からない。
+[workload の失効照会](https://github.com/LUDIARS/Cernere/blob/dce9070d0306c0e60385aaf9a5ad560a7946f532/spec/feature/workload-authority.md#L38)
+は workload 用であり、本書の `subjectAuth` の照会方式は未確定である。
 
 この決定により、Cernere との経路の瞬断、Cernere の再起動や配備のたびに、影響を受けたサービスの利用者は
 全員が再認証になる。Cernere が止まれば、全サービスの利用者が対象になる。
@@ -259,7 +272,8 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
 - **資格情報を接続へ束縛するか。** 束縛する場合の方式 (TLS の exporter の値を証明に含めるなど)。
 - **Cernere との常時セッションの wire。** Cernere 側の待受、失効を他のサービスへ伝える方式、既存の
   利用者の常時接続セッション ([RULE.md](../RULE.md) §1.1) との関係。
-- **Cernere の計画的な再起動や配備のときも、同じく全利用者を失効させるか。**
+- **計画停止の例外を設けるか。** 現行の設計では計画的な再起動・配備でも切断時に失効する。
+  例外は合意されていない。
 - **ALPN の ID と待受 port。**
 - **CBOR を読み書きするライブラリの入口。** nlohmann_json は CBOR を扱える。Portus の `json` が CBOR を
   扱えるかは確かめていない。扱えなければ、Portus に入口を足すか、nlohmann_json を直接使うかを決める。
@@ -288,7 +302,7 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
 | `params` の後ろに余りの bytes がある `request` | `TRANSPORT_MALFORMED` |
 | 資格情報を検証できず、`params` が不正な CBOR である `request` | 契約の認証の error。`params` を解釈しない |
 | `flags` の最下位以外の bit が立った `error` | client は `retryable` だけを読み、残りを読まない |
-| client が知らない `code` の `error` | 成功として扱わない。送り直すかどうかは `retryable` に従う |
+| client が知らない `code` の `error` | 成功として扱わない。`retryable` だけで再実行せず、操作の状態契約も確認する |
 | 「例」の 36 bytes の `request` | `operation` `0x0101`、`contractVersion` 1、`params` の `projectId` が `demo` と読める |
 | 提供していない `operation` | `TRANSPORT_OPERATION_UNKNOWN` |
 | 同じ起動要求に対する択一例（Ready 確認済み） | 起動依頼と起動結果、準備確認の依頼と Ready の回答を含む全トレースと、全体の状態「準備完了」を一度だけ返す |
@@ -298,7 +312,7 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
 | 内部の要求や応答に資格情報や下流専用の項目がある | 各呼び出しの対応を保ち、返却を許された処理内容だけを返す。資格情報、利用者の証明、未許可の項目、生のフレームを含めない |
 | 一つの接続で二つの要求を出し、応答が逆の順に返る | `requestId` で対応できる |
 | 有効な資格情報の要求の後に、`serviceAuthLength` が 0 の要求 | 後の要求を拒否する。前の検証結果を使い回さない |
-| 応答の前に接続が切れた読取の要求 | 張り直した接続で送り直せる |
+| 応答の前に接続が切れた読取の要求 | 操作契約が許せば張り直した接続で要求ごとの検証を経て送り直せる |
 | `ping` に `pong` が返らない | 接続を切って張り直す |
 | サービスが Cernere とのセッションを張れていない | 利用者の要求を受け付けない |
 | サービスと Cernere のセッションが切れる | そのサービスの利用者セッションが、サービス側と Cernere 側の両方ですべて失効する |

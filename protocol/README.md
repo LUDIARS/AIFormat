@@ -52,8 +52,8 @@ browser や mobile に面する経路は対象外である。
 | `0x0203` | `UX_DIALOGUE_FORBIDDEN` | 0 |
 | `0x0204` | `UX_DIALOGUE_UNRESOLVED` | 0 |
 
-受け手は、知らない `code` を成功として扱わない。送り直すかどうかは、`code` を知らなくても `flags` の
-`retryable` に従って決める。UX 価値対話契約の operation は
+受け手は、知らない `code` を成功として扱わない。未知の `code` でも `flags` の `retryable` を読み、
+[操作ごとの状態契約](../FORMAT_SPEC.md#状態とエラーの契約)と合わせて再送の可否を判断する。UX 価値対話契約の operation は
 まだ定まっていないので、番号を割り当てていない。
 
 ## 関連する正本
