@@ -36,7 +36,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`scripts/LEAK_CHECKER.md`](./scripts/LEAK_CHECKER.md) — ローカル漏洩走査と GitHub public/private 境界監査
 - [`scripts/REPOSITORY_RESET.md`](./scripts/REPOSITORY_RESET.md) — 公開リポジトリの履歴の打ち直し (旧リポジトリを非公開の控えにし、同名で作り直す)。
   進め方は [`skills/github-history-migration/`](./skills/github-history-migration/SKILL.md)、引き継ぎの仕様は [`spec/feature/repository-reset-handoff.md`](./spec/feature/repository-reset-handoff.md)
-- [`tools/`](./tools/README.md) — C++ の道具 (leak checker、リポジトリの状態一覧、UTF-8 BOM の検査) のビルドとテスト
+- [`tools/`](./tools/README.md) — C++ の道具 (leak checker、リポジトリの状態一覧、追加行の未完成の印の検出、UTF-8 BOM の検査) のビルドとテスト
 - `common/REVIEW_*.md` — 共通レビューフォーマット (設計 / コード品質 / 脆弱性・サプライチェーン / 品質保証 / AI 活用 / 未実装)
 - `web/` `local-app/` `game/` — スタイル別レビューフォーマット
 

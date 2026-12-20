@@ -1,7 +1,7 @@
 # AIFormat の C++ ツール (leak checker とワークスペース補助)。
 # 規約: ../cpp/RULE_CODE_CPP.md。使い方: README.md。
 cmake_minimum_required(VERSION 3.24) # §C3.6 (FILE_SET HEADERS / VERIFY_INTERFACE_HEADER_SETS)
-project(aiformat_tools VERSION 0.1.0 LANGUAGES CXX)
+project(aiformat_tools VERSION 0.2.0 LANGUAGES CXX)
 
 # §C4.2: baseline は project() の直後、target の定義より前に include する。
 # tools/ は AIFormat 自身のコードなので、同期コピーを作らず正本を直接読む。
@@ -23,6 +23,7 @@ add_subdirectory(apps/leak-scan)
 add_subdirectory(apps/public-leak-audit)
 add_subdirectory(apps/public-history-audit)
 add_subdirectory(apps/repo-status)
+add_subdirectory(apps/stub-scan)
 add_subdirectory(apps/utf8bom)
 
 if(AIFORMAT_BUILD_TESTS)
