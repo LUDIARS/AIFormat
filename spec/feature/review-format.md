@@ -20,6 +20,7 @@ domain: review-format
 | `common/` | どのスタイルにも使う観点のテンプレート |
 | `web/` / `local-app/` / `game/` | スタイルごとの総合評価表と固有の観点 |
 | [`prompt/`](../../prompt/README.md) | フルレビュー、PR 差分レビュー、仕様欠落の検知の実行プロンプト。任せた設計・実装をゴールまで進めさせるプロンプトもここに置く |
+| [`skills/goal-completion/`](../../skills/goal-completion/SKILL.md) | 上のプロンプトを、着手時・区切りごと・返す前の手順と報告の形にしたスキル |
 | `scripts/scores-keys.json` | `latest.json` の `scores` キーの正本 |
 
 ## 振る舞い

@@ -1,11 +1,12 @@
 {
   "name": "review-format",
-  "description": "レビューの観点・評価の決定ルール・成果物の形を定めるフォーマット (REVIEW.md、common / web / local-app / game のテンプレート)、実行プロンプト、latest.json の scores キーの正本を所有する。各リポジトリのレビュー成果物は所有しない。",
+  "description": "レビューの観点・評価の決定ルール・成果物の形を定めるフォーマット (REVIEW.md、common / web / local-app / game のテンプレート)、実行プロンプトとその手順のスキル (skills/goal-completion)、latest.json の scores キーの正本を所有する。各リポジトリのレビュー成果物は所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
     { "pathPattern": "^REVIEW\\.md$" },
     { "pathPattern": "^(common|web|local-app|game|prompt)/" },
+    { "pathPattern": "(^|/)skills/goal-completion/" },
     { "pathPattern": "(^|/)scripts/scores-keys\\.json$" },
     { "pathPattern": "(^|/)spec/(feature|interface|test)/review-format[^/]*\\.md$" }
   ],
