@@ -282,6 +282,8 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
   → スキル `codex-delegate` / メモリ `model-task-fit`。
 - 委譲は cwd を明示し、参照は `origin/main` 最新を渡す(stale ローカル main を
   掴ませない)。**結果は §3.4 で必ず実経路裏取り**する。
+- 設計や実装を任せる相手には [`prompt/GOAL_COMPLETION.md`](./prompt/GOAL_COMPLETION.md) の
+  全文を渡す(途中で止めて返す失敗を塞ぐ。担保は記憶)。
 
 ---
 

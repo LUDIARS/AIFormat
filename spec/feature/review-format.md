@@ -19,7 +19,7 @@ domain: review-format
 | [`REVIEW.md`](../../REVIEW.md) | スタイルの判定、手順、評価の決定ルール、成果物の配置、AUTOFIX の範囲 |
 | `common/` | どのスタイルにも使う観点のテンプレート |
 | `web/` / `local-app/` / `game/` | スタイルごとの総合評価表と固有の観点 |
-| [`prompt/`](../../prompt/README.md) | フルレビュー、PR 差分レビュー、仕様欠落の検知の実行プロンプト |
+| [`prompt/`](../../prompt/README.md) | フルレビュー、PR 差分レビュー、仕様欠落の検知の実行プロンプト。任せた設計・実装をゴールまで進めさせるプロンプトもここに置く |
 | `scripts/scores-keys.json` | `latest.json` の `scores` キーの正本 |
 
 ## 振る舞い
