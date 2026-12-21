@@ -17,12 +17,14 @@ include(cmake/AiformatTargets.cmake)
 
 add_subdirectory(src/common)
 add_subdirectory(src/leak)
+add_subdirectory(src/stub)
 
 # アプリは 1 ディレクトリ 1 実行ファイル。各担当は自分のディレクトリの中だけを編集する。
 add_subdirectory(apps/leak-scan)
 add_subdirectory(apps/public-leak-audit)
 add_subdirectory(apps/public-history-audit)
 add_subdirectory(apps/repo-status)
+add_subdirectory(apps/stub-scan)
 add_subdirectory(apps/utf8bom)
 
 if(AIFORMAT_BUILD_TESTS)
