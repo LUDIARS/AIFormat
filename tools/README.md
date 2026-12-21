@@ -10,7 +10,7 @@
 |---|---|---|
 | CMake | 3.24 以上 | preset を使う |
 | Ninja | — | |
-| C++20 のコンパイラ | GCC 13 / Clang 18 で確認 | |
+| C++23 のコンパイラ | GCC 13 / Clang 18 で確認 | |
 | nlohmann_json | 3.11 以上 | Ubuntu: `nlohmann-json3-dev` |
 | OpenSSL | 3.0 以上 | Ubuntu: `libssl-dev` (SHA-256 に libcrypto を使う) |
 | GoogleTest | 1.12 以上 | Ubuntu: `libgtest-dev` (テストだけ) |

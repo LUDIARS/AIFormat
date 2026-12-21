@@ -54,11 +54,11 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 
 | 柱 | 内容 | 由来 |
 |----|------|------|
-| **C1** | Concept と型による契約 | ユーザ既決 |
+| **C1** | Concept と型による契約 (値の契約は §C5.9 の契約マクロ) | ユーザ既決 |
 | **C2** | Revisor Praesidium の脆弱性対応を書く側へ取り込む | ユーザ既決 |
 | **C3** | テスト | ユーザ既決 |
-| **C4** | ビルド基盤・ツールチェイン (C1〜C3 を機械担保する前提) | 追加 |
-| **C5** | 失敗の型と例外の境界 | 追加 |
+| **C4** | ビルド基盤・ツールチェイン (C1〜C3 を機械担保する前提。C++23 が下限) | 追加 (標準は 2026-12-21 にユーザ既決) |
+| **C5** | 失敗の型と例外の境界、契約 | 追加 (契約は 2026-12-21 にユーザ既決) |
 | **C6** | 所有権・寿命・並行・永続化 | 追加 |
 | **C7** | リアルタイム処理と決定性 (ゲーム固有) | 追加 |
 | **C8** | API の形・命名・依存の衛生 | 追加 |
@@ -124,9 +124,10 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 根拠: `Ergo/include/ergo/gpu_particle/gpu_backend.h:77`、`Ludellus-Native/native/src/world/proto/datagram.h:37`、`line_framer.cpp:5` などネットワークの入口に (ptr,size) が 26 箇所。Ludellus-Native の span は 0 件。
   - 担保: [hook + gate — 規則表が公開ヘッダ追加行の `\(\s*const\s+[\w:]+\s*\*\s*\w+\s*,\s*(std::)?size_t` と `const\s+std::vector<` 引数を検出。`modernize-avoid-c-arrays` と `pro-bounds-*` は担保にしない]
   - 関係: REVIEW_VULNERABILITY (境界外アクセス) の具体化
-- **§C1.7 言語・ライブラリ機能の採否表 — 必須**: 次の表で「不採用」の機能は新規に導入しない。C++23 の機能は、
-  4 つの toolchain (MSVC / Apple clang / Android NDK / Praesidium 用 clang) で使えることを確認し、この表に追記してから使う。
+- **§C1.7 言語・ライブラリ機能の採否表 — 必須**: 次の表で「不採用」の機能は新規に導入しない。標準は C++23 でコンパイルする (§C4.1) が、
+  C++23 で入った個々の機能は、4 つの toolchain (MSVC / Apple clang / Android NDK / Praesidium 用 clang) で使えることを確認し、この表に追記してから使う。
   表に無い C++23 機能は「未確認 = 使わない」として扱う。C++26 以降の機能は不採用 (標準の上限は C++23。§C4.1)。
+  C++26 の契約 (`pre` / `post` / `contract_assert`) だけは、同じ形を §C5.9 の契約マクロで先に書く。
   - 標準ライブラリ機能の有無は `__cplusplus` ではなく feature-test マクロ (`__cpp_lib_expected` など) で判定する
     (GCC 13 の `-std=c++23` では `__cplusplus` が 202100L で、版の比較を誤る)。
   - (推奨) ranges の views のパイプラインを `ERGO_HOT` の関数や毎フレームのループに入れない。
@@ -144,6 +145,8 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   | 浮動小数の `std::format` | 不採用 | Apple の deployment target で使えない。整数・文字列の `std::format` は採用 (推奨止まり、§C2.1) |
   | `std::expected` (C++23) | 未確認 | Praesidium 用 clang (Revisor の検査ホストは clang 18 + libstdc++ 13) では `-std=c++23` でも `__cpp_lib_expected` が無い。4 toolchain で使えると確かめたら「条件付き」(直接使わず、§C5.1 の `Expected` の alias 先としてだけ使う) にする |
   | その他の C++23 機能 | 未確認 | 4 toolchain で確認後、この表へ行を足す PR を先に出す |
+  | 契約 (`pre` / `post` / `contract_assert`、C++26 の P2900) | 不採用 (マクロで代替) | MSVC と Praesidium 用 clang 18 でコンパイルできない。§C5.9 の `LUDIARS_PRE` / `LUDIARS_POST` / `LUDIARS_ASSERT` で書き、4 toolchain と Praesidium 用 clang が `__cpp_contracts` を持った時点で置き換える |
+  | `[[assume]]` (C++23) | 不採用 | 条件が偽なら UB になり、契約 (§C5.9) と逆向きに働く。最適化のヒントが要る箇所は計測してから個別に Issue で決める |
   | C++26 以降の機能 | 不採用 | §C4.1 の上限 (C++23) |
 - **§C1.8 実行時ロードと外部 C ABI のミラー — 必須**:
   - (1) 実行時にロードするライブラリは絶対パスに解決し、解決できなければエラーにする (相対パスへの縮退は禁止)。
@@ -347,7 +350,6 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - `cpp-tidy` [code, test, config] — §C9.3 の clang-tidy-diff (C/C++ の拡張子に限る) を merge-base からの diff に掛ける (LLVM 19、リポの `.clang-tidy`、verify preset の `compile_commands.json`)
   - `cpp-build-policy` `always: true` — 規則表を merge-base の diff に適用 (§C9.5)。diff への正規表現適用だけで軽く、`CMakeLists.txt` だけの変更も拾える
   - `ctest` [code, test, config, infra] — `cmake --preset verify` → build → `ctest --preset verify --output-on-failure --no-tests=error`
-    (§C4.1 の条件では `verify-cxx23` も同じ手順で回す)
   - §C3.7 の sanitizer preset は別ビルドツリーを要するので、上の 4 件とは別に `ctest-asan-ubsan` [code, test, config, infra] として追加登録する
     (`cmake --preset asan-ubsan` → build → `ctest --preset asan-ubsan -LE gpu --output-on-failure --no-tests=error`)。
   - Revisor は `CMakeLists.txt` と `*.cmake` をビルド定義として infra、シェーダを code、`CMakePresets.json` とツール設定 (`.clang-format` / `.clang-tidy` /
@@ -417,22 +419,23 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 
 ## C4. ビルド基盤・ツールチェイン
 
-- **§C4.1 標準は C++20 を下限とする — 必須**: 自リポの C++ target は **C++20 を下限** とし、拡張は OFF にする。
-  4 toolchain (§C1.7) で確認できた範囲で **C++23 を選んでよい** (許可であり義務ではない)。C++23 機能の採否は §C1.7 の表で管理する。
+- **§C4.1 標準は C++23 を下限とする — 必須**: 自リポの C++ target は **C++23** でコンパイルし、拡張は OFF にする (2026-12-21 決定)。
+  C++23 で入った個々の機能を使ってよいかは、§C1.7 の採否表で管理する (コンパイルを C++23 にすることと、C++23 の機能を使ってよいことは別)。
   - 標準は `ludiars_cxx_usage` が `target_compile_features(INTERFACE cxx_std_<N>)` で付与し、PUBLIC リンクで consumer まで伝播させる。
-    target ごとの `set_target_properties(... CXX_STANDARD)` や `cxx_std_*` は禁止。C++23 を選ぶときは、最上位で `LUDIARS_CXX_STANDARD=23` を設定する
-    (許可値は 20 / 23、既定 20。指定方法は `cpp/README.md`)。
+    target ごとの `set_target_properties(... CXX_STANDARD)` や `cxx_std_*` は禁止。`LUDIARS_CXX_STANDARD` の許可値は 23 だけで、既定も 23
+    (C++26 を許可すると決めたときに値を足す。指定方法は `cpp/README.md`)。
   - 同一ビルドに複数の LUDIARS リポが入るとき、baseline target は最上位で一度だけ定義されて共用され、標準は最上位の指定で決まる。
   - MSVC 19.52+ では、Lorica を取り込むと `cxx_std_23` の切り替えが CMake の `/std:c++latest` (C++26 の草案機能も有効) から ISO の `/std:c++23` に変わる。
     変わるのは `find_package(Lorica)` を呼んだディレクトリとその後に追加する配下だけ (`LoricaInject.cmake` ではビルド全体。Lorica の SPEC-LR-CXX23) なので、
-    `LUDIARS_CXX_STANDARD=23` のビルドで `find_package(Lorica)` を使うときは、最上位の `CMakeLists.txt` のディレクトリスコープで `add_subdirectory` より前に呼ぶ。
+    `find_package(Lorica)` を使うときは、最上位の `CMakeLists.txt` のディレクトリスコープで `add_subdirectory` より前に呼ぶ。
     ほかの場所で呼ぶと、1 つのビルドに `/std:c++23` の TU と `/std:c++latest` の TU が混ざる。
-  - 下位ライブラリ (Ergo / Pictor) が C++23 を下限にする (C++23 機能を必須にする) のは、そのライブラリを取り込む全ホスト
-    (Ludellus-Native / AdventureCube / KuzuSurvivors) の `LUDIARS_CXX_STANDARD` を 23 にする pin 更新 PR を同時に出す場合に限る。
-    それまでは `LUDIARS_CXX_STANDARD=20` と `=23` の両方の verify preset (`verify` / `verify-cxx23`) を `ctest` 登録テスト (§C3.4) で回し、
-    両方でビルドできることを gate で確かめる (§C5.1 の alias はこれを前提に設計する)。
+  - 下位ライブラリ (Ergo / Pictor) を C++23 に上げる PR は、そのライブラリを取り込む全ホスト (Ludellus-Native / AdventureCube / KuzuSurvivors) の
+    pin 更新 PR と同時に出す (ホストの最上位が baseline を include していなければ、ホスト側でも include する)。C++20 と C++23 の両方でビルドできることを
+    確かめる二重の verify preset (旧 `verify-cxx23`) は置かない。
   - 根拠: `Ergo/CMakeLists.txt:4` は C++17 で、686・715・1051・1099 行がそれぞれ別の方式で 20 に上げている。CXX_STANDARD プロパティは consumer に伝播しないので、`concepts.h` を include した C++17 のホストが壊れる。
-  - 担保: [hook + gate — 規則表の `CXX_STANDARD [0-9]+` と target の `cxx_std_*`。gate — CMake configure での検査 (`ludiars_cxx_check_targets`)、下位ライブラリでは `verify` / `verify-cxx23` の両 preset]
+    C++23 を下限にするのは、§C5.9 の契約マクロを C++26 の契約へ移す前段として標準を揃えるため (C++26 の契約はまだ 4 toolchain でコンパイルできない)。
+    AIFormat の `tools/` は clang 18 + libstdc++ 13 (Praesidium の検査ホストと同じ組) と gcc 13 の C++23 で、全テストが通ることを確かめた。
+  - 担保: [hook + gate — 規則表の `CXX_STANDARD [0-9]+` と target の `cxx_std_*`。gate — CMake configure での検査 (`ludiars_cxx_check_targets`) と、許可値以外の `LUDIARS_CXX_STANDARD` の FATAL_ERROR]
   - 関係: RULE_TECH_STACK の補完
 - **§C4.2 共通設定を 2 つの baseline target に集める — 必須**: 各リポは `cpp/LudiarsCxxBaseline.cmake` の同期コピーを include し、次の 2 つをリンクする。
   - (a) `ludiars_cxx_usage`: 全 target が **PUBLIC** でリンクする。consumer にも必要な使用要件だけを持つ (標準、MSVC の `/utf-8 /Zc:__cplusplus`、§C7.4 の fp フラグ、
@@ -540,16 +543,16 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - **Expected の実装**: リポに 1 つだけ置く。Ergo とその consumer は ergo_common の **自前の最小実装** `include/ergo/common/expected.h` を使い、`tl::expected` は同梱しない。
     Ergo が依存する下位ライブラリの Pictor (Ergo を取り込むと循環依存になる) は自リポに同じ形の 1 実装を置く。
   - **自前実装は `std::expected` (C++23) の API の部分集合に限る**。std::expected に無いメンバ・関数・暗黙変換を足さない。
-    同じテスト TU を C++20 (自前実装) と C++23 (alias を有効にした後は alias) の両方でビルドする契約テスト `test_common_expected` を置く (§C4.1 の `verify` / `verify-cxx23`)。
+    std::expected と同じ意味で動くことを確かめる契約テスト `test_common_expected` を置く (alias を有効にした後は、同じテストが alias を通ることを確かめる)。
   - **`std::expected` への alias**: §C1.7 の表で `std::expected` が「条件付き」になる (4 toolchain すべてで `__cpp_lib_expected` が使えると確かめる) までは、
-    `LUDIARS_CXX_STANDARD=23` でも alias にせず自前実装を使う。Praesidium の検査ホスト (clang 18 + libstdc++ 13) では `-std=c++23` でも `__cpp_lib_expected` が
+    alias にせず自前実装を使う (標準は C++23 だが、ライブラリ機能の有無は §C1.7 の表で別に管理する)。Praesidium の検査ホスト (clang 18 + libstdc++ 13) では `-std=c++23` でも `__cpp_lib_expected` が
     定義されない (libstdc++ 13 は `__cpp_concepts >= 202002L` を要し、clang 18 は 201907L)。製品ビルドが alias を選んだ定義を §C2.10 で `praesidium.json` に写すと、
     下の `#error` で解析が全ユニット失敗するため。
     「条件付き」になった後は、`__cpp_lib_expected` が使える構成で `Expected` を `std::expected` の alias にする。ただし判定は TU ごとに行わず、
     configure 時に baseline の標準で 1 回だけ判定し、ergo_common の PUBLIC 定義 (§C4.10) としてビルド全体に配る。ヘッダは「定義が alias を指すのに
-    `__cpp_lib_expected` が無い」場合を `#error` にする。(TU ごとに判定すると、C++20 の TU と C++23 の TU で `Expected` の実体が分かれ、§C4.10 の ODR 違反になるため。)
+    `__cpp_lib_expected` が無い」場合を `#error` にする。(TU ごとに判定すると、`__cpp_lib_expected` の有無が違う TU で `Expected` の実体が分かれ、§C4.10 の ODR 違反になるため。)
   - 根拠: 手本は `Ergo/include/ergo/render/render_backend.h:44`。悪い例は `audio/audio_engine.h:41,53`、`io/file.h:24,27`、`math/mat.h:106-110` (特異行列で零行列を返す)。bool と out 引数の組は 131 件、`std::string* err` は 116 件。
-  - 担保: [hook + gate — 規則表の `std::string\s*\*\s*\w*err`。gate — Expected を返す関数宣言に `[[nodiscard]]` を必須とする (§C5.4。型への付与は alias モードの `std::expected` では効かないので、関数側で担保する。自前実装の型宣言への `[[nodiscard]]` は C++20 構成向けの補助として残す)。clang-tidy `bugprone-unused-return-value` の `CheckedReturnTypes` に `^::std::expected$` と `^::<repo>::Expected$` を入れる。`-Wunused-result` (MSVC C4834。エラー化は §C4.3)]
+  - 担保: [hook + gate — 規則表の `std::string\s*\*\s*\w*err`。gate — Expected を返す関数宣言に `[[nodiscard]]` を必須とする (§C5.4。型への付与は alias モードの `std::expected` では効かないので、関数側で担保する。自前実装の型宣言への `[[nodiscard]]` は alias にする前の補助として残す)。clang-tidy `bugprone-unused-return-value` の `CheckedReturnTypes` に `^::std::expected$` と `^::<repo>::Expected$` を入れる。`-Wunused-result` (MSVC C4834。エラー化は §C4.3)]
   - 関係: RULE_CODE §7 の具体化
 - **§C5.2 外部由来の入力のデコードでは例外を投げない — 必須**: ネットワーク・ファイル・設定のパーサの公開入口は `noexcept` にして Expected を返す (§C5.3 の境界に含める)。
   例外を投げうる STL や third_party の呼び出しは、型の分かる例外を型指定の catch で、分からないものを入口の `catch (...)` で受けて Expected に変換する。
@@ -586,10 +589,42 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 担保: [gate — 不正な Config で create が error を返すことを確かめる契約テスト]
   - 関係: RULE_CODE §9 の具体化
 - **§C5.8 Release でも残す契約チェック — 必須**: 状態遷移の API (destroy / free) と信頼境界の前提 (外部由来の値に対する長さ・範囲・状態の前提) は、
-  Release でも残る `ERGO_EXPECTS` (fail-fast) で検査する。`ERGO_HOT` の関数と、ERGO_HOT から呼ばれるアクセサは debug assert でよいが、それを通るテストを §C3.7 の sanitizer の下で回す。
+  Release でも止まる §C5.9 の契約マクロ (`LUDIARS_PRE` など、fail-fast) で検査する。`ERGO_HOT` の関数と、ERGO_HOT から呼ばれるアクセサは debug assert でよいが、それを通るテストを §C3.7 の sanitizer の下で回す。
   - 根拠: `Ergo/include/ergo/math/pool.h:151` は二重 destroy の検出を assert に頼っており、Release では UAF になる。
-  - 担保: [gate — §C3.7]
+  - 担保: [gate — §C3.7、§C5.9 の契約テスト]
   - 関係: RULE_CODE §9 の具体化
+- **§C5.9 契約は C++26 の形をマクロで書く — 必須** (2026-12-21 決定): 関数の値の契約 (事前条件・事後条件・途中の条件) は、AIFormat の
+  `cpp/include/ludiars/contract.h` (同期コピー) の 3 つのマクロで書く。型で表せる契約は先に §C1 の concept で表し、マクロは値の契約にだけ使う。
+  C++26 の契約 (P2900) を目標にしているが、MSVC と Praesidium 用の clang 18 でコンパイルできないので、同じ意味のマクロで書いておき、後で機械的に置き換える。
+
+  | マクロ | 置き換え先 (C++26) | 書く場所 |
+  |--------|-------------------|---------|
+  | `LUDIARS_PRE(cond)` | `pre(cond)` | 関数本体の先頭。他の文より前にまとめる |
+  | `LUDIARS_POST(cond)` | `post(r: cond)` | 戻り値を入れた `const` の局所変数の直後、その変数を返す `return` の直前 |
+  | `LUDIARS_ASSERT(cond)` | `contract_assert(cond)` | 本体の途中 |
+
+  - (1) **置き換えられる形で書く**: `LUDIARS_PRE` の条件は引数と、呼び出し側から見える状態 (const メンバ関数・公開の getter) だけを参照する。
+    `LUDIARS_POST` は `const auto result = ...; LUDIARS_POST(result <= limit); return result;` の形にし、条件は引数と戻り値の変数だけを参照する。
+    複数の `return` がある関数で事後条件が要るときは、`return` を 1 つにまとめてから書く。
+  - (2) **条件に副作用を書かない**: P2900 では条件が 0 回にも複数回にも評価されうる。`++` / `--` / 代入を書かず、状態を変える関数を呼ばない。
+    条件は例外を投げない式にする (§C5.3)。
+  - (3) **評価方式はビルド全体で 1 つ**: baseline の `LUDIARS_CXX_CONTRACTS` (`enforce` が既定、`quick_enforce` も可) が `ludiars_cxx_usage` に PUBLIC で
+    `LUDIARS_CONTRACT_SEMANTIC` を付ける (§C4.10。TU ごとに変えると、同じ inline 関数の中身が分かれる。ヘッダは既定値を持たず、無ければ `#error` で止まる)。`enforce` は違反時にハンドラを呼んでから
+    `std::abort()` し、`quick_enforce` はハンドラを呼ばずにその場で止まる。P2900 の `ignore` と `observe` は持たない (§C5.8 の検査を Release で外せないため)。
+    Release で契約を外したいという理由で `assert` やリポ独自のマクロに書き換えない。
+  - (4) **ハンドラ**: 違反の報告先を変えるときは、ホストが起動直後 (スレッドを起こす前) に `ludiars::contract::set_handler` を 1 回だけ呼ぶ。
+    ハンドラは `noexcept` で、ロガーを使うときはそのロガー自身が契約マクロを通らないようにする (再帰しないため)。ハンドラから戻ると `enforce` は停止する。
+  - (5) **言語の契約への置き換え**: `contract_assert` と `<contracts>` は書かない (コンパイルできない toolchain がある)。4 toolchain と Praesidium 用の clang が
+    `__cpp_contracts` を持ったら、§C1.7 の表を「採用」に変える PR と、`LUDIARS_PRE` を宣言側の `pre(...)` に、`LUDIARS_POST` を `post(r: ...)` に、
+    `LUDIARS_ASSERT` を `contract_assert(...)` に移す機械的な一括 PR を出す (「既存コードへの適用方針」の一括移行と同じく、ロジックの変更を混ぜない)。
+  - (6) **ヘッダの同期**: `contract.h` は `LudiarsCxxBaseline.cmake` と同じく、各リポに版を書いた同期コピーを置き、中身を書き換えない。
+    1 つのビルドに複数リポのコピーが入っても、版が同じなら同じ定義になる (inline の関数と変数だけで、.cpp を持たない)。版が違えば `#error` で止まる。
+  - 根拠: Ergo には Release でも残る契約チェックの共通マクロがまだ無く (`pool.h:151` は assert)、契約がコメントにしか書かれていない関数が多い (§C1.1 の根拠)。
+    C++26 の契約を目標にすると決めたが (2026-12-21)、言語の契約は MSVC が未対応で、Praesidium の検査ホスト (clang 18) でも解析できない。
+  - 担保: [hook + gate — 規則表の `contract_assert` / `<contracts>` (error) と、契約マクロの条件に入った `++` / `--` / 代入 (error)。
+    gate — 許可値以外の `LUDIARS_CXX_CONTRACTS` の FATAL_ERROR、`contract.h` の版の `#error`、AIFormat `tools/tests/contract` の契約テスト (enforce と quick_enforce)。
+    memory — (1) の書く場所と参照してよい値、(4) のハンドラ (REVIEW_CODE_QUALITY)]
+  - 関係: §C1 (型の契約) の補完。RULE_CODE §9 の具体化
 
 ## C6. 所有権・寿命・並行・永続化
 
@@ -690,15 +725,16 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 関係: RULE_CODE §4 の具体化
 - **§C8.2 名前空間とマクロの衛生 — 必須**: ヘッダではどのスコープでも `using namespace` を禁止する。ヘッダ内の実装詳細は `::detail` に置く。
   新しいマクロは `<REPO>_<MODULE>_UPPER_SNAKE` を必須とする。例外は common モジュールが定義し、下の **共通マクロ表** に列挙したものだけで、`<REPO>_` 直下を許す。
+  AIFormat の `cpp/` から同期したヘッダが定義する `LUDIARS_` のマクロ (§C5.9 の `LUDIARS_PRE` / `LUDIARS_POST` / `LUDIARS_ASSERT`) も例外とする。
+  同じ役割のマクロを各リポで作らない (Release でも残る契約チェックに `ERGO_EXPECTS` のようなリポ独自のマクロを作らない)。
   既存の `BIND_VAR` / `BIND_FN` は互換 alias を付けて Issue で移行する。
   - 根拠: `Ergo/include/ergo/bind/bind.h` のマクロはホストのマクロと衝突しうる。共通マクロにまで MODULE を要求すると、本規約自身が導入するマクロが gate で落ちる。
-  - 担保: [hook + gate — `google-global-names-in-headers`、`cppcoreguidelines-macro-usage` (AllowedRegexp は `^<REPO>_<MODULE>_` と共通マクロ表から生成)、規則表のヘッダ内 `using namespace`]
+  - 担保: [hook + gate — `google-global-names-in-headers`、`cppcoreguidelines-macro-usage` (AllowedRegexp は `^<REPO>_<MODULE>_` と共通マクロ表、`^LUDIARS_` から生成)、規則表のヘッダ内 `using namespace`]
   - 関係: RULE_CODE §3 の具体化
 
   | 共通マクロ (Ergo) | 用途 | 規約 |
   |------------------|------|------|
   | `ERGO_HOT` | ホットパスの宣言 | §C7.1 |
-  | `ERGO_EXPECTS` | Release でも残る契約チェック | §C5.8 |
   | `ERGO_GUARDED_BY` / `ERGO_REQUIRES` | スレッド安全性注釈 | §C6.6 |
   | `ERGO_CAPABILITY` / `ERGO_ACQUIRE` / `ERGO_RELEASE` | 注釈付き `ergo::Mutex` の実装に必要な capability 注釈 | §C6.6 |
   | `ERGO_VK_CHECK` | VkResult の検査 | §C5.5 |
@@ -738,7 +774,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   着手前に §C 違反を指摘するなどの挙動の指示だけ)。
   coding-conventions には「C/C++ は cpp-conventions」の 1 行だけを足す。
   リポの CLAUDE.md には正本へのリンクと固有の指示だけを書く。C++ の委託用 delegation template (`Castra/.claude/delegation-templates/`) には、本書のパス、§C3.4 の gate のコマンド
-  (`cpp-format` と `cpp-tidy` は §C9.3 のコマンド、`cpp-build-policy` は規則表の CLI、`ctest` は `verify` と §C4.1 の条件での `verify-cxx23`、`ctest-asan-ubsan`)、
+  (`cpp-format` と `cpp-tidy` は §C9.3 のコマンド、`cpp-build-policy` は規則表の CLI、`ctest` は `verify`、`ctest-asan-ubsan`)、
   仕上げる前に Praesidium の CLI をローカルで回し、落ちた検査を警告パス・展開パス・解析パスで再現する手順 (フラグは RV-PRAESIDIUM-03 を参照) を固定文で入れる。
   Codex にはフックが効かないので、hook で担保する規則は必ず §C9.5 の規則表を通して `cpp-build-policy` gate にも載せ、hook だけの規則を作らない (例外は §C9.5 (a) の要点表示だけ)。
   `cpp-conventions` スキルは C/C++ のソースとヘッダ (Revisor `src/praesidium/languages.mjs` の拡張子表: `*.c` / `*.cc` / `*.cpp` / `*.h` / `*.hpp` など) と
@@ -873,7 +909,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C3.10 | 本文 | — | preset でバックエンド明示、LABELS gpu | QA |
 | C3.11 | 本文 | — | bit 一致ゴールデン、SIMD / scalar memcmp | QA |
 | C3.12 | 本文 | 規則表 (augur.contracts.json の C/C++) | 規則表 (cpp-build-policy) | QA |
-| C4.1 | 本文 | 規則表 (`CXX_STANDARD`) | CMake configure、規則表、verify / verify-cxx23 | CQ |
+| C4.1 | 本文 | 規則表 (`CXX_STANDARD`) | CMake configure (許可値 23)、規則表 | CQ |
 | C4.2 | 本文 | 規則表 (target 個別 `/utf-8`・ソース内 NOMINMAX・`_USE_MATH_DEFINES` の配布) | 規則表、baseline リンク検査 (DEFER) | CQ |
 | C4.3 | 本文 | — | verify preset の警告エラー化 | CQ |
 | C4.4 | 本文 | — | `cmake --list-presets` 検査 | CQ |
@@ -890,7 +926,8 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C5.5 | 本文 | — | unused-return-value (CheckedFunctions・CheckedReturnTypes) | CQ |
 | C5.6 | §7 参照 | — | bugprone-empty-catch | CQ |
 | C5.7 | 本文 | — | 契約テスト CTest | CQ |
-| C5.8 | 本文 | — | asan-ubsan preset | VU |
+| C5.8 | 本文 | — | asan-ubsan preset、§C5.9 の契約テスト | VU |
+| C5.9 | 本文 | 規則表 (`contract_assert`・契約マクロの副作用) | 規則表、`LUDIARS_CXX_CONTRACTS` の FATAL、contract.h の版の #error、tools/tests/contract | CQ |
 | C6.1 | 本文 | 規則表 (`new Impl`・`delete impl_`) | make-unique / make-shared、規則表 | CQ |
 | C6.2 | 本文 | — | — | CQ |
 | C6.3 | 本文 | — | 失敗注入 CTest、unix.Malloc | CQ |
@@ -924,16 +961,18 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - gate を適用するのは変更行・変更 TU・変更ヘッダを include する TU に限り、既存コードへは遡らない。
   - 既存ファイルを変更するときは、変更した宣言・関数・行に §C を適用する。ファイルに 1 行触れたことを理由にファイル全体の是正は求めない。
 - **新規 target** (main の target 一覧との差分で判定) は全 §C に準拠させる。
-- **C++20 化前の免除**: 下の手順 3 が終わっていないリポで追加する新規ファイルに限り、標準の引き上げを要する §C を免除する。
-  対象は C++20 の言語・ライブラリ機能を要する部分に限る: §C1.1〜§C1.4・§C3.5 (concept / requires。代わりに static_assert で契約を書く)、
-  §C1.6 の span (string_view は C++17 で使えるので対象外)、§C2.4 の std::endian、§C2.5 の bit_cast (static_assert と memcpy で代替)、§C2.7 の std::cmp_*、
-  §C2.13 の char8_t 経由の変換、§C8.3 の指示付き初期化子、§C8.6 の std::numbers / `<bit>`。
-  手順 3 が終わった時点で免除は消える (`ludiars_cxx_usage` をリンクした target はすべて C++20 以上になるため)。Ludellus-Native は既に C++20 なので対象外。
+- **C++23 化前の免除**: 下の手順 3 が終わっていないリポで追加する新規ファイルに限り、標準の引き上げを要する §C を免除する。
+  対象は、そのリポの今の標準で使えない言語・ライブラリ機能を要する部分に限る。C++17 のリポ (Ergo の大半の target) では
+  §C1.1〜§C1.4・§C3.5 (concept / requires。代わりに static_assert で契約を書く)、§C1.6 の span (string_view は C++17 で使えるので対象外)、
+  §C2.4 の std::endian、§C2.5 の bit_cast (static_assert と memcpy で代替)、§C2.7 の std::cmp_*、§C2.13 の char8_t 経由の変換、§C8.3 の指示付き初期化子、
+  §C8.6 の std::numbers / `<bit>`、§C5.9 の契約マクロ (`<source_location>` が C++20。代わりに static_assert と既存の検査で書く)。
+  C++20 のリポ (Ludellus-Native) は免除の対象になる §C が無い (§C5.9 の `contract.h` は C++20 でもコンパイルできる)。
+  手順 3 が終わった時点で免除は消える (`ludiars_cxx_usage` をリンクした target はすべて C++23 になるため)。
 - **一括移行は機械的な変更だけを含む専用 PR に限り、ロジックの変更を混ぜない。**
   1. 全体を再整形し、`.git-blame-ignore-revs` を更新する。
   2. `ludiars_cxx_warnings` のリンクへ移行する。target ごとに警告をゼロにし「準拠 target 一覧」に追加する (ラチェット)。
-  3. `ludiars_cxx_usage` を導入し、C++20 へ引き上げる。
-- **Ergo の C++17 → C++20 化は決定済みで、単独の PR で行う** (C++23 の選択は §C4.1 の条件で別途判断する)。
+  3. `ludiars_cxx_usage` を導入し、C++23 へ引き上げる。
+- **Ergo の C++17 → C++23 化は決定済みで、単独の PR で行う** (当初は C++20 化として決め、2026-12-21 に C++23 へ変更した)。
   - 内容: トップの `CMAKE_CXX_STANDARD 17` を削除し全 target に `ludiars_cxx_usage` を PUBLIC でリンク / 686・715・1051・1099 行の個別指定と target 個別の `/utf-8`
     (`ergo_render` の PUBLIC /utf-8 を含む) を削除 / u8path の 25 件を §C2.13 の `path_from_utf8` へ置換 (deprecated が準拠 target の verify でエラーになるため同じ PR の機械的変更とする) /
     `cmake_minimum_required` を 3.24 へ上げる (§C3.6)。
@@ -948,8 +987,8 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   1. AIFormat に本書、`cpp/` のツール設定、規則表を置く。RULE_CODE の「運用」と §17 から本書を参照する。
      §C9.1 の `scripts/check-rule-ids.mjs` を作る。
   2. Ergo に preset、`ludiars_cxx_warnings`、compile_commands を入れる (標準と動作は変えない)。
-  3. `ludiars_cxx_usage` を入れて C++20 に引き上げる。
-  4. `ergo/common` に共通部品を置く: `expected.h` (自前最小実装 + alias 判定)、`ByteReader` / `take_bytes`、`narrow`、`UniqueHandle`、注釈付き `Mutex`、共通マクロ、
+  3. `ludiars_cxx_usage` を入れて C++23 に引き上げる。
+  4. `ergo/common` に共通部品を置く: `ludiars/contract.h` の同期コピー (§C5.9)、`expected.h` (自前最小実装 + alias 判定)、`ByteReader` / `take_bytes`、`narrow`、`UniqueHandle`、注釈付き `Mutex`、共通マクロ、
      決定的 RNG と決定的 libm (多項式近似)、`parse_double`、`path_from_utf8` / `widen` / `narrow_utf8`、`atomic_write_file`。
   5. Ergo に `praesidium.json` を置き、Revisor へ登録テストを登録し、`ci.yml` を削除する。
   6. 是正 Issue を消化する。

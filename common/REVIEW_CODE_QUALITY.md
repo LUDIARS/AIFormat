@@ -52,6 +52,7 @@
 - [ ] non-null 断言の濫用が無いか・const 既定か・引数の隠れた破壊的変更が無いか (RULE_CODE §19)
 - [ ] TODO/FIXME が Issue 化されているか・コメントアウト旧コードが残っていないか (RULE_CODE §20)
 - [ ] C++ の変更では [`RULE_CODE_CPP.md`](../cpp/RULE_CODE_CPP.md) の担保マトリクスに従い、clang-format / clang-tidy / 規則表 / Praesidium の結果を確認したか (RULE_CODE_CPP §C9)
+- [ ] C++ の値の契約は `LUDIARS_PRE` / `LUDIARS_POST` / `LUDIARS_ASSERT` で書き、PRE は本体の先頭、POST は戻り値の const 局所変数の直後に置いたか。条件は引数・戻り値・呼び出し側から見える状態だけを参照しているか。ハンドラを差し替えるなら起動直後に 1 回だけか (RULE_CODE_CPP §C5.9)
 
 > データスキーマ / テスト / 運用の観点は `RULE_DATA_SCHEMA.md` / `RULE_TEST.md` / `RULE_SRE.md` と対応するレビュー (`REVIEW_DESIGN` / `REVIEW_QUALITY` / スタイル別) で確認する。
 

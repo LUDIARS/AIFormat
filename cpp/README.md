@@ -13,10 +13,12 @@ LUDIARS の C++ リポ (Ergo / Pictor / Ludellus-Native / AdventureCube / KuzuSu
 | `.clang-tidy` | 静的解析。有効にする check を `-*` から名前で列挙し、各 check の前に担保する `§Cn.m` を書く | §C1〜§C8 の担保、§C9.3 / §C9.4 |
 | `.editorconfig` | エディタ既定値。UTF-8 (BOM なし)・LF・末尾改行、C++ / CMake / シェーダの字下げ | §C9.3 |
 | `LudiarsCxxBaseline.cmake` | usage / warnings の 2 つの baseline target と configure 検査 | §C4.1〜§C4.4・§C4.7、§C1.7、§C2.6〜§C2.9、§C3.7、§C7.4 |
+| `include/ludiars/contract.h` | 契約マクロ `LUDIARS_PRE` / `LUDIARS_POST` / `LUDIARS_ASSERT` (C++26 の契約の形をマクロで書く)。ヘッダだけで .cpp を持たない | §C5.9 |
 | `rules/cpp-rules.mjs` | 正規表現の規則表と公開 API・CLI。PostToolUse フックと `cpp-build-policy` gate が共有する | §C9.5 |
 | `rules/lib/` | 規則表の実装 (字句処理・設定 `cpp-rules.json` の検証・実行・git diff の収集・CLI)。C/C++ の字句処理と拡張子表は Revisor の同期コピー (下の「Revisor からの同期」) | §C9.5 / §C9.6 |
 | `rules/cpp-rules.test.mjs` | 規則表のテスト (`node --test cpp/rules/cpp-rules.test.mjs`)。各リポへは同期しない | §C9.5 |
 | `../tools/tests/cxx_baseline/` | baseline のテスト (`cxx_baseline_test.cmake`。`cmake -P` で動き、Node を使わない)。小さな CMake プロジェクトを g++ / clang++ で configure し、警告・エラー化・hardening が付く target を compile_commands.json で確かめる (コンパイラが無い組は skip)。`tools/` の CTest にも `cxx_baseline` のラベルで登録してある。各リポへは同期しない | §C2.9 / §C4.3 / §C4.10 |
+| `../tools/tests/contract/` | 契約マクロのテスト (GoogleTest)。enforce でハンドラに違反が届いてから止まること、quick_enforce でハンドラを呼ばずに止まること、constexpr 関数で使えることを確かめる。各リポへは同期しない | §C5.9 |
 
 ## 固定版
 
@@ -51,7 +53,8 @@ ludiars_cxx_check_targets(PREFIX ergo_ MODE WARNING) # §C4.2 / §C4.7。移行�
 
 | 変数 | 値 (既定) | 規約 | 指定する preset |
 |---|---|---|---|
-| `LUDIARS_CXX_STANDARD` | `20` / `23` (`20`) | §C4.1 | 最上位のリポだけが決める。`verify-cxx23` では `23` |
+| `LUDIARS_CXX_STANDARD` | `23` (`23`) | §C4.1 | 最上位のリポだけが決める。C++23 が下限で、C++26 を許可するときに値を足す |
+| `LUDIARS_CXX_CONTRACTS` | `enforce` / `quick_enforce` (`enforce`) | §C5.9 | 契約マクロ (`include/ludiars/contract.h`) の評価方式。ビルド全体で 1 つ。ignore と observe は持たない |
 | `LUDIARS_CXX_WARNINGS_AS_ERRORS` | `ON` / `OFF` (`OFF`) | §C4.3 | `verify` で `ON`。取り込むホストの既定は `OFF` |
 | `LUDIARS_CXX_HARDENING` | `ON` / `OFF` (`OFF`) | §C2.8 / §C2.9 | debug・テスト・sanitizer の preset で `ON`。ビルドの全 target に同じ値で付き、target ごとには付けない (§C4.10) |
 | `LUDIARS_CXX_SANITIZE` | `OFF` / `asan-ubsan` / `tsan` (`OFF`) | §C3.7 | `asan-ubsan` / `tsan` |
@@ -156,7 +159,7 @@ C と C++ の 3 つの読み方で読むヘッダも、2 MiB で 1 秒前後に�
 - 小文字の `.m` は、Praesidium (files.mjs の trackedSources) と同じく C 系の印 (指令・`{`・`@import` など) が無ければ MATLAB などの
   ファイルとして読まない。判定は `rules/lib/native-objc-probe.mjs` (`Revisor/src/praesidium/files.mjs` の `mayHoldObjectiveC` の同期コピー)。
   praesidium.json に単位として載せた `.m` は印が無くても Praesidium が読むが、規則表は praesidium.json を読まないので読まない。
-- Revisor 側が変わったらコピーし直し、`node --test cpp/rules/cpp-rules.test.mjs` を回す。各リポへは下の手順 5 で `lib/` ごと届く。
+- Revisor 側が変わったらコピーし直し、`node --test cpp/rules/cpp-rules.test.mjs` を回す。各リポへは下の手順 6 で `lib/` ごと届く。
 
 ## 各リポへの同期
 
@@ -167,7 +170,9 @@ C と C++ の 3 つの読み方で読むヘッダも、2 MiB で 1 秒前後に�
    (例: Ludellus-Native) も `@REPO@` を置き換える。prefix の無い `"..."` は自リポ扱いになる。
 3. `third_party/` に `DisableFormat: true` と `SortIncludes: Never` だけの `.clang-format` を置く。
 4. `LudiarsCxxBaseline.cmake` を `cmake/` へコピーし、1 行目に同じ `# synced-from` 行を書く (置換は無い)。
-5. `rules/` を **`cpp-rules.test.mjs` を除いて** ディレクトリごと `tools/cpp-rules/` へコピーする
+5. `include/ludiars/contract.h` を同じパス (`include/ludiars/contract.h`) へコピーし、1 行目に `// synced-from AIFormat/cpp@<commit>` を書く (置換は無い)。
+   公開ヘッダの include ディレクトリに入れ、`#include "ludiars/contract.h"` で読む。1 つのビルドに入る全リポのコピーは同じ版に揃える (§C5.9 (6))。
+6. `rules/` を **`cpp-rules.test.mjs` を除いて** ディレクトリごと `tools/cpp-rules/` へコピーする
    (`cpp-rules.mjs` と `lib/`)。`.mjs` は 1 行目が shebang なので、`synced-from` 行は
    `tools/cpp-rules/SYNCED_FROM` に 1 行で書く。中身は書き換えない。
 
@@ -179,6 +184,8 @@ for f in .clang-format .clang-tidy .editorconfig; do
 done
 mkdir -p cmake tools/cpp-rules/lib
 { echo "# synced-from AIFormat/cpp@$c"; cat ../AIFormat/cpp/LudiarsCxxBaseline.cmake; } > cmake/LudiarsCxxBaseline.cmake
+mkdir -p include/ludiars
+{ echo "// synced-from AIFormat/cpp@$c"; cat ../AIFormat/cpp/include/ludiars/contract.h; } > include/ludiars/contract.h
 cp ../AIFormat/cpp/rules/cpp-rules.mjs tools/cpp-rules/
 cp ../AIFormat/cpp/rules/lib/*.mjs tools/cpp-rules/lib/
 echo "synced-from AIFormat/cpp@$c" > tools/cpp-rules/SYNCED_FROM

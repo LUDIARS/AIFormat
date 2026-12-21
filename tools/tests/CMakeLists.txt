@@ -11,6 +11,7 @@ target_link_libraries(aiformat_test_support INTERFACE ludiars_cxx_usage aiformat
 ludiars_cxx_mark_warnings_compliant(aiformat_test_support)
 
 add_subdirectory(common)
+add_subdirectory(contract)
 add_subdirectory(leak)
 
 # アプリのテスト。各アプリの担当が自分のディレクトリにテストを足す。

@@ -1,13 +1,15 @@
 # AIFormat/cpp/LudiarsCxxBaseline.cmake — LUDIARS C++ ビルド基盤の正本
 #
 # 規約の正本: AIFormat/cpp/RULE_CODE_CPP.md §C4 (ビルド基盤)。本ファイルは次を実装する。
-#   §C4.1 標準 (C++20 下限、C++23 選択可) / §C4.2 baseline target 2 つと configure 検査 /
+#   §C4.1 標準 (C++23 が下限) / §C5.9 契約の評価方式 / §C4.2 baseline target 2 つと configure 検査 /
 #   §C4.3 警告 / §C4.4 compile_commands の検査 / §C4.7 他リポ src の include 検査 /
 #   §C1.7 modules 不採用 / §C2.8 未初期化の pattern 化 / §C2.9 標準ライブラリの hardening /
 #   §C3.7 sanitizer / §C7.4 浮動小数の決定性。
 #   配布ビルドのコンパイラ・リンカのハードニング (_FORTIFY_SOURCE、stack protector、CFI / CET、
 #   PIE / RELRO、/guard:cf) は持たない。release の preset では Lorica の lorica_harden_target を使う (§C2.9)。
 # 版: LUDIARS_CXX_BASELINE_VERSION (下の値)。互換性を壊す変更で major を上げる。
+#   3.0.0: C++23 を下限にする (LUDIARS_CXX_STANDARD の許可値を 23 だけにする。§C4.1)。
+#          契約マクロの評価方式 LUDIARS_CXX_CONTRACTS を足す (§C5.9)。
 #   2.0.0: ludiars_cxx_enable_hardening を廃止 (hardening はビルド全体に付ける。§C4.10)。
 #          非推奨 (-Wdeprecated-declarations / C4996) のエラー化を準拠 target に限る。
 # 同期: 各 C++ リポへは AIFormat/cpp/README.md の手順でコピーする (cmake/ 配下を推奨)。
@@ -34,7 +36,8 @@
 #   ludiars_cxx_check_targets(PREFIX ergo_ MODE WARNING)   # §C4.2 移行完了後は FATAL_ERROR
 #
 # キャッシュ変数 (preset で指定する。target ごとに書かない)
-#   LUDIARS_CXX_STANDARD            20 | 23   (既定 20)        §C4.1
+#   LUDIARS_CXX_STANDARD            23        (既定 23)        §C4.1 (C++26 を許可するときに値を足す)
+#   LUDIARS_CXX_CONTRACTS           enforce | quick_enforce (既定 enforce)  §C5.9 ビルド全体で 1 つ
 #   LUDIARS_CXX_WARNINGS_AS_ERRORS  ON | OFF  (既定 OFF)       §C4.3 verify preset で ON
 #   LUDIARS_CXX_HARDENING           ON | OFF  (既定 OFF)       §C2.9 debug / test / sanitizer preset で ON
 #                                                              (ビルド全体に同じ値で付く。target ごとには付けない)
@@ -50,7 +53,7 @@
 #   ludiars_cxx_check_targets(PREFIX <prefix> [MODE WARNING|FATAL_ERROR])    §C4.1 / §C4.2 / §C4.4 / §C4.7 / §C7.4
 # ---------------------------------------------------------------------------
 
-set(_LUDIARS_CXX_BASELINE_THIS_VERSION "2.0.0")
+set(_LUDIARS_CXX_BASELINE_THIS_VERSION "3.0.0")
 
 if(CMAKE_VERSION VERSION_LESS 3.20)
   message(FATAL_ERROR
@@ -146,12 +149,12 @@ unset(_ludiars_lang_msvc_like)
 unset(_ludiars_cxx_msvc_like)
 
 # ---------------------------------------------------------------------------
-# §C4.1 標準 — C++20 を下限とし、C++23 を選んでよい (許可であり義務ではない)
+# §C4.1 標準 — C++23 を下限とする。C++23 の個々の機能の採否は §C1.7 の表で管理する
 # ---------------------------------------------------------------------------
-set(_LUDIARS_CXX_ALLOWED_STANDARDS 20 23)
+set(_LUDIARS_CXX_ALLOWED_STANDARDS 23)
 if(NOT DEFINED LUDIARS_CXX_STANDARD)
-  set(LUDIARS_CXX_STANDARD 20 CACHE STRING
-    "LUDIARS の C++ 標準 (20 | 23)。RULE_CODE_CPP §C4.1。C++23 は §C1.7 の採否表で確認した範囲で選ぶ")
+  set(LUDIARS_CXX_STANDARD 23 CACHE STRING
+    "LUDIARS の C++ 標準 (23)。RULE_CODE_CPP §C4.1。C++23 の機能は §C1.7 の採否表で確認した範囲で使う")
 endif()
 if(DEFINED CACHE{LUDIARS_CXX_STANDARD})
   set_property(CACHE LUDIARS_CXX_STANDARD PROPERTY STRINGS ${_LUDIARS_CXX_ALLOWED_STANDARDS})
@@ -159,7 +162,32 @@ endif()
 if(NOT LUDIARS_CXX_STANDARD IN_LIST _LUDIARS_CXX_ALLOWED_STANDARDS)
   message(FATAL_ERROR
     "LudiarsCxxBaseline: LUDIARS_CXX_STANDARD='${LUDIARS_CXX_STANDARD}' は許可されていない。"
-    "許可値は 20 / 23 (C++20 が下限。RULE_CODE_CPP §C4.1)。")
+    "許可値は 23 (C++23 が下限。RULE_CODE_CPP §C4.1)。preset や CMakeCache に残った 20 を消す。")
+endif()
+
+# ---------------------------------------------------------------------------
+# §C5.9 契約マクロ (ludiars/contract.h) の評価方式 — ビルド全体で 1 つ (§C4.10)
+#   enforce:       違反時にハンドラを呼び、戻ったら停止する (既定)
+#   quick_enforce: ハンドラを呼ばずにその場で停止する
+#   ignore / observe は持たない (§C5.8 の検査は Release でも止める)
+# ---------------------------------------------------------------------------
+set(_LUDIARS_CXX_ALLOWED_CONTRACTS enforce quick_enforce)
+if(NOT DEFINED LUDIARS_CXX_CONTRACTS)
+  set(LUDIARS_CXX_CONTRACTS enforce CACHE STRING
+    "§C5.9 契約マクロの評価方式 (enforce | quick_enforce)。ビルド全体で 1 つ")
+endif()
+if(DEFINED CACHE{LUDIARS_CXX_CONTRACTS})
+  set_property(CACHE LUDIARS_CXX_CONTRACTS PROPERTY STRINGS ${_LUDIARS_CXX_ALLOWED_CONTRACTS})
+endif()
+if(NOT LUDIARS_CXX_CONTRACTS IN_LIST _LUDIARS_CXX_ALLOWED_CONTRACTS)
+  message(FATAL_ERROR
+    "LudiarsCxxBaseline: LUDIARS_CXX_CONTRACTS='${LUDIARS_CXX_CONTRACTS}' は許可されていない。"
+    "許可値は enforce / quick_enforce (RULE_CODE_CPP §C5.9。ignore と observe は持たない)。")
+endif()
+if(LUDIARS_CXX_CONTRACTS STREQUAL "quick_enforce")
+  set(_LUDIARS_CXX_CONTRACT_SEMANTIC 2)
+else()
+  set(_LUDIARS_CXX_CONTRACT_SEMANTIC 1)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -217,6 +245,11 @@ add_library(ludiars_cxx_usage INTERFACE)
 
 # §C4.1 標準は compile feature で付与し、PUBLIC リンクで consumer へ伝播させる
 target_compile_features(ludiars_cxx_usage INTERFACE cxx_std_${LUDIARS_CXX_STANDARD})
+
+# §C5.9 契約の評価方式。ludiars/contract.h の inline 関数の中身を変えるので、consumer の TU にも
+# 同じ値が要る (§C4.10)。PUBLIC リンクでビルド全体に同じ値を配る。
+target_compile_definitions(ludiars_cxx_usage INTERFACE
+  "$<$<COMPILE_LANGUAGE:${_LUDIARS_CXX_LANGS}>:LUDIARS_CONTRACT_SEMANTIC=${_LUDIARS_CXX_CONTRACT_SEMANTIC}>")
 
 if(_LUDIARS_CXX_FAMILY STREQUAL "msvc" OR _LUDIARS_CXX_FAMILY STREQUAL "clang-cl")
   target_compile_options(ludiars_cxx_usage INTERFACE

@@ -45,7 +45,7 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 
 | 分類 | 技術 |
 |------|------|
-| 言語 | C++20 以上 (RULE_CODE_CPP §C4.1) |
+| 言語 | C++23 (下限。契約は RULE_CODE_CPP §C5.9 のマクロ。RULE_CODE_CPP §C4.1) |
 | ビルド | CMake 3.24 以上 |
 | ハードニング | Lorica (`lorica_harden_target`、外部由来の入力は `Lorica::boundary` の上限で受ける) |
 | サーバ基盤 | Portus (C++ 版) / Lapilli native。サービスごとに必要な部品だけを使う |

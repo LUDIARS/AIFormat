@@ -281,8 +281,22 @@ const CASES = {
   "cxx-standard": {
     pos: [[CML, "set(CMAKE_CXX_STANDARD 17)\nset_target_properties(x PROPERTIES CXX_STANDARD 20)\ntarget_compile_features(x PUBLIC cxx_std_20)\nset(CMAKE_CXX_EXTENSIONS ON)\n", [1, 2, 3, 4]]],
     neg: [
-      ["cmake/LudiarsCxxBaseline.cmake", "target_compile_features(ludiars_cxx_usage INTERFACE cxx_std_20)\n"],
+      ["cmake/LudiarsCxxBaseline.cmake", "target_compile_features(ludiars_cxx_usage INTERFACE cxx_std_23)\n"],
       [CML, "# set(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\n"],
+    ],
+  },
+  "contract-native": {
+    pos: [["src/a.cpp", "#include <contracts>\nvoid f(int x) {\n  contract_assert(x > 0);\n}\n", [1, 3]]],
+    neg: [
+      ["src/a.cpp", "#include \"ludiars/contract.h\"\nvoid f(int x) {\n  LUDIARS_ASSERT(x > 0);\n}\n"],
+      ["src/a.cpp", "// contract_assert(x) は C++26 になってから\nconst char* s = \"contract_assert(\";\n"],
+    ],
+  },
+  "contract-side-effect": {
+    pos: [["src/a.cpp", "void f(int x, int y) {\n  LUDIARS_PRE(++x > 0);\n  LUDIARS_ASSERT((y = x) != 0);\n  ERGO_POST(y-- > 0);\n  LUDIARS_PRE(x += 1);\n}\n", [2, 3, 4, 5]]],
+    neg: [
+      ["src/a.cpp", "void f(int x, int y) {\n  LUDIARS_PRE(x >= 0);\n  LUDIARS_PRE(x != y && x <= 10);\n  LUDIARS_POST(x == y);\n  LUDIARS_ASSERT(p->size() > 0);\n}\n"],
+      ["src/a.cpp", "#define LUDIARS_PRE(cond) LUDIARS_CONTRACT_CHECK_(kind, cond)\nx = 1;\n"],
     ],
   },
   "per-target-utf8": {
