@@ -145,8 +145,9 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
 - **個人データは各サービス DB に持たない。Cernere が単一情報源**
   ([`RULE.md`](./RULE.md) §5)。氏名 / email / role / トークン等は `id` を
   FK アンカーとしてのみ保持し、Profile API で取得する。
-- DB / 永続データの種別分類・保存先・保護要否は
-  [`RULE_DATA_SCHEMA.md`](./RULE_DATA_SCHEMA.md) に従い `spec/data/` に明文化。
+- DB / 永続データの種別分類・保存先・保護区分は
+  [`RULE_DATA_SCHEMA.md`](./RULE_DATA_SCHEMA.md) に従いリポ直下の `cernere.data.yaml` で宣言し、
+  `spec/data/data-schema.md` はそこから生成する。
 - マイグレーションは番号連番 + 冪等(`IF NOT EXISTS`)、`DROP TABLE` /
   `DROP COLUMN` / 型変更は禁止([`RULE.md`](./RULE.md) §2)。
 

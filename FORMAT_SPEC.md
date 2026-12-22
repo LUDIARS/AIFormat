@@ -37,7 +37,7 @@ spec/
 ## 2. `data/` — データスキーマ
 
 DB / 永続データを持つプロジェクトのスキーマを記載する。種別分類・保存先・
-保護要否は [`RULE_DATA_SCHEMA.md`](./RULE_DATA_SCHEMA.md) に従う。
+保護区分は [`RULE_DATA_SCHEMA.md`](./RULE_DATA_SCHEMA.md) に従い、`cernere.data.yaml` から生成した `data-schema.md` に載せる。
 
 ### 記載内容
 - テーブル / コレクション定義（カラム名・型・制約・デフォルト値）
