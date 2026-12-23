@@ -146,3 +146,4 @@ description: 論文 1 編を LKF の論文カード（Markdown）にする。PMI
 2. PubMed の esummary と Crossref の works で、番号、題名、撤回と懸念表明を照合し、「照合」の節と `retraction` を書く。
 3. 数字のある行を要旨と見比べる。合わない行があれば、そのカードは取得役へ戻す。
 4. 照合を終えたカードだけを `status: verified` にして保存する。
+5. 所在を確かめられない、別の論文を撤回する通知そのもの、内容が要旨と食い違っていて直せない、のいずれかのカードは `status: rejected`、`applicability: none` にし、「照合」の節の最後に「- 不採用の理由: 」の行を足す。ファイルは消さない。
