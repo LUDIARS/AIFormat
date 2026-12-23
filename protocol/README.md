@@ -9,6 +9,7 @@
 | 文書 | 当事者 | 内容 | 状態 |
 |---|---|---|---|
 | [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
+| [`service-operations.md`](./service-operations.md) | Concordia、機能を提供するサービス | 運営エンジンがサービスの機能を聞き、実行を頼み、状態と結果を読み、取り消し、通知を受ける共通の 6 操作 | planned |
 | [`ux-reference-read-contract.md`](./ux-reference-read-contract.md) | Anatomia (提供)、Praeforma とその他の consumer (利用) | UX 正本の参照読取と版別承認。識別子、状態、診断、cache、認証、互換規則 | planned |
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
 | [`praeforma-save-format.md`](./praeforma-save-format.md) | Praeforma、UX 正本を持つ各リポジトリ | OKF Markdown と構造化 JSON を分ける保存形式 | planned |
@@ -31,10 +32,17 @@ browser や mobile に面する経路は対象外である。
 | `0x00` | [サービス間 transport](service-transport.md) |
 | `0x01` | [UX 参照読取契約](ux-reference-read-contract.md) |
 | `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
+| `0x03` | [サービス共通操作契約](service-operations.md) |
 
 | `operation` | 名前 |
 |---|---|
 | `0x0101` | `ux.documents.read` |
+| `0x0301` | `Describe` |
+| `0x0302` | `Execute` |
+| `0x0303` | `GetStatus` |
+| `0x0304` | `GetResult` |
+| `0x0305` | `Cancel` |
+| `0x0306` | `ReportEvent` |
 
 | `code` | 名前 | `retryable` |
 |---|---|---|
@@ -51,6 +59,26 @@ browser や mobile に面する経路は対象外である。
 | `0x0202` | `UX_DIALOGUE_BASE_STALE` | 0 |
 | `0x0203` | `UX_DIALOGUE_FORBIDDEN` | 0 |
 | `0x0204` | `UX_DIALOGUE_UNRESOLVED` | 0 |
+| `0x0301` | `VERSION_UNSUPPORTED` | 0 |
+| `0x0302` | `UNAUTHENTICATED` | 0 |
+| `0x0303` | `INVALID_ARGUMENT` | 0 |
+| `0x0304` | `FORBIDDEN` | 0 |
+| `0x0305` | `APPROVAL_REQUIRED` | 0 |
+| `0x0306` | `ORIGIN_REJECTED` | 0 |
+| `0x0307` | `PIN_MISMATCH` | 0 |
+| `0x0308` | `EXPIRED` | 0 |
+| `0x0309` | `IDEM_CONFLICT` | 0 |
+| `0x030a` | `EVENT_CONFLICT` | 0 |
+| `0x030b` | `NOT_FOUND` | 0 |
+| `0x030c` | `GONE` | 0 |
+| `0x030d` | `STALE_CANCEL` | 0 |
+| `0x030e` | `CANCEL_UNSUPPORTED` | 0 |
+| `0x030f` | `PRECONDITION_FAILED` | 0 |
+| `0x0310` | `NOT_READY` | 1 |
+| `0x0311` | `BUSY` | 1 |
+| `0x0312` | `UNAVAILABLE` | 1 |
+
+`UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る ([サービス共通操作契約](service-operations.md#エラー))。
 
 受け手は、知らない `code` を成功として扱わない。未知の `code` でも `flags` の `retryable` を読み、
 [操作ごとの状態契約](../FORMAT_SPEC.md#状態とエラーの契約)と合わせて再送の可否を判断する。UX 価値対話契約の operation は
