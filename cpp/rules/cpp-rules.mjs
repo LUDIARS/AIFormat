@@ -389,7 +389,9 @@ export const rules = [
     title: "契約の条件に副作用を書かない",
     files: PATHS.cpp, scope: "added-lines",
     pattern: /\b(?<name>[A-Z][A-Z0-9_]*_(?:PRE|POST|POST_RETURN|ASSERT))\s*\((?<args>[^;]*)\)\s*;/,
-    filter: (m) => /\+\+|--|(?<![=!<>])=(?!=)/.test(contractCondition(m.groups.name, m.groups.args)),
+    // マクロ自身の定義 (`#define LORICA_PRE(...)`) は条件ではない。`;` まで読むので、続くマクロの本体を条件と取り違える
+    filter: (m) => !/#[ \t]*define[ \t]+$/.test(m.input.slice(Math.max(0, m.index - 64), m.index))
+      && /\+\+|--|(?<![=!<>])=(?!=)/.test(contractCondition(m.groups.name, m.groups.args)),
     message: "契約マクロの条件に ++ / -- / 代入を書かない。条件は副作用の無い式にする",
     why: "評価方式が ignore なら条件は評価されず、C++26 の契約では 0 回にも複数回にも評価されうる。副作用に頼ると評価方式で動作が変わる",
   },

@@ -105,6 +105,13 @@ export const POINTER_CAST = new RegExp(String.raw`\(\s*(?:(?:const|volatile)\s+)
 export const FUNCTIONAL_CAST = /\b(?:(?:std::)?(?:u?int(?:8|16|32|64)_t|size_t|ptrdiff_t|u?intptr_t)|int|long|short|char|float|double|bool|unsigned)\s*(?=\()/g;
 export const TYPE_WORD = /^(?:const|volatile|void|unsigned|signed|struct|class|typename|auto|int|long|short|char|float|double|bool|wchar_t|char8_t|char16_t|char32_t|(?:std::)?(?:u?int(?:8|16|32|64)_t|size_t))\b/;
 
+/** 記号の演算子の宣言 (`operator==(const A&) const`) の引数リストの直前。括弧の中身は型なのでキャストではない。 */
+const SYMBOL_OPERATOR_BEFORE = /\boperator\s*(?:[-+*/%^&|~!=<>]{1,3}|,|->\*)\s*$/;
+/** text[at] の `(` が、記号の演算子の宣言 (か名前での呼び出し) の引数リストを開くか。 */
+function opensOperatorParams(text, at) {
+  return SYMBOL_OPERATOR_BEFORE.test(text.slice(Math.max(0, at - 32), at));
+}
+
 /** §C2.6: C スタイルキャスト `(int)x` / `(Foo*)p`。 */
 export function checkCStyleCast(ctx) {
   const text = ctx.masked;
@@ -112,7 +119,7 @@ export function checkCStyleCast(ctx) {
   const hits = [];
   for (const re of [PRIM_CAST, POINTER_CAST]) {
     for (const m of text.matchAll(re)) {
-      if (seen.has(m.index) || !inExpressionPosition(text, m.index)) continue;
+      if (seen.has(m.index) || !inExpressionPosition(text, m.index) || opensOperatorParams(text, m.index)) continue;
       seen.add(m.index);
       hits.push({ line: ctx.lineAt(m.index) });
     }
@@ -131,6 +138,7 @@ export function checkFunctionalCast(ctx) {
     if (close < 0) continue;
     const inner = text.slice(open + 1, close).trim();
     if (!inner || /^(?:[*&]|\.\.\.)/.test(inner) || TYPE_WORD.test(inner)) continue;
+    if (/^(?:::)?[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*(?:<[^()]*>)?::\s*\*/.test(inner)) continue; // メンバ関数へのポインタの型 `bool (A::*)(int)`
     if (/^[A-Za-z_][\w:]*(?:<.*>)?\s*[*&]*\s+[A-Za-z_]\w*\s*(?:,|=|$)/.test(inner)) continue; // 関数型の引数宣言
     hits.push({ line: ctx.lineAt(m.index) });
   }
