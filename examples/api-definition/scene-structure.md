@@ -61,7 +61,7 @@ scene-structure
 |---|---|---|---|---|---|---|
 | `spec-check` | - | 必須 | `specs:整数, missing:Id[]` | `spec-missing` (再試行不可) | 自分 | 0.1 秒、上限 5 秒 |
 | `fragments` | `spec-check` | 必須 | `fragments:Id[]` | なし | 自分 | 0.2 秒、上限 5 秒 |
-| `structure` | `fragments` | 必須 | `sections:{ id:Id, title:文字列, fragments:Id[] }[]` | `generation-unavailable` (再試行可) | `writer` の `section.compose` (LLM) | 30 秒、上限 120 秒 |
+| `structure` | `fragments` | 必須 | `sections:{ id:Id, title:文字列, fragments:Id[] }[]` | `llm-unavailable`、`llm-failed`、`llm-bad-output` (再試行可) | `writer` の `section.compose` (LLM) | 30 秒、上限 120 秒 |
 | `scene-graph` | `structure` | 必須 | `scenes:Id[], edges:{ from:Id, to:Id }[]` | `analysis-stale` (再試行可) | 自分 | 2 秒、上限 30 秒 |
 | `scene-detail`。`key` はシーンの ID | - | 任意 | `title:文字列, parts:Id[]` | `scene-not-found` (再試行不可) | 自分 | 0.3 秒、上限 15 秒 |
 
