@@ -94,7 +94,8 @@ Cc は、受け取った封筒を保存してから次の工程へ進む。接�
 - `person` と `service` では、`run` に Cc がその一回の操作に付けた番号、`step` にその中の段 (`start`、`accept` など) を入れる。
   親の無い操作では、`root` を `run` と同じにする。`entry` は入口の名前 (`confirm`、`service-restart` など) とし、決まった語だけを使う。
 - ほかの `by` の項目を付けたら `INVALID_ARGUMENT` で拒否する。架空の `flow` を作らない。
-- `by` は申告であり、権限にも承認にもならない。誰が頼んだかは `subjectAuth` で確かめ、`person` の名前を `origin` に入れない。
+- `by` は申告であり、権限にも承認にもならない。利用者を確かめる機能は `subjectAuth` で確かめる。
+  `origin` に人の名前を入れない。サービスは `run` を記録に残し、誰が頼んだかは Cc の記録から引く。
   `person` でも、承認の要る機能には `approvalId` を求める。
 - `idem` と `inputHash` の規則は、どの `by` でも同じとする。一度の操作を頼み直すときは、同じ `run`、`step`、`idem` を使い、二重に実行させない。
 
