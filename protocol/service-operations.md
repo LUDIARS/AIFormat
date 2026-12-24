@@ -24,7 +24,8 @@ Cc はサービスに機能の宣言を聞き、実行を頼み、状態と結�
 
 ## 操作
 
-`contractVersion` は 2 とする。版 2 で `ReportEvent` をやめ、`Execute` の進み具合と結果をチェーンの push で送る形にした。
+`contractVersion` は 2 とする。版 2 で `ReportEvent` をやめ、`Execute` の進み具合と結果をチェーンの push で送る形にし、
+`origin` に flow を通さない始まり方を足した。
 番号の正本は [README.md](README.md) の「番号の割り当て」である。
 
 | 番号 | `operation` | 向き | 副作用 |
@@ -35,7 +36,8 @@ Cc はサービスに機能の宣言を聞き、実行を頼み、状態と結�
 | `0x0304` | `GetResult` | Cc → サービス | 無し |
 | `0x0305` | `Cancel` | Cc → サービス | 取消の依頼を記録する |
 
-サービスから Cc へは、`Execute` を受け取った接続の push で送る。サービスが client になる接続を別に張らない。
+サービスから Cc への進み具合と結果は、`Execute` を受け取った接続の push で送る。そのための操作や接続を別に作らない。
+接続は、Cc とサービスのどちらが張ったものでもよい。
 Cc は、受け取った封筒を保存してから次の工程へ進む。接続が切れたら、終端を見ていない `Execute` の続きを `ReadChain` で受け取り直す。
 
 ## メッセージ
@@ -61,7 +63,7 @@ Cc は、受け取った封筒を保存してから次の工程へ進む。接�
 | Context | `tenant:Id, project:Id, chain:Id, call:UnitId, unitLimit:1〜256 の整数`。`chain`、`call`、`unitLimit` は[チェーンの ChainContext](stateful-process-chain.md#メッセージ) と同じ |
 | Pin | `service:Id, subject:Subject, version:Version, revision, declRev:Hash, contractVersion` |
 | Target | `pin:Pin, kick:Id, attempt` |
-| Origin | `by:"flow" または "session", root:Id, parent?:Id, run:Id, step:Id, flow:Name, flowRev` |
+| Origin | `by, root:Id, parent?:Id, run:Id, step:Id` と、`by` ごとの項目 (下の「始まり方」) |
 | Snapshot | `execution:Id, status, seq, observedAt:Time, effect, cancelPending:真偽, resultId?:Id` |
 | Result | `id:Id, origin:{by:"kick",kick:Id}, attempt, status, startedAt:Time, finishedAt:Time, effect` と、下の終端ごとの項目 |
 | EntityState | `of:Name, entity:Id, revision, state:Name` |
@@ -78,6 +80,25 @@ Cc は、受け取った封筒を保存してから次の工程へ進む。接�
 - `pin.contractVersion` はフレームの `contractVersion` と一致させる。
 - `tenant` と `project` は申告であり、受け手は資格情報で確かめた範囲と一致するかを見る。
 - ChainContext の `waitMs` と `deadline` は `ctx` に入れず、`Execute` の同じ名前の項目で渡す。
+
+### 始まり方
+
+`origin` は、その `Execute` がどこから始まったかを示す。Cc が確定し、サービスは記録と追跡にだけ使う。
+
+| `by` | 始まり方 | 加える項目 |
+|---|---|---|
+| `flow` | 運営の flow の工程 | `flow:Name, flowRev` |
+| `session` | AI のセッションが始めた flow の工程 | `flow:Name, flowRev` |
+| `person` | 人が、flow を通さずに Cc の画面やコマンドから直に始めた。確認の開始、サービスの再起動など | `entry:Name` |
+| `service` | Cc の部品が、flow を通さずに始めた。配備の知らせを受けた再起動、時計など | `entry:Name` |
+
+- `person` と `service` では、`run` に Cc がその一回の操作に付けた番号、`step` にその中の段 (`start`、`accept` など) を入れる。
+  親の無い操作では、`root` を `run` と同じにする。`entry` は入口の名前 (`confirm`、`service-restart` など) とし、決まった語だけを使う。
+- ほかの `by` の項目を付けたら `INVALID_ARGUMENT` で拒否する。架空の `flow` を作らない。
+- `by` は申告であり、権限にも承認にもならない。利用者を確かめる機能は `subjectAuth` で確かめる。
+  `origin` に人の名前を入れない。サービスは `run` を記録に残し、誰が頼んだかは Cc の記録から引く。
+  `person` でも、承認の要る機能には `approvalId` を求める。
+- `idem` と `inputHash` の規則は、どの `by` でも同じとする。一度の操作を頼み直すときは、同じ `run`、`step`、`idem` を使い、二重に実行させない。
 
 ### 操作ごとの項目
 

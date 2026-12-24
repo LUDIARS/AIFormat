@@ -51,7 +51,7 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 | 契約 | Lorica (`Lorica::contracts`。RULE_CODE_CPP §C5.9) |
 | サーバ基盤 | Portus (C++ 版) / Lapilli native。サービスごとに必要な部品だけを使う |
 | HTTP / WebSocket | Portus の `http` / `ws`、または Lapilli 経由の Boost.Asio / Beast |
-| サービス間の通信 | TCP + TLS 1.3 の相互認証の上の、バイナリの独自フレーム ([`protocol/service-transport.md`](./protocol/service-transport.md))。フレーム、CBOR、チェーンは Portus の共通の核を使い、接続は Portus のイベントループか Boost.Asio (Lapilli) と OpenSSL 3 で実装する。依存を足さない |
+| サービス間の通信 | バイナリの独自フレーム ([`protocol/service-transport.md`](./protocol/service-transport.md))。同じ PC は共有メモリ、別の PC は WebSocket (wss) で運び、どちらも TLS 1.3 の相互認証で相手を確かめる。フレーム、CBOR、チェーンは Portus の共通の核を、接続は Celeritas を使う。サービスごとに実装しない |
 | データベース | PostgreSQL (libpq、パラメータ付きの SQL)。ORM は使わない |
 | セッション / キャッシュ | Redis (Portus の `redis` などの RESP2 クライアント) |
 | 暗号 | OpenSSL 3 |

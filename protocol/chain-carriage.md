@@ -1,12 +1,12 @@
 ---
-title: チェーンの運び方 (画面、WebSocket、子プロセス)
+title: チェーンの運び方 (画面、子プロセス)
 type: interface
 service: aiformat
 domain: service-protocol
 status: planned
 ---
 
-# チェーンの運び方 (画面、WebSocket、子プロセス)
+# チェーンの運び方 (画面、子プロセス)
 
 [ステートフルプロセスチェーン](stateful-process-chain.md)を、[サービス間 transport](service-transport.md) 以外の経路で運ぶ形を
 定める。単位、封筒、`seq`、識別、保持、取消の意味は同書のままとし、本書は入れ物だけを決める。2026-12-25 の決定による。
@@ -16,14 +16,15 @@ status: planned
 
 | 経路 | 使う形 |
 |---|---|
-| サービスとサービス | サービス間 transport。本書の形を使わない |
+| サービスとサービス。外から届かない PC が自分からつなぐ場合を含む | サービス間 transport。本書の形を使わない |
 | 画面 (browser、アプリの WebView、mobile) とサービス | HTTPS で始め、WebSocket で続きを受ける |
-| 外から届かない PC が、自分からつなぐ接続 | WebSocket。つないだ側が呼ばれる側になってよい |
-| 自分が起動する子プロセス | 標準入出力か、専用の管に、一行ずつの JSON |
+| 自分が起動し、一回の仕事で終わる子プロセス | 標準入出力か、専用の管に、一行ずつの JSON |
+| 人の端末につないだまま長く動き、サービスから仕事を受けるプログラム | サービス間 transport。登録先のサービスへ自分からつなぐ |
 
 - 対象は C++ 版のサービスとする。TypeScript 版には入れない。
-- 三つ目の経路は、サービス間 transport の相互認証を使えない間の例外である。接続を始める側が TLS で server を確かめ、server が
-  WebSocket の接続の要求で相手の資格を確かめる。一つの接続の上で呼ぶ側と呼ばれる側を、API の定義に書く。
+- 本書の WebSocket は画面のためのもので、サービス間 transport の WebSocket とは別の口とする。待受、認証、メッセージの形のどれも
+  共用しない。画面は、サービス間 transport の待受につなげない。
+- ログの追尾のような `購読` の API は本書の対象外とし、今の SSE か WebSocket のまま残す。`chain.push` に載せない。
 
 ## 封筒の JSON
 
@@ -66,24 +67,23 @@ error は次の形とする。`code` は `CHAIN_CONFLICT` のような名前、`
 | `CHAIN_BUSY` | 429 |
 | `CHAIN_UNAVAILABLE` | 503 |
 
-## WebSocket
+## 画面: WebSocket
 
 一つの text のメッセージに、次の JSON を一つ入れる。`requestId` は 1 以上の整数で、その接続で応答か push を待っている
 要求の間で重ならないようにする。
 
 | `type` | 向き | ほかの項目 |
 |---|---|---|
-| `chain.request` | 呼ぶ側 → 呼ばれる側 | `requestId, operation:文字列, params:map` |
-| `chain.read` | 呼ぶ側 → 呼ばれる側 | `requestId, chain, call, afterSeq` |
-| `chain.cancel` | 呼ぶ側 → 呼ばれる側 | `requestId, chain, call, cancelId, reason` |
-| `chain.response` | 呼ばれる側 → 呼ぶ側 | `requestId` と、`envelope`。`chain.cancel` への答えでは `cancel:{ disposition, chainState, seq }` |
-| `chain.push` | 呼ばれる側 → 呼ぶ側 | `requestId, envelope` |
-| `chain.error` | 呼ばれる側 → 呼ぶ側 | `requestId, code, retryable, message` |
+| `chain.read` | 画面 → サービス | `requestId, chain, call, afterSeq` |
+| `chain.cancel` | 画面 → サービス | `requestId, chain, call, cancelId, reason` |
+| `chain.response` | サービス → 画面 | `requestId` と、`envelope`。`chain.cancel` への答えでは `cancel:{ disposition, chainState, seq }` |
+| `chain.push` | サービス → 画面 | `requestId, envelope` |
+| `chain.error` | サービス → 画面 | `requestId, code, retryable, message` |
 
 - 届け先、`requestId` の使い回し、捨てる push、切断の後の読み直しは、サービス間 transport の
   [`push`](service-transport.md#push) と同じとする。
 - **画面は、HTTPS の応答が `pending` なら、つないである WebSocket に `chain.read` を送る。** 以後の続きは push で届く。
-  画面からの開始は HTTPS だけとし、`chain.request` を受けない。`chain.request` を使うのは、つないだ側が呼ばれる接続とする。
+  チェーンの開始は HTTPS だけとし、WebSocket では受けない。表に無い `chain.` の種別が届いたら、接続を切る。
 - 接続の始めに、`Origin` と利用者を確かめる。利用者の証明が失効したら接続を切る。
 - 一つのメッセージは 1 MiB までとする。
 - WebSocket をつなげない画面は、`GET` の `ReadChain` を 2 秒以上の間隔で繰り返す。
@@ -116,6 +116,7 @@ error は次の形とする。`code` は `CHAIN_CONFLICT` のような名前、`
 | 応答を受け取る前に画面を再読み込みし、同じ `chain` で出し直す | 実行は一度だけ。今の封筒が返る |
 | WebSocket で受けている間に、`GET` の `ReadChain` を送る | 両方に答える。続きは WebSocket に届き続ける |
 | ほかの利用者が、知っている `chain` を読む | 404。存在しないものと見分けられない |
-| 画面から `chain.request` を送る | 受け付けず、接続を切る |
+| 画面が、表に無い `chain.` の種別を送る | 受け付けず、接続を切る |
+| 画面が、サービス間 transport の待受へつなぐ | `Origin` を見て断られる |
 | 仕事が `failed` で終わる | HTTP は `200`。`chainState` が `failed` |
 | 子プロセスが途中で落ちる | 呼ぶ側の木では `interrupted`、`effect` は `unknown` |
