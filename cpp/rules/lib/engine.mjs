@@ -85,7 +85,7 @@ export function toAddedSet(addedLines) {
 }
 
 /**
- * 1 ファイルに単一ファイルの規則 (scope が added-lines / file) を掛ける。
+ * 1 ファイルに単一ファイルの規則 (scope が added-lines / new-file / file) を掛ける。
  *
  * @param {object[]} rules 規則表
  * @param {string} file リポ相対パス
@@ -105,9 +105,11 @@ export function scanSource(rules, file, source, { addedLines = null, config }) {
   const added = toAddedSet(addedLines);
   if (added && added.size === 0) return [];
   const contexts = scanContexts(rel, String(source), lang, config);
+  const newFile = coversWholeFile(added, source);
   const findings = [];
   for (const rule of rules) {
     if (rule.scope === "changeset" || !ruleEnabled(rule, config) || !ruleApplies(rule, rel, config)) continue;
+    if (rule.scope === "new-file" && !newFile) continue;
     // finding は規則と行の組で 1 件。読み方ごとに判定し、どれか 1 つの読み方で抑制されていなければ報告する。
     // 抑制の判定は読み方・規則・行の組ごとに 1 回だけ (1 行に一致が並んでも行の数に比例する)。
     const reported = new Set();
@@ -140,6 +142,16 @@ export function scanSource(rules, file, source, { addedLines = null, config }) {
     return kept;
   }
   return findings;
+}
+
+/** 追加行がファイルの全行を覆う (新しいファイル、または全体を書き直したファイル)。null は全体を追加行とみなす。 */
+export function coversWholeFile(added, source) {
+  if (added === null) return true;
+  const text = String(source);
+  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  if (added.size < lines) return false;
+  for (let line = 1; line <= lines; line++) if (!added.has(line)) return false;
+  return true;
 }
 
 /**

@@ -53,6 +53,7 @@ export { CONFIG_FILE };
  *   files が PATHS.native の規則 (C にも当てはまる規則) だけを C/C++ の全部の読み方で照合し、それ以外は C++ の読み方で照合する。
  * - when(config): 設定が揃ったときだけ有効にする (ロジック層・ロガーの宣言など)。
  * - scope: "added-lines" = finding の行 (anyOf のどれか) が追加行のときだけ報告 /
+ *          "new-file" = 全行が追加行のファイル (新しいファイル) だけで報告 /
  *          "file" = 変更されたファイル全体で判定 / "changeset" = 変更集合全体で判定 (check(cs))。
  * - mask: 照合するテキスト。"code" (既定: コメントとリテラルの中身を空白化) /
  *         "logical" (C/C++ はプリプロセッサの論理行: 行継続とコメントを畳み、ダイグラフを正規化。指令や
@@ -242,10 +243,10 @@ export const rules = [
   // ---- C3 テスト ----
   {
     id: "C3.1", name: "test-framework-include", severity: "error",
-    title: "テストフレームワークは Ergo の mini-gtest",
+    title: "テストの部品は 1 リポに 1 つ",
     files: PATHS.cpp, scope: "added-lines",
     pattern: /^[ \t]*#[ \t]*include[ \t]*[<"](?:catch2\/|catch\.hpp|doctest\/|doctest\.h|gmock\/)/m,
-    message: "Catch2 / doctest / gmock は追加しない。Ergo の mini-gtest を使い、足りないマクロは Ergo へ PR で足す",
+    message: "Catch2 / doctest / gmock は追加しない。Ergo を取り込むリポは Ergo の mini-gtest、それ以外はリポで決めた 1 つの部品 (Lapilli の lapilli/test/check.hpp など) を使う",
     why: "オフライン前提のリポで、テスト基盤が割れると consumer のビルドと CI 登録が揃わない",
   },
   {
@@ -253,15 +254,15 @@ export const rules = [
     title: "外部のテストフレームワークを取得しない",
     files: PATHS.cmake, scope: "added-lines",
     pattern: /\b(?:FetchContent_Declare|ExternalProject_Add)\s*\(\s*(?:googletest|gtest|gmock|Catch2|catch2|doctest)\b|\bfind_package\s*\(\s*(?:GTest|GMock|Catch2|doctest)\b/i,
-    message: "googletest / Catch2 / doctest を FetchContent・find_package で取り込まない。Ergo の mini-gtest と ergo_gtest_main を使う",
-    why: "本家 gtest と mini-gtest が混ざると ODR 違反とリンクエラーになる",
+    message: "googletest / Catch2 / doctest を FetchContent・find_package で取り込まない。Ergo を取り込むリポは ergo_gtest_main、それ以外はリポで決めた 1 つの部品 (Lapilli::test_main など) を使う",
+    why: "テストの部品が 2 つあると、書き方と CTest の登録が割れる。本家 gtest と mini-gtest が混ざると ODR 違反にもなる",
   },
   {
     id: "C3.2", name: "tests-main", severity: "error",
-    title: "tests/ に独自の main を作らない",
-    files: PATHS.testSource, exclude: /(?:^|\/)tests?\/consumer\/|(?:^|\/)gtest_main\.(?:cpp|cc|cxx)$/, scope: "added-lines",
+    title: "tests/ に独自の main を持つファイルを足さない",
+    files: PATHS.testSource, exclude: /(?:^|\/)tests?\/(?:.*\/)?(?:consumer|fixtures)\/|(?:^|\/)gtest_main\.(?:cpp|cc|cxx)$/, scope: "new-file",
     pattern: /\b(?:int|auto)\s+w?main\s*\(/,
-    message: "tests/ の下に独自の main を書かない。TEST/TEST_F で書き、共通の登録関数 (ergo_add_test 等) で main をリンクする",
+    message: "新しいテストに独自の main を書かない。リポで決めたテストの部品で書き、main は部品のものを使う。テストが起動する相手役のプログラムなら NOLINTNEXTLINE(cpp-rules-C3.2) に理由を書く",
     why: "独自 main のテストは CTest の登録・LABELS・baseline から漏れる",
   },
   {

@@ -289,6 +289,8 @@ const CASES = {
     pos: [["tests/packages/test_git_remote_source.cpp", "int main(int argc, char** argv) {\n  return 0;\n}\n", [1]]],
     neg: [
       ["tests/consumer/main.cpp", "int main() { return 0; }\n"],
+      ["tests/analysis/fixtures/shapes.cpp", "int main() { return 0; }\n"],
+      ["tests/net/fake_server.cpp", "// NOLINTNEXTLINE(cpp-rules-C3.2): テストが起動する偽のサーバー (§C3.2)\nint main() { return 0; }\n"],
       ["src/app/main.cpp", "int main() { return 0; }\n"],
       ["tests/math/test_vec.cpp", "// int main() は書かない\n"],
     ],
@@ -687,7 +689,7 @@ test("規則表の各エントリは必須欄を持ち、名前が一意", () =>
     assert.ok(!names.has(rule.name), `重複: ${rule.name}`);
     names.add(rule.name);
     assert.ok(["error", "warn"].includes(rule.severity), rule.name);
-    assert.ok(["added-lines", "file", "changeset"].includes(rule.scope), rule.name);
+    assert.ok(["added-lines", "new-file", "file", "changeset"].includes(rule.scope), rule.name);
     assert.ok(typeof rule.files?.test === "function", rule.name);
     assert.ok(rule.pattern instanceof RegExp || typeof rule.check === "function", rule.name);
     assert.ok(rule.scope !== "changeset" || typeof rule.check === "function", rule.name);
@@ -1003,6 +1005,16 @@ test("長い注釈の行と 3 つの読み方で読むヘッダも、2 MiB が�
     if (expected) assert.deepEqual(findings.map((f) => `${f.rule}@${f.line}`), expected, name);
     else assert.equal(findings.at(-1).rule, "finding-limit", name);
   }
+});
+
+test("tests-main: 新しいファイルだけを報告し、既存のファイルは main を直しても事例を足しても報告しない", () => {
+  const source = "#include \"check.hpp\"\nint main() {\n  return 0;\n}\n";
+  const hits = (addedLines) => scanSource("tests/a_test.cpp", source, { addedLines }).filter((f) => f.rule === "tests-main").map((f) => f.line);
+  assert.deepEqual(hits(null), [2]);
+  assert.deepEqual(hits([1, 2, 3, 4]), [2]);
+  assert.deepEqual(hits([2]), []);
+  assert.deepEqual(hits([1, 2, 3]), []);
+  assert.deepEqual(hits([1, 2, 3, 5]), []);
 });
 
 test("追加行に無い finding は報告しない、削除だけの変更は何も報告しない", () => {
