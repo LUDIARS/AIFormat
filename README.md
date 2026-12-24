@@ -46,6 +46,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`FORMAT_LKF.md`](./FORMAT_LKF.md) — 知識カード、原文、有向辺の交換形式（LKF 0.1）
 - [`FORMAT_LKF_CARD.md`](./FORMAT_LKF_CARD.md) — LKF に入れる論文カードの原文（Markdown）の雛形と、取得役の書き方
 - [`skills/lkf-paper-card/`](./skills/lkf-paper-card/SKILL.md) — 論文カードを雛形どおりに作る手順と決め方 (Grok など外部の取得役に貼って渡す)
+- [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)
@@ -55,6 +56,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 ## サービス間のプロトコル
 
 - [`protocol/`](./protocol/README.md) — サービス間通信・識別子台帳・実行トレース・UX 参照読取など、複数サービスで共有する契約の正本。
+- [ステートフルプロセスチェーン](./protocol/stateful-process-chain.md) — 一つの要求の仕事を並列で有限階層の木に分け、単位ごとに状態と結果を返す。規定時間を過ぎたら `pending` で答え、続きを push で送る。
 - [操作ごとの状態とエラー](./FORMAT_SPEC.md#状態とエラーの契約) — 提供するサービスが状態に応じて保証する遷移、拒否、再実行・復旧の条件。
 
 ## 共通規約の参照
