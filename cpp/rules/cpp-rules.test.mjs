@@ -460,13 +460,13 @@ const CASES = {
   },
   "file-length": {
     pos: [
-      ["src/render/big.cpp", "int a;\n".repeat(10000), [10000]],
-      ["include/ergo/big.h", "int a;\n".repeat(10001), [10000], { addedLines: [3] }],
-      ["src/legacy/big.c", "int a;\n".repeat(9999) + "int b;", [10000]],
-      ["src/render/big.cpp", "int a; // NOLINT(cpp-rules-C8.8): 生成物 (§C8.8)\n".repeat(10000), [10000]],
+      ["src/render/big.cpp", "int a;\n".repeat(3000), [3000]],
+      ["include/ergo/big.h", "int a;\n".repeat(3001), [3000], { addedLines: [3] }],
+      ["src/legacy/big.c", "int a;\n".repeat(2999) + "int b;", [3000]],
+      ["src/render/big.cpp", "int a; // NOLINT(cpp-rules-C8.8): 生成物 (§C8.8)\n".repeat(3000), [3000]],
     ],
     neg: [
-      ["src/render/almost.cpp", "int a;\n".repeat(9999)],
+      ["src/render/almost.cpp", "int a;\n".repeat(2999)],
       ["third_party/lib/huge.cpp", "int a;\n".repeat(20000)],
     ],
   },

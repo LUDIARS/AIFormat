@@ -106,8 +106,8 @@ clang / gcc の `ludiars_cxx_warnings` は、Praesidium の警告パスが有効
   契約を含む inline 関数やテンプレートを共有する target には同じ評価方式を付ける (§C4.10)。配布する構成で使ってよい評価方式は §C5.9 (3)。
 - `Lorica::contracts` は共有ライブラリ 1 つのランタイムを持つ。実行ファイルと、同じプロセスに入る全プラグインが同じランタイムをリンクし、
   ランタイムを実行ファイルと一緒に配布する。
-- Lorica の契約ランタイムがビルドできるのは Windows (MSVC 互換) と Linux (GCC / Clang) だけ (Lorica の `README.md`)。
-  Apple clang と Android NDK では使えない (§C5.9 と「未実装の担保」)。
+- Apple のプラットフォームと Android でも同じ `Lorica::contracts` を使う。Lorica の堅牢化はこれらに対応していないので
+  `-DLORICA_BUILD_PROTECTION=OFF` で configure し、`lorica_harden_target` は呼ばない (§C5.9 (7)、Lorica の LR-CONTRACT-12)。
 - 書き方と限界は Lorica の `README.md` と `spec/feature/contracts.md` (SPEC-LR-CONTRACTS / SPEC-LR-CONTRACT-OVERLAY) を正とする。
 
 ## 規則表の設定 (`cpp-rules.json`)

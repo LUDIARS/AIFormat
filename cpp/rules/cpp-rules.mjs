@@ -535,10 +535,10 @@ export const rules = [
   // ---- C9 機械担保と運用 ----
   {
     id: "C8.8", name: "file-length", severity: "error",
-    title: "1 万行以上のファイルを置かない",
+    title: "3,000 行以上のファイルを置かない",
     files: PATHS.native, scope: "file", check: checkFileLength,
     message: `ファイルが ${MAX_FILE_LINES} 行以上ある。責任ごとに分割する (行数だけで切らず、RULE_CODE §1・§2 の単位で分ける)`,
-    why: "1 万行に達したファイルは単一責任を保てておらず、人も AI も全体を読めない。変更のたびに無関係な箇所を壊す",
+    why: "3,000 行に達したファイルは単一責任を保てておらず、人も AI も全体を読めない。変更のたびに無関係な箇所を壊す (RULE_CODE §2 の絶対上限)",
     suppressible: false,
   },
   {

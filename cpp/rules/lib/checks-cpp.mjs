@@ -512,7 +512,7 @@ export function contractCondition(name, args) {
 }
 
 /** §C8.8: ファイルの行数の上限 (この行数以上は置かない)。 */
-export const MAX_FILE_LINES = 10000;
+export const MAX_FILE_LINES = 3000;
 
 /** §C8.8: 行数が上限に達したファイル。finding は上限の行に付ける。 */
 export function checkFileLength(ctx) {
