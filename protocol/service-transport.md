@@ -235,8 +235,8 @@ hash や commit ID のような値は、byte string ではなく hex の text st
 | `request` の固定長の部分が `body` に収まらない、または長さの field が残りの bytes 数を超える | `error` の `TRANSPORT_MALFORMED` を返す。接続は保つ |
 | `request` の `operation` を受け手が提供していない | `error` の `TRANSPORT_OPERATION_UNKNOWN` を返す |
 | `serviceAuthLength` が 0、または資格情報や証明を検証できない | その契約が定める認証の error を返す。`params` を解釈しない |
+| `serviceAuth` の主体が、接続の相手と違うサービスである | 資格情報を検証できないものとして、その契約が定める認証の error を返す。`params` を解釈しない |
 | `params` が「CBOR の規則」に反する | `error` の `TRANSPORT_MALFORMED` を返す。接続は保つ |
-| `serviceAuth` の主体が、接続の相手と違うサービスである | 同上。資格情報を検証できないものとして扱う |
 | 配置に合わない `response`、`error`、`push` を受け取る | 接続を切る |
 | 自分が出していない、または答えを受け終えた `requestId` の `response` か `error` を受け取る | 接続を切る |
 | 待つのをやめた自分の要求への、遅れて届いた `response` か `error` を受け取る | 捨てる。接続は保つ |
