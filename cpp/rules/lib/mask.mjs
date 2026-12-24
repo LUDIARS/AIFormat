@@ -16,12 +16,11 @@ import { CXX_READINGS, nativeViews } from "./native-mask.mjs";
  * - cmake: コメント (`#`・`#[[ ]]`) だけを空白化し、引用引数は残す (`"/utf-8"` 等を検査するため)。
  *
  * @param {string} source
- * @param {{ language?: "cpp"|"shader"|"cmake"|"json", keepComments?: boolean }} [options]
+ * @param {{ language?: "cpp"|"shader"|"cmake", keepComments?: boolean }} [options]
  *   keepComments: true ならリテラルだけを空白化してコメントを残す (NOLINT など注釈の検査用)。
  */
 export function maskCommentsAndLiterals(source, { language = "cpp", keepComments = false } = {}) {
   const src = String(source);
-  if (language === "json") return src;
   if (language === "cmake") return keepComments ? src : maskCMake(src);
   if (language === "cpp") {
     const views = nativeViews(src, CXX_READINGS[0]);

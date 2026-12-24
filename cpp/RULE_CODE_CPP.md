@@ -127,14 +127,27 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 担保: [hook + gate — 規則表が公開ヘッダ追加行の `\(\s*const\s+[\w:]+\s*\*\s*\w+\s*,\s*(std::)?size_t` と `const\s+std::vector<` 引数を検出。`modernize-avoid-c-arrays` と `pro-bounds-*` は担保にしない]
   - 関係: REVIEW_VULNERABILITY (境界外アクセス) の具体化
 - **§C1.7 言語・ライブラリ機能の採否表 — 必須**: 次の表で「不採用」の機能は新規に導入しない。標準は C++23 でコンパイルする (§C4.1) が、
-  C++23 で入った個々の機能は、4 つの toolchain (MSVC / Apple clang / Android NDK / Praesidium 用 clang) で使えることを確認し、この表に追記してから使う。
+  C++23 で入った個々の機能は、4 つの toolchain (MSVC / Apple clang / Android NDK / Praesidium 用 clang) で使えることを確認し、この表に追記してから使う
+  (4 つのうち一部でだけ使えない機能は、使ってよいリポの条件を表に書く)。
   表に無い C++23 機能は「未確認 = 使わない」として扱う。C++26 以降の機能は不採用 (標準の上限は C++23。§C4.1)。
   C++26 の契約 (`pre` / `post` / `contract_assert`) だけは、同じ形を §C5.9 の Lorica の契約で先に書く。
   - 標準ライブラリ機能の有無は `__cplusplus` ではなく feature-test マクロ (`__cpp_lib_expected` など) で判定する
     (GCC 13 の `-std=c++23` では `__cplusplus` が 202100L で、版の比較を誤る)。
   - (推奨) ranges の views のパイプラインを `ERGO_HOT` の関数や毎フレームのループに入れない。
+  - **coroutine を使う条件** (2026-12-25 決定。Boost.Asio の非同期 I/O に限る):
+    - (1) 型は `boost::asio::awaitable`、開始は `boost::asio::co_spawn` だけを使う。`promise_type` を自作せず、`co_yield` / `std::generator` は使わない。
+      使ってよいのはネットワークとタイマーの待ちで、計算やゲームの進行の分割には使わない。`ERGO_HOT` の関数では使わない (フレームがヒープに置かれる。§C7.1)。
+    - (2) **例外**: `co_spawn` に渡す最上位の coroutine は §C5.3 の境界として扱う。中で全部の例外を catch してログに残すか、完了ハンドラで
+      `std::exception_ptr` を受けて処理する。`asio::detached` は例外を黙って捨てる (受付のループが止まっても誰も気づかない) ので、
+      中で全部 catch している coroutine にだけ使う。
+    - (3) **寿命**: `co_spawn` で切り離す coroutine の引数は、値か `std::shared_ptr` で受け取る。参照・`std::string_view`・`std::span` の引数は、
+      呼び出し側がその場で `co_await` して終わりまで待つ coroutine に限る。切り離した coroutine が `this` を使うクラスは、`io_context` を止めて
+      スレッドを join してから破棄するか、`shared_from_this` で自分を生かす。キャプチャを持つラムダの coroutine は、ラムダのオブジェクトが
+      coroutine の終わりまで生きている場所 (同じ関数の中で `co_await` する場合) に限る。
+    - (4) **ロック**: `std::mutex` などのロックを持ったまま `co_await` しない (再開するスレッドが変わりうるうえ、待つ間ほかを止める)。共有する状態は strand で守る。
   - 根拠: Praesidium (RV-PRAESIDIUM-03) は TU ごとに `clang --analyze` を実行するので BMI 前提の import を解析できない。MSVC・Xcode・NDK の間で BMI に互換性がない。
-  - 担保: [hook + gate — CMake `CMAKE_CXX_SCAN_FOR_MODULES OFF`、規則表の `^\s*(export\s+)?module\b|^\s*import\s+[<\w"]|\bco_(await|return|yield)\b`]
+  - 担保: [hook + gate — CMake `CMAKE_CXX_SCAN_FOR_MODULES OFF`、規則表の `^\s*(export\s+)?module\b|^\s*import\s+[<\w"]` と、
+    自作の coroutine (`co_yield`・`promise_type`・`std::coroutine_handle`・`<generator>` など)。memory — coroutine の条件 (2)〜(4) (REVIEW_CODE_QUALITY)]
   - 関係: RULE_CODE §18 を言語機能へ拡張
 
   | 機能 | 採否 | 条件・理由 |
@@ -142,14 +155,29 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   | concepts / requires / `std::span` / `std::bit_cast` / `<bit>` / `std::endian` / `std::numbers` / `std::cmp_*` / 指示付き初期化子 / `char8_t` | 採用 | C++20 の前提機能 (§C1〜§C8 が依存) |
   | ranges のアルゴリズム | 採用 | views のパイプラインは上の (推奨) を参照 |
   | modules (`module` / `import`) | 不採用 | Praesidium の TU 単位解析と toolchain 間の BMI 非互換 |
-  | coroutine (`co_await` 等) | 不採用 | 例外境界 (§C5.3) とフレーム寿命の扱いが未整備 |
+  | coroutine (`co_await` / `co_return`) | 条件付き | Boost.Asio の非同期 I/O に限る。例外と寿命の扱いは上の「coroutine を使う条件」。GCC 13、clang 18・19、clang 18 + libc++ 18 で動くことを確かめ、clang 18 の `--analyze` も通る (2026-12-25)。MSVC は VS 2019 16.8 から対応 |
+  | coroutine の自作の型・`co_yield`・`std::generator` | 不採用 | フレームの寿命と例外の扱いをリポごとに作ることになる |
   | 浮動小数の `std::from_chars` | 不採用 | Xcode 16 / NDK r27 の libc++ に無い。§C2.2 の共通ヘルパを使う |
   | 浮動小数の `std::format` | 不採用 | Apple の deployment target で使えない。整数・文字列の `std::format` は採用 (推奨止まり、§C2.1) |
-  | `std::expected` (C++23) | 未確認 | Praesidium 用 clang (Revisor の検査ホストは clang 18 + libstdc++ 13) では `-std=c++23` でも `__cpp_lib_expected` が無い。4 toolchain で使えると確かめたら「条件付き」(直接使わず、§C5.1 の `Expected` の alias 先としてだけ使う) にする |
+  | `std::expected` (C++23) | 条件付き | 直接使ってよいのは、**そのリポをビルド・検査する組の全部で `__cpp_lib_expected` が定義されるリポだけ**。1 つでも無ければ §C5.1 の自前の `Expected` を使う。組ごとの結果は下の表 |
   | その他の C++23 機能 | 未確認 | 4 toolchain で確認後、この表へ行を足す PR を先に出す |
   | 契約 (`pre` / `post` / `contract_assert`、C++26 の P2900) | 不採用 (Lorica で代替) | clang と MSVC のどちらでもコンパイルできない (2026-12 時点で実装があるのは GCC 16 の実験的な実装だけ)。§C5.9 の Lorica の契約で書き、想定コンパイラ (§C4.11) の両方が `__cpp_contracts` を持った時点で置き換える |
   | `[[assume]]` (C++23) | 不採用 | 条件が偽なら UB になり、契約 (§C5.9) と逆向きに働く。最適化のヒントが要る箇所は計測してから個別に Issue で決める |
   | C++26 以降の機能 | 不採用 | §C4.1 の上限 (C++23) |
+
+  `std::expected` を確かめた結果 (2026-12-25。`-std=c++23`、`and_then` まで):
+
+  | 組 | `__cpp_lib_expected` | 確かめ方 |
+  |----|----------------------|---------|
+  | clang 18 + libstdc++ 13 (Praesidium の検査ホスト。Ubuntu 24.04 の既定) | **無い** | 実行した。libstdc++ が `__cpp_concepts >= 202002L` を求め、clang 18 は 201907L |
+  | clang 19 + libstdc++ 13 | 202211 | 実行した |
+  | GCC 13 | 202211 | 実行した |
+  | clang 18 + libc++ 18 (Android NDK r27 の libc++ と同じ世代) | 202211 | 実行した。NDK そのものでは未確認 |
+  | MSVC (VS 2022 / 2025 の runner) | 使える | `std::expected` を使う Genius の CI がビルドしている |
+  | Apple clang | Xcode 15 以降 (`and_then` などは 15.3 以降) | Apple の対応表。実機では未確認 |
+
+  そのため、Praesidium で検査するリポ (`praesidium.json` を持つリポ) は、検査ホストの clang が 19 以上になるまで `std::expected` を使えない。
+  すでに `std::expected` を使っているリポ (Concordia・Genius・Lictor) は、Linux の clang の CI を 19 以上にし、`praesidium.json` を置く前に検査ホストを上げる。
 - **§C1.8 実行時ロードと外部 C ABI のミラー — 必須**:
   - (1) 実行時にロードするライブラリは絶対パスに解決し、解決できなければエラーにする (相対パスへの縮退は禁止)。
     Windows は `LoadLibraryExW(path, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32)` を使い、
@@ -412,12 +440,22 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 根拠: RULE_TEST の「リプレイ」は決定性が前提。`Ergo/include/ergo/math/batch.h:14` は bit 一致を宣言しているが検査が無い。
   - 担保: [gate — CTest]
   - 関係: RULE_CODE §16 の具体化
-- **§C3.12 Augur の扱い — 必須**: Augur の `contract-wrap` と `augur.contracts.json` は TS/JS 専用なので、C/C++ のファイルを登録しない。
-  C++ の契約は concept、static_assert、gtest の契約テストで表す。テスト計画 (augur plan と Anatomia の test-suggestions) は C++ でも使う。
-  C++ のコードについて「Augur 契約済み」と報告してはならない。
-  - 根拠: `Augur/spec/feature/log-injection.md` は TypeScript compiler API で動く。Ergo の C-1 / C-2 は .mjs の検証スクリプト。
-  - 担保: [gate — `cpp-build-policy` に拡張子検査を含める]
-  - 関係: RULE_TEST §2 の具体化
+- **§C3.12 Augur の扱い — 必須** (2026-12-25 に C++ の登録を許可): 受け入れ条件 (acceptance criterion) が動いているときに守られたかを**記録する**契約は、
+  C++ の関数も `augur.contracts.json` に登録し、Augur の `contract-wrap` で差し込む。
+  - (1) **§C5.9 の Lorica の契約との分担**: プログラムが正しければ必ず成り立つ条件 (破れたら止める) は Lorica、受け入れ条件の観測 (破れても止めずに記録し、
+    `augur contracts report` で集計する) は Augur で書く。同じ条件を両方に書かない。型で表せる契約は、どちらより先に §C1 の concept と `static_assert` で表す。
+  - (2) **差し込みは道具に任せる**: `augur inject apply --rule contract-wrap` が書いた行 (`augur-inject` の印が付く) と、`augur contracts runtime sync` が写した
+    `contract_runtime.hpp` は手で直さない。直すときは Augur の雛形を直して写し直す。写しは Augur が正本を持つので、§C8.2 の「同じ役割のものを作らない」には当たらない。
+  - (3) **条件の関数**は `<name>.contract.hpp` に置き、副作用を書かない (観測するだけで、止めない・値を変えない)。
+  - (4) **差し込めない関数**: 本体の無い宣言、コンストラクタとデストラクタ、`constexpr` / `consteval`、coroutine、可変長引数とパラメータパック、名前の無い引数、
+    後置の戻り値型が無い `auto`。これらは登録せず、中の処理を普通の関数に切り出して登録するか、gtest の契約テストで確かめる。
+  - (5) **「Augur 契約済み」と報告してよいのは**、`augur inject check --strict` で差し込み済み、かつ `augur contracts report` でその契約が
+    観測されている (`covered`) ときだけ。登録しただけ、または未観測 (`uncovered`) のものは、そのとおりに書く。
+  - テスト計画 (augur plan と Anatomia の test-suggestions) は C++ でも使う。
+  - 根拠: Augur の C++ 版が C++ の関数への差し込みと実行時の部品 (`templates/contract-runtime/contract-runtime.hpp`) を持ち、2026-12-25 の点検で Actio・Ostiarius・Odeum・
+    Genius・Portus・Vestigium が C++ の契約を登録済みだった。以前の「TS/JS 専用」は、TypeScript compiler API だけで動いていた頃の制限。
+  - 担保: [gate — `augur contracts lint`・`augur inject check --strict`・`augur contracts runtime check` (各リポの登録テスト)。memory — (1) の分担 (REVIEW_QUALITY)]
+  - 関係: §C5.9 (値の契約) の補完。RULE_TEST §2 の具体化
 
 ## C4. ビルド基盤・ツールチェイン
 
@@ -556,11 +594,14 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
     Ergo が依存する下位ライブラリの Pictor (Ergo を取り込むと循環依存になる) は自リポに同じ形の 1 実装を置く。
   - **自前実装は `std::expected` (C++23) の API の部分集合に限る**。std::expected に無いメンバ・関数・暗黙変換を足さない。
     std::expected と同じ意味で動くことを確かめる契約テスト `test_common_expected` を置く (alias を有効にした後は、同じテストが alias を通ることを確かめる)。
-  - **`std::expected` への alias**: §C1.7 の表で `std::expected` が「条件付き」になる (4 toolchain すべてで `__cpp_lib_expected` が使えると確かめる) までは、
+  - **`std::expected` を使うリポ**: §C1.7 の条件 (そのリポをビルド・検査する組の全部で `__cpp_lib_expected` が定義される) を満たすリポは、自前実装を置かずに
+    `std::expected` をそのまま使ってよい。そのリポでは `std::expected` が「1 つだけの実装」で、自前の `Expected` を混ぜない。
+    configure で `__cpp_lib_expected` を調べ、無ければ理由を書いて `FATAL_ERROR` にする (古い clang で、型が無いという大量のエラーになるのを防ぐ)。
+  - **`std::expected` への alias** (Ergo とその consumer): Ergo を取り込む構成の全部 (4 toolchain) が §C1.7 の条件を満たすまでは、
     alias にせず自前実装を使う (標準は C++23 だが、ライブラリ機能の有無は §C1.7 の表で別に管理する)。Praesidium の検査ホスト (clang 18 + libstdc++ 13) では `-std=c++23` でも `__cpp_lib_expected` が
     定義されない (libstdc++ 13 は `__cpp_concepts >= 202002L` を要し、clang 18 は 201907L)。製品ビルドが alias を選んだ定義を §C2.10 で `praesidium.json` に写すと、
     下の `#error` で解析が全ユニット失敗するため。
-    「条件付き」になった後は、`__cpp_lib_expected` が使える構成で `Expected` を `std::expected` の alias にする。ただし判定は TU ごとに行わず、
+    条件を満たした後は、 `Expected` を `std::expected` の alias にする。ただし判定は TU ごとに行わず、
     configure 時に baseline の標準で 1 回だけ判定し、ergo_common の PUBLIC 定義 (§C4.10) としてビルド全体に配る。ヘッダは「定義が alias を指すのに
     `__cpp_lib_expected` が無い」場合を `#error` にする。(TU ごとに判定すると、`__cpp_lib_expected` の有無が違う TU で `Expected` の実体が分かれ、§C4.10 の ODR 違反になるため。)
   - 根拠: 手本は `Ergo/include/ergo/render/render_backend.h:44`。悪い例は `audio/audio_engine.h:41,53`、`io/file.h:24,27`、`math/mat.h:106-110` (特異行列で零行列を返す)。bool と out 引数の組は 131 件、`std::string* err` は 116 件。
@@ -899,7 +940,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 関係: RULE_CODE §7 の具体化
 - **§C9.5 規則表と PostToolUse フック — 必須**: 正規表現による検査は `cpp/rules/cpp-rules.mjs` 1 つにまとめる。各規則は §C 番号・対象パス・重大度 (warn / error) を持ち、2 つの経路が同じ表を使う。
   止めるのは gate (warn も error も fail にする) と Praesidium の preflight で、hook は操作を止めない ((1))。
-  - (1) hook: C++ / CMake / シェーダ (と §C3.12 の `augur.contracts.json`) を Edit / Write したとき `Castra/.claude/hooks/cpp-convention-check.mjs` が動く。3 秒以内に終わり、操作は止めない
+  - (1) hook: C++ / CMake / シェーダを Edit / Write したとき `Castra/.claude/hooks/cpp-convention-check.mjs` が動く。3 秒以内に終わり、操作は止めない
     (exit は常に 0。所見は PostToolUse の追加コンテキストで返し、error の所見も gate で fail するのでその場で直させる)。
     (a) セッションとリポの組ごとに最初の 1 回だけ要点を表示する / (b) 編集したファイル 1 本に `Revisor/src/praesidium/rules.mjs` の `sourceFindings` を適用する
     (rules.mjs が読むのは同じディレクトリの `languages.mjs`・`native-lexer.mjs`・`javascript-evaluation.mjs` だけ) / (c) 規則表のうち単一ファイルの規則
@@ -952,7 +993,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C1.4 | 本文 | 規則表 (concepts.h 以外の concept) | 規則表、Anatomia membership | CQ |
 | C1.5 | 判定表 | 規則表 (I<Name> のメンバ) | 規則表、virtual-class-destructor、special-member-functions、-Wnon-virtual-dtor | DS |
 | C1.6 | 本文 | 規則表 ((ptr,size)・vector 引数) | 規則表 (公開ヘッダ) | VU |
-| C1.7 | 採否表 | 規則表 (modules・co_*) | SCAN_FOR_MODULES OFF、規則表 | CQ |
+| C1.7 | 採否表 | 規則表 (modules・自作の coroutine) | SCAN_FOR_MODULES OFF、規則表 | CQ |
 | C1.8 | 本文 | 規則表 (LoadLibrary) | 規則表、`<lib>_abi.h` static_assert | VL |
 | C2.1 | 本文 | rules.mjs、規則表 | Praesidium の字句規則と baseline.h、規則表、-Wformat=2、unsafe-functions (既定・More)、cert-err34-c、cert-msc50-cpp、cert-err33-c | VU |
 | C2.2 | 本文 | 規則表 (`std::sto*`) | cert-err34-c、規則表 | VU |
@@ -978,7 +1019,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C3.9 | 本文 | — | `ctest --build-and-test`、2 TU の ODR 検査 | QA |
 | C3.10 | 本文 | — | preset でバックエンド明示、LABELS gpu | QA |
 | C3.11 | 本文 | — | bit 一致ゴールデン、SIMD / scalar memcmp | QA |
-| C3.12 | 本文 | 規則表 (augur.contracts.json の C/C++) | 規則表 (cpp-build-policy) | QA |
+| C3.12 | 本文 | — | augur contracts lint・inject check --strict・runtime check | QA |
 | C4.1 | 本文 | 規則表 (`CXX_STANDARD`) | CMake configure (許可値 23)、規則表 | CQ |
 | C4.2 | 本文 | 規則表 (target 個別 `/utf-8`・ソース内 NOMINMAX・`_USE_MATH_DEFINES` の配布) | 規則表、baseline リンク検査 (DEFER) | CQ |
 | C4.3 | 本文 | — | verify preset の警告エラー化 | CQ |

@@ -122,14 +122,24 @@ const CASES = {
       ["src/net/x.h", "void set(const std::vector<int>& values);\n"],
     ],
   },
-  "modules-coroutines": {
+  "modules": {
     pos: [
       ["src/math/vec.cpp", "export module ergo.math;\n", [1]],
       ["src/math/vec.cpp", "import std;\nimport <vector>;\nimport \"local.h\";\n", [1, 2, 3]],
-      ["src/net/task.cpp", "Task run() {\n  co_await next();\n}\n", [2]],
     ],
     neg: [
+      ["src/net/task.cpp", "asio::awaitable<void> run() {\n  co_await next();\n  co_return;\n}\n"],
       ["src/net/task.cpp", "// co_await は使わない\nconst char* s = \"import std;\";\nint module_count = 0;\nimport_scene(x);\nmodule = load();\n"],
+    ],
+  },
+  "custom-coroutine": {
+    pos: [
+      ["src/net/task.cpp", "#include <coroutine>\nstruct Task {\n  struct promise_type;\n  std::coroutine_handle<promise_type> handle;\n};\n", [1, 3, 4]],
+      ["src/net/task.cpp", "#include <generator>\nstd::generator<int> values() {\n  co_yield 1;\n}\n", [1, 2, 3]],
+    ],
+    neg: [
+      ["src/net/task.cpp", "asio::awaitable<int> read(tcp::socket socket) {\n  co_await socket.async_wait(tcp::socket::wait_read, asio::use_awaitable);\n  co_return 1;\n}\n"],
+      ["src/net/task.cpp", "// promise_type は書かない\nconst char* s = \"co_yield\";\n"],
     ],
   },
   "module-unit-file": {
@@ -282,10 +292,6 @@ const CASES = {
       ["src/app/main.cpp", "int main() { return 0; }\n"],
       ["tests/math/test_vec.cpp", "// int main() は書かない\n"],
     ],
-  },
-  "augur-cpp": {
-    pos: [["augur.contracts.json", "{\n  \"files\": [\"src/io/file.cpp\"]\n}\n", [2]]],
-    neg: [["augur.contracts.json", "{\n  \"files\": [\"src/io/file.ts\"]\n}\n"]],
   },
   "cxx-standard": {
     pos: [[CML, "set(CMAKE_CXX_STANDARD 17)\nset_target_properties(x PROPERTIES CXX_STANDARD 20)\ntarget_compile_features(x PUBLIC cxx_std_20)\nset(CMAKE_CXX_EXTENSIONS ON)\n", [1, 2, 3, 4]]],
