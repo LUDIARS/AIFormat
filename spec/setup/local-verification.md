@@ -14,7 +14,7 @@ AIFormat はサービスを起動しない。検証は、C++ の道具のビル�
 
 | もの | 用途 |
 |---|---|
-| CMake 3.24 以上、Ninja、C++20 のコンパイラ | `tools/` のビルド |
+| CMake 3.24 以上、Ninja、C++23 のコンパイラ | `tools/` のビルド |
 | nlohmann_json、OpenSSL 3、GoogleTest | `tools/` の依存。ホストのパッケージを `find_package` で探す |
 | git | テストが一時リポジトリを作る |
 | Node.js | `cpp/rules/` の規則表と、履歴移行ツール (`scripts/repository-reset/`) だけが使う。依存パッケージは無い |

@@ -51,7 +51,7 @@ ludiars_cxx_check_targets(PREFIX ergo_ MODE WARNING) # §C4.2 / §C4.7。移行�
 
 | 変数 | 値 (既定) | 規約 | 指定する preset |
 |---|---|---|---|
-| `LUDIARS_CXX_STANDARD` | `20` / `23` (`20`) | §C4.1 | 最上位のリポだけが決める。`verify-cxx23` では `23` |
+| `LUDIARS_CXX_STANDARD` | `23` (`23`) | §C4.1 | 最上位のリポだけが決める。C++23 が下限で、C++26 を許可するときに値を足す |
 | `LUDIARS_CXX_WARNINGS_AS_ERRORS` | `ON` / `OFF` (`OFF`) | §C4.3 | `verify` で `ON`。取り込むホストの既定は `OFF` |
 | `LUDIARS_CXX_HARDENING` | `ON` / `OFF` (`OFF`) | §C2.8 / §C2.9 | debug・テスト・sanitizer の preset で `ON`。ビルドの全 target に同じ値で付き、target ごとには付けない (§C4.10) |
 | `LUDIARS_CXX_SANITIZE` | `OFF` / `asan-ubsan` / `tsan` (`OFF`) | §C3.7 | `asan-ubsan` / `tsan` |
@@ -93,6 +93,22 @@ clang / gcc の `ludiars_cxx_warnings` は、Praesidium の警告パスが有効
   未初期化の自動変数も、baseline は `-ftrivial-auto-var-init=pattern`、`EXTENDED` は `=zero` にする。
 - `lorica_deprecate_unsafe_apis(<target>)` は、その target の非推奨をすべてエラーにするので、準拠 target にだけ付ける (§C4.3)。
 - 付けるものと限界は Lorica の `README.md` と `spec/feature/security-contracts.md` (SPEC-LR-EXTENDED / SPEC-LR-UNSAFE-API / SPEC-LR-CXX23) を正とする。
+
+### 契約 (Lorica)
+
+値の契約 (事前条件・事後条件・途中の条件) は Lorica の `Lorica::contracts` で書く (§C5.9)。AIFormat は契約のヘッダもマクロも持たない。
+
+- `find_package(Lorica 0.1 CONFIG REQUIRED COMPONENTS contracts)` で取り込み、契約を書く target に `Lorica::contracts` をリンクする
+  (`find_package` を呼ぶ場所は上の「配布ビルドのハードニング」と同じ。§C4.1)。
+- 本体の中は `<lorica/contracts.hpp>` の `LORICA_PRE` / `LORICA_POST` / `LORICA_POST_RETURN` / `LORICA_CONTRACT_ASSERT`、
+  既存の呼び出し可能オブジェクトへ外から被せる契約とそのテストは `<lorica/contract_overlay.hpp>` の `LORICA_CONTRACT` で書く。
+- 評価方式は `lorica_set_contract_semantic(<target> <ignore|observe|enforce|quick_enforce>)` で target ごとに決める (既定は `enforce`)。
+  契約を含む inline 関数やテンプレートを共有する target には同じ評価方式を付ける (§C4.10)。配布する構成で使ってよい評価方式は §C5.9 (3)。
+- `Lorica::contracts` は共有ライブラリ 1 つのランタイムを持つ。実行ファイルと、同じプロセスに入る全プラグインが同じランタイムをリンクし、
+  ランタイムを実行ファイルと一緒に配布する。
+- Apple のプラットフォームと Android でも同じ `Lorica::contracts` を使う。Lorica の堅牢化はこれらに対応していないので
+  `-DLORICA_BUILD_PROTECTION=OFF` で configure し、`lorica_harden_target` は呼ばない (§C5.9 (7)、Lorica の LR-CONTRACT-12)。
+- 書き方と限界は Lorica の `README.md` と `spec/feature/contracts.md` (SPEC-LR-CONTRACTS / SPEC-LR-CONTRACT-OVERLAY) を正とする。
 
 ## 規則表の設定 (`cpp-rules.json`)
 

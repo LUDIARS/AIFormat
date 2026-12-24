@@ -492,3 +492,33 @@ export function notBanDirective(m, ctx) {
 export function checkModuleUnitFile() {
   return [{ line: 1 }];
 }
+
+/**
+ * §C5.9: 契約マクロの引数のうち、条件の部分。`X_POST_RETURN(式, 名前, 条件)` は 3 つ目以降だけが条件で、
+ * 1 つ目は返す式 (指示付き初期化子の `=` などを持ちうる) なので見ない。ほかのマクロは引数全体が条件。
+ * 区切りは ( ) [ ] { } の外側のコンマで数える (テンプレート引数の中のコンマは区別しない)。
+ */
+export function contractCondition(name, args) {
+  if (!name.endsWith("_POST_RETURN")) return args;
+  let depth = 0;
+  let commas = 0;
+  for (let i = 0; i < args.length; i++) {
+    const ch = args[i];
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    else if (ch === "," && depth === 0 && ++commas === 2) return args.slice(i + 1);
+  }
+  return "";
+}
+
+/** §C8.8: ファイルの行数の上限 (この行数以上は置かない)。 */
+export const MAX_FILE_LINES = 3000;
+
+/** §C8.8: 行数が上限に達したファイル。finding は上限の行に付ける。 */
+export function checkFileLength(ctx) {
+  let lines = 0;
+  let at = -1;
+  while ((at = ctx.source.indexOf("\n", at + 1)) !== -1) lines++;
+  if (ctx.source.length > 0 && !ctx.source.endsWith("\n")) lines++;
+  return lines >= MAX_FILE_LINES ? [{ line: MAX_FILE_LINES }] : [];
+}

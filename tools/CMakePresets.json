@@ -10,7 +10,7 @@
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "AIFORMAT_BUILD_TESTS": "ON",
-        "LUDIARS_CXX_STANDARD": "20",
+        "LUDIARS_CXX_STANDARD": "23",
         "LUDIARS_CXX_HARDENING": "ON"
       }
     },
