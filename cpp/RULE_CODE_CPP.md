@@ -643,7 +643,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - (7) **モバイル**: Apple のプラットフォーム (Apple clang) と Android (NDK) でも同じ `Lorica::contracts` で書く (2026-12-25 決定)。
     Lorica の堅牢化はこれらに対応していないので、`-DLORICA_BUILD_PROTECTION=OFF` で configure する。契約ランタイムは Lorica の堅牢化ではなく
     toolchain の既定でビルドされ、`lorica_harden_target` は使えない (Lorica の LR-CONTRACT-12)。
-    Lorica が確かめているのは macOS での実行と、Android・iOS 向けのビルドまで (「未実装の担保」)。
+    Lorica が確かめているのは macOS での実行と Android 向けのビルドまでで、iOS 向けはビルドも確かめられていない (2026-12-25 時点。「未実装の担保」)。
   - 根拠: Ergo には Release でも残る契約チェックの共通マクロがまだ無く (`pool.h:151` は assert)、契約がコメントにしか書かれていない関数が多い (§C1.1 の根拠)。
     C++26 の契約を目標にすると決めたが (2026-12-21)、言語の契約は clang も MSVC も未対応。2026-12-24 のユーザ指示で、契約は Lorica の実装を使うと決めた。
     AIFormat に独自の契約ヘッダ (2026-12-21 の案の `ludiars/contract.h`) を置くと Lorica と役割が重なるので、置かない。
@@ -1115,7 +1115,8 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
    それまでは、どちらで確かめたか (確かめていない側は未実施) を検証結果に書き、レビューが担保する。
 7. `Domain:` の行の検査 (§C8.7) — 新しい C++ のファイルに `Domain: <name>` の行が無い場合と、`membership` と食い違う場合を検出する。
    規則表は「新しいファイルかどうか」を検査に渡しておらず、`spec/domains/` も読まない。それまではレビューが担保する。
-8. Android と iOS の実機での契約の確認 (§C5.9 (7)) — Lorica は macOS で契約のテストを実行し、Android と iOS 向けにはビルドだけを確かめている。
+8. Android と iOS での契約の確認 (§C5.9 (7)) — Lorica は macOS で契約のテストを実行し、Android 向けにはビルドだけを確かめている。
+   iOS 向けのビルドは Lorica の CI に定義があるが、2026-12-25 時点で 1 度も実行できていない (macOS ランナーを取得できなかった)。
    実機やエミュレータでの違反時の停止と、複数モジュールで 1 つのランタイムを共有する動作は、これらを対象にするリポの登録テストで確かめる。
    それまでは未確認。
 9. 配布する構成の評価方式の検査 (§C5.9 (3)) — release の preset の target が `enforce` か `quick_enforce` であることを configure で確かめる。
