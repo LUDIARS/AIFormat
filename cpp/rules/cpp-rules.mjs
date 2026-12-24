@@ -112,12 +112,21 @@ export const rules = [
     why: "vector を要求すると呼び出し側に確保とコピーを強い、配列や部分範囲を渡せない",
   },
   {
-    id: "C1.7", name: "modules-coroutines", severity: "error",
-    title: "modules と coroutine を新規に導入しない",
+    id: "C1.7", name: "modules", severity: "error",
+    title: "modules を新規に導入しない",
     files: PATHS.cpp, scope: "added-lines",
-    pattern: /^[ \t]*(?:export[ \t]+)?module[ \t]*(?:;|[A-Za-z_][\w.]*[ \t]*(?::[\w.]+)?[ \t]*;)|^[ \t]*(?:export[ \t]+)?import[ \t]+(?:<[^>\n]*>|"[^"\n]*"|[A-Za-z_:][\w.:]*|)[ \t]*;|\bco_(?:await|return|yield)\b/m,
-    message: "C++20 modules と coroutine は採否表で不採用。ヘッダと通常の関数で書く",
+    pattern: /^[ \t]*(?:export[ \t]+)?module[ \t]*(?:;|[A-Za-z_][\w.]*[ \t]*(?::[\w.]+)?[ \t]*;)|^[ \t]*(?:export[ \t]+)?import[ \t]+(?:<[^>\n]*>|"[^"\n]*"|[A-Za-z_:][\w.:]*|)[ \t]*;/m,
+    message: "C++20 modules は採否表で不採用。ヘッダで書く",
     why: "Praesidium は翻訳単位ごとに clang --analyze するので BMI 前提の import を解析できず、MSVC/Xcode/NDK 間で BMI に互換性がない",
+    suppressible: false,
+  },
+  {
+    id: "C1.7", name: "custom-coroutine", severity: "error",
+    title: "coroutine の型を自作しない",
+    files: PATHS.cpp, scope: "added-lines",
+    pattern: /\bco_yield\b|\bpromise_type\b|\bstd::(?:coroutine_handle|coroutine_traits|generator)\b|^[ \t]*#[ \t]*include[ \t]*<(?:coroutine|generator)>/m,
+    message: "coroutine は Boost.Asio の非同期 I/O に限る。型は boost::asio::awaitable、開始は co_spawn を使い、promise_type・co_yield・std::generator は書かない",
+    why: "coroutine の型を自作すると、フレームの寿命と例外の扱いをリポごとに作り直すことになる",
     suppressible: false,
   },
   {
@@ -268,14 +277,6 @@ export const rules = [
     files: PATHS.cpp, scope: "changeset", check: checkFuzzHarness,
     message: "デコーダ (decoder/parser/codec/protocol/deserial/reader/save/scene・asset の loader) を変えたのに fuzz/<module>/fuzz_<target>.cpp がリポにも変更集合にもない",
     why: "外部入力を読むコードは、境界の取りこぼしを fuzz とコーパス回帰でしか固定できない",
-  },
-  {
-    id: "C3.12", name: "augur-cpp", severity: "warn",
-    title: "Augur に C/C++ を登録しない",
-    files: PATHS.augurContracts, mask: "none", scope: "added-lines",
-    pattern: /"[^"\n]*\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx|inl|mm)"/,
-    message: "augur.contracts.json は TS/JS 専用。C/C++ の契約は concept・static_assert・gtest の契約テストで表す",
-    why: "Augur は TypeScript compiler API で動くので、C++ を登録しても何も検査されない",
   },
 
   // ---- C4 ビルド基盤 ----

@@ -35,8 +35,6 @@ export const PATHS = Object.freeze({
   shader: /\.(?:glsl|comp|vert|frag|geom|tesc|tese|mesh|task|rgen|rchit|rmiss|rahit|rint|rcall)$/i,
   /** tests/ 配下の翻訳単位。 */
   testSource: fileClass((file) => TESTS_DIR.test(file) && isTranslationUnit(file)),
-  /** Augur の契約登録ファイル。 */
-  augurContracts: /(?:^|\/)augur\.contracts\.json$/,
 });
 
 /** どの規則も見ないパス。third_party は §C4.8 の同梱条件だけ (別の検査) を適用する。 */
@@ -57,7 +55,6 @@ export function languageOf(file) {
   if (PATHS.cmake.test(file)) return "cmake";
   if (PATHS.native.test(file)) return "cpp";
   if (PATHS.shader.test(file)) return "shader";
-  if (PATHS.augurContracts.test(file)) return "json";
   return null;
 }
 
