@@ -22,9 +22,10 @@ status: planned
 | 経路 | 扱い |
 |---|---|
 | `protocol/` の契約を運ぶサービス間 (server と server) の通信 | 本書に従う |
-| browser や mobile とサービスの間 | 本書の対象外。[RULE_TECH_STACK.md](../RULE_TECH_STACK.md) のフロントエンドの経路 (HTTPS / WebSocket) のまま |
+| browser や mobile とサービスの間 | 本書の対象外。HTTPS と WebSocket のままとし、チェーンは [チェーンの運び方](chain-carriage.md) の形で運ぶ |
 | 各サービスと Cernere の間の常時セッション | 本書に従う (「Cernere との常時セッション」) |
-| 各サービスの既存の API (Cernere の `/api/auth/*` など) | 本書の対象外。本書は既存の API を置き換える計画を含まない |
+| サービスとサービスの間の、既存の API | C++ 版のサービスは、本書に移す。相手が全部移るまで、今の口も残す。TypeScript 版は移さない |
+| 外から届かない PC が自分からつなぐ接続 | [チェーンの運び方](chain-carriage.md#どの経路を使うか) の WebSocket |
 
 契約は、どの operation を本書の transport で運ぶかを自分の本文に書く。
 
@@ -67,15 +68,14 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 | 5 | `pong` | 両方向 | 空。`ping` の `requestId` を返す |
 | 6 | `push` | server → client | `pending` で答えた要求の続き |
 
-`request`、`response`、`error`、`push` の `body` はいずれも圧縮せずに送る。
+`request`、`response`、`error`、`push` の `body` はいずれも圧縮せずに送る。`length` の上限は 1048576 (1 MiB) とする。
 
 `body` は二つの部分から成る。認証の前に読む部分は、固定長の数値と、長さを前置した bytes 列だけにする。
 操作ごとに形が変わる部分は CBOR (RFC 8949) にする。こう分けるのは次の理由による。
 
 - 受け手が認証を確かめる前に読むものを、決まった長さの数値と、中身を解釈しない bytes 列に限る。
-  認証していない相手の入力を、汎用の解析器にかけない。
-- 自作のデコーダが読むのは固定長の部分だけに留める。CBOR の解釈は
-  [RULE_TECH_STACK.md](../RULE_TECH_STACK.md) のスタック表にあるライブラリ (nlohmann_json) に任せる。
+  認証していない相手の入力を、CBOR の解析器にかけない。
+- 二つの部分の解析器は、どのサービスでも同じ共通の実装 (Portus の `service_frame` と `cbor`) を使う。サービスごとに書かない。
 - 本文のような長い文字列を、escape せずに長さ付きで運ぶ。
 
 フレームの配置を変える変更と、`kind` を足す変更は互換でないので、ALPN の版 (`/` の後ろの数字) を上げて行う。
@@ -134,9 +134,9 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 - 使う型は、整数、text string、配列、map、`true` / `false` / `null` に限る。浮動小数点数、byte string、
   tag、`undefined` を使わない。
 - map の key は text string とし、一つの map に同じ key を二度入れない。
-- 長さを確定した形 (definite length) で符号化し、整数は最短の形にする。
-- 受け手は、map 一つでないか、上のどれかに反する `params` を `TRANSPORT_MALFORMED` で拒否する。入れ子の深さと要素数には
-  [RULE_TECH_STACK.md](../RULE_TECH_STACK.md) の Lorica の上限を適用する。
+- 長さを確定した形 (definite length) で符号化し、整数は最短の形にする。整数は ±(2^53 - 1) までとする。
+- 受け手は、map 一つでないか、上のどれかに反する `params` を `TRANSPORT_MALFORMED` で拒否する。上限は、入れ子の深さ 16、
+  値と key の合計 65536 とする。
 
 hash や commit ID のような値は、byte string ではなく hex の text string で運ぶ。browser へ JSON で返す
 経路と同じ値になり、契約が field の形を二通り持たずに済む。契約の文書は、CBOR の中身を JSON の表記で
@@ -221,7 +221,8 @@ a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
 - 待受 port に共通の番号を決めない。一つの host に複数のサービスが載るので、サービスごとに
   PORT-MAP に従って割り当て ([RULE_SRE.md](../RULE_SRE.md) §1.1)、接続する側へ設定で渡す。
 - 接続は張ったまま使い、要求ごとに張り直さない。handshake の費用を要求ごとに払わないためである。
-- 通信が無い接続の生存は `ping` で確かめる。`pong` が返らなければ接続を切って張り直す。
+- 通信が無い接続の生存は `ping` で確かめる。30 秒の間何も届かなければ `ping` を送り、10 秒以内に `pong` が返らなければ
+  接続を切って張り直す。
 - サービスとサービスの間の接続の切断は、通常の事象として扱う。中継によっては接続が張り直される。
   張り直した接続では handshake からやり直す。Cernere との常時セッションの切断は次節のとおり扱いが異なる。
 - 応答を受け取る前に接続が切れた読取の要求は、操作契約が許せば張り直した接続で送り直せる。
@@ -301,11 +302,6 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
   利用者の常時接続セッション ([RULE.md](../RULE.md) §1.1) との関係。
 - **計画停止の例外を設けるか。** 現行の設計では計画的な再起動・配備でも切断時に失効する。
   例外は合意されていない。
-- **CBOR を読み書きするライブラリの入口。** nlohmann_json は CBOR を扱える。Portus の `json` が CBOR を
-  扱えるかは確かめていない。扱えなければ、Portus に入口を足すか、nlohmann_json を直接使うかを決める。
-- **重複した key と、許していない型の検出の実装。** nlohmann_json の通常の読み込みは、同じ key が二度
-  あっても後の値を採って通す。「CBOR の規則」の拒否を、SAX の読み込みで行うか、別の方法で行うかを決める。
-- **`length` の上限値と `ping` の間隔。**
 
 ## 受け入れケース
 
@@ -351,6 +347,13 @@ QUIC の stream へ載せ替える余地を残している。載せ替えは別�
 
 ## 後続所有者
 
-本書の transport を使う契約の当事者が、自分のサービスに実装を持つ。共通の実装をどこに置くか
-(Portus など) は後続 task で決める。各 repository は着手前に Concordia の
+共通の実装を次に置き、サービスは自分の操作と、資格の検証だけを持つ。
+
+| 置き場所 | 内容 |
+|---|---|
+| Portus の `service_frame`、`cbor`、`chain_*` | フレーム、CBOR、封筒、呼ばれた側の木と受付、呼ぶ側の追跡。入出力を持たない |
+| Portus の接続の部品 | Portus のイベントループを使うサービスの、TLS と接続 |
+| Lapilli の接続の部品 | Boost.Asio を使うサービスの、TLS と接続 |
+
+各 repository は着手前に Concordia の
 `spec/feature/task-workflow.md` §2.1 (md 正本・本文のみ) 形式の task をその repository に新規保存する。
