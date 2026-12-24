@@ -217,7 +217,10 @@ const CASES = {
     ],
   },
   "c-style-cast": {
-    pos: [[SRC, "int n = (int)size;\nreturn (Foo*)p;\nf((uint16_t)x);\nauto c = (unsigned char)*p;\n", [1, 2, 3, 4]]],
+    pos: [
+      [SRC, "int n = (int)size;\nreturn (Foo*)p;\nf((uint16_t)x);\nauto c = (unsigned char)*p;\n", [1, 2, 3, 4]],
+      [SRC, "bool b = a == (int)x;\nauto r = lhs.operator==((Foo*)p);\n", [1, 2]],
+    ],
     neg: [[SRC, [
       "(void)unused;",
       "auto s = sizeof(int) * n;",
@@ -228,11 +231,15 @@ const CASES = {
       "int m = static_cast<int>(x);",
       "try {} catch (int) {}",
       "void g(Foo*) const;",
+      "bool operator==(const Foo&) const = default;",
+      "auto operator<=>(const Foo&) const = default;",
+      "Foo& operator=(Foo&&) noexcept;",
+      "bool operator< (const ns::Foo<int>&) const;",
       "// (int)x",
     ].join("\n")]],
   },
   "functional-cast": {
-    pos: [[SRC, "float r = float(a) / b;\nreturn int(x);\ncall(uint32_t(v));\n", [1, 2, 3]]],
+    pos: [[SRC, "float r = float(a) / b;\nreturn int(x);\ncall(uint32_t(v));\nauto n = int(Foo::value * 2);\n", [1, 2, 3, 4]]],
     neg: [[SRC, [
       "std::function<int(int)> f;",
       "void g(int (*cb)(int));",
@@ -240,6 +247,8 @@ const CASES = {
       "explicit operator bool() const;",
       "int x(5);",
       "int z = int();",
+      "bool (AdminSettings::*read)() const;",
+      "using Read = bool (ns::Foo<int>::*)(int) const;",
       "// int(x)",
     ].join("\n")]],
   },
@@ -301,6 +310,7 @@ const CASES = {
       ["src/a.cpp", "void f(int x, int y) {\n  LORICA_PRE(x >= 0);\n  LORICA_PRE(x != y && x <= 10);\n  LORICA_POST(x == y);\n  LORICA_CONTRACT_ASSERT(p->size() > 0);\n}\n"],
       ["src/a.cpp", "Desc g(int x) {\n  return LORICA_POST_RETURN(Desc{.port = x}, r, r.port >= 0);\n}\n"],
       ["src/a.cpp", "#define ERGO_PRE(...) LORICA_PRE(__VA_ARGS__)\nx = 1;\n"],
+      ["src/a.cpp", "#define LORICA_PRE(...) CHECK(pre, __VA_ARGS__)\n#define LORICA_X(v) const auto v = f(v);\n"],
     ],
   },
   "per-target-utf8": {
