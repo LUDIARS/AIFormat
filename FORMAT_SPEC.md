@@ -88,6 +88,7 @@ DB / 永続データを持つプロジェクトのスキーマを記載する。
 ### 記載内容
 - REST / WebSocket / gRPC / IPC のエンドポイント（メソッド・パス・req/res・エラー）。サービス間の操作は
   [`protocol/service-transport.md`](./protocol/service-transport.md) の operation として書く
+- API ごとの項目の並べ方、一覧、記入例は [`FORMAT_API.md`](./FORMAT_API.md) に従う
 - 認証・認可境界（[`RULE.md`](./RULE.md) §1 / Cernere）
 - 外部サービス連携（OAuth / MQTT / S3 / 他 LUDIARS サービス等）の仕様と前提
 - イベント / Webhook のペイロード定義
@@ -134,6 +135,8 @@ DB / 永続データを持つプロジェクトのスキーマを記載する。
 
 応答を観測できないことと、サービスが確定した失敗を区別する。切断や待ち時間の終了だけで
 失敗・取消・再実行を決めない。結果が分からないときは、どの状態をどう確認して再開または停止するかを書く。
+終わるまでに時間がかかる操作は [ステートフルプロセスチェーン](./protocol/stateful-process-chain.md)で答え、
+規定時間を過ぎたら `pending` と、そこまでの単位ごとの状態と結果を返す。
 [実行トレース](./protocol/service-transport.md) を返す操作では、各呼び出しの応答の有無と
 返却時点の全体状態を分ける。受理、実際の起動、利用可能になったことを別々の根拠で判定する。
 

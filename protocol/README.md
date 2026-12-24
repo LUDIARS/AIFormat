@@ -8,8 +8,9 @@
 
 | 文書 | 当事者 | 内容 | 状態 |
 |---|---|---|---|
-| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
-| [`service-operations.md`](./service-operations.md) | Concordia、機能を提供するサービス | 運営エンジンがサービスの機能を聞き、実行を頼み、状態と結果を読み、取り消し、通知を受ける共通の 6 操作 | planned |
+| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、`pending` の続きを送る `push`、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
+| [`stateful-process-chain.md`](./stateful-process-chain.md) | チェーンで答える操作を持つすべてのサービスと、その呼び出し元 | ステートフルプロセスチェーン。仕事を並列で有限階層の木に分け、単位ごとに状態と結果を返す。規定時間を過ぎたら `pending` で答え、続きを push で送る | planned |
+| [`service-operations.md`](./service-operations.md) | Concordia、機能を提供するサービス | 運営エンジンがサービスの機能を聞き、実行を頼み、状態と結果を読み、取り消す共通の 5 操作。実行はチェーンで答える | planned |
 | [`ux-reference-read-contract.md`](./ux-reference-read-contract.md) | Anatomia (提供)、Praeforma とその他の consumer (利用) | UX 正本の参照読取と版別承認。識別子、状態、診断、cache、認証、互換規則 | planned |
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
 | [`praeforma-save-format.md`](./praeforma-save-format.md) | Praeforma、UX 正本を持つ各リポジトリ | OKF Markdown と構造化 JSON を分ける保存形式 | planned |
@@ -33,6 +34,7 @@ browser や mobile に面する経路は対象外である。
 | `0x01` | [UX 参照読取契約](ux-reference-read-contract.md) |
 | `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
 | `0x03` | [サービス共通操作契約](service-operations.md) |
+| `0x04` | [ステートフルプロセスチェーン](stateful-process-chain.md) |
 
 | `operation` | 名前 |
 |---|---|
@@ -42,7 +44,9 @@ browser や mobile に面する経路は対象外である。
 | `0x0303` | `GetStatus` |
 | `0x0304` | `GetResult` |
 | `0x0305` | `Cancel` |
-| `0x0306` | `ReportEvent` |
+| `0x0306` | 欠番 (`ReportEvent`。2026-12-25 に廃止) |
+| `0x0401` | `ReadChain` |
+| `0x0402` | `CancelChain` |
 
 | `code` | 名前 | `retryable` |
 |---|---|---|
@@ -64,11 +68,11 @@ browser や mobile に面する経路は対象外である。
 | `0x0303` | `INVALID_ARGUMENT` | 0 |
 | `0x0304` | `FORBIDDEN` | 0 |
 | `0x0305` | `APPROVAL_REQUIRED` | 0 |
-| `0x0306` | `ORIGIN_REJECTED` | 0 |
+| `0x0306` | 欠番 (`ORIGIN_REJECTED`。2026-12-25 に廃止) | |
 | `0x0307` | `PIN_MISMATCH` | 0 |
 | `0x0308` | `EXPIRED` | 0 |
 | `0x0309` | `IDEM_CONFLICT` | 0 |
-| `0x030a` | `EVENT_CONFLICT` | 0 |
+| `0x030a` | 欠番 (`EVENT_CONFLICT`。2026-12-25 に廃止) | |
 | `0x030b` | `NOT_FOUND` | 0 |
 | `0x030c` | `GONE` | 0 |
 | `0x030d` | `STALE_CANCEL` | 0 |
@@ -77,6 +81,17 @@ browser や mobile に面する経路は対象外である。
 | `0x0310` | `NOT_READY` | 1 |
 | `0x0311` | `BUSY` | 1 |
 | `0x0312` | `UNAVAILABLE` | 1 |
+| `0x0401` | `CHAIN_VERSION_UNSUPPORTED` | 0 |
+| `0x0402` | `CHAIN_UNAUTHENTICATED` | 0 |
+| `0x0403` | `CHAIN_INVALID_ARGUMENT` | 0 |
+| `0x0404` | `CHAIN_FORBIDDEN` | 0 |
+| `0x0405` | `CHAIN_CONFLICT` | 0 |
+| `0x0406` | `CHAIN_LIMIT_EXCEEDED` | 0 |
+| `0x0407` | `CHAIN_NOT_FOUND` | 0 |
+| `0x0408` | `CHAIN_GONE` | 0 |
+| `0x0409` | `CHAIN_CANCEL_UNSUPPORTED` | 0 |
+| `0x040a` | `CHAIN_BUSY` | 1 |
+| `0x040b` | `CHAIN_UNAVAILABLE` | 1 |
 
 `UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る ([サービス共通操作契約](service-operations.md#エラー))。
 
@@ -86,6 +101,7 @@ browser や mobile に面する経路は対象外である。
 
 ## 関連する正本
 
+- API の定義の書式: [`FORMAT_API.md`](../FORMAT_API.md)
 - UX 文書の書式: [`FORMAT_UX.md`](../FORMAT_UX.md)
 - 認証と token の形: [`FORMAT_AUTH.md`](../FORMAT_AUTH.md)
 - 認証・通信の基盤ルール: [`RULE.md`](../RULE.md) §1
