@@ -199,11 +199,11 @@ CheckOptions:
     value: 'std::basic_string_view;std::experimental::basic_string_view;std::span'
 
   # ---- §C8.2 マクロは <REPO>_<MODULE>_UPPER_SNAKE。例外は共通マクロ表の <REPO>_ 直下だけ。
-  #      @REPO_UPPER@ は同期時に置き換える。共通マクロ表 (Ergo: HOT / EXPECTS /
+  #      @REPO_UPPER@ は同期時に置き換える。共通マクロ表 (Ergo: HOT /
   #      GUARDED_BY / REQUIRES / CAPABILITY / ACQUIRE / RELEASE / VK_CHECK /
   #      LIFETIMEBOUND / LOG_*) が違うリポは、この key を末尾に追記して上書きする。
   - key: cppcoreguidelines-macro-usage.AllowedRegexp
-    value: '^@REPO_UPPER@_[A-Z0-9]+_[A-Z0-9_]+$|^@REPO_UPPER@_(HOT|EXPECTS|GUARDED_BY|REQUIRES|CAPABILITY|ACQUIRE|RELEASE|VK_CHECK|LIFETIMEBOUND|LOG_[A-Z0-9_]+)$'
+    value: '^@REPO_UPPER@_[A-Z0-9]+_[A-Z0-9_]+$|^@REPO_UPPER@_(HOT|GUARDED_BY|REQUIRES|CAPABILITY|ACQUIRE|RELEASE|VK_CHECK|LIFETIMEBOUND|LOG_[A-Z0-9_]+)$'
   - key: cppcoreguidelines-macro-usage.CheckCapsOnly
     value: 'false'
   - key: cppcoreguidelines-macro-usage.IgnoreCommandLineMacros

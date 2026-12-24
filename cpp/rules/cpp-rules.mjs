@@ -26,9 +26,9 @@ import { checkConceptTests, checkFuzzHarness, checkShaderLayoutSync } from "./li
 import { checkCacheForce, checkForeignSrc, checkPerTargetUtf8, checkPublicMathDefines } from "./lib/checks-cmake.mjs";
 import {
   callOf, checkAnalysisSuppression, checkCStyleCast, checkFunctionalCast, checkGpuStructLayout, checkInterfaceDataMember,
-  checkModuleUnitFile, checkNolintForm, checkPlatformIfCount, checkPositionalConfig, checkPragmaDisable,
+  checkFileLength, checkModuleUnitFile, checkNolintForm, checkPlatformIfCount, checkPositionalConfig, checkPragmaDisable,
   checkReinterpretCast, checkRemoveBeforeRename, checkSingleton, checkThreadSafetyNote, checkUnconstrainedTemplate,
-  checkViewMember, notBanDirective, releaseResultUsed,
+  checkViewMember, contractCondition, MAX_FILE_LINES, notBanDirective, releaseResultUsed,
 } from "./lib/checks-cpp.mjs";
 import { runCli } from "./lib/cli.mjs";
 import { CONFIG_FILE, inAny, loadRepoConfig as loadConfig, parseRepoConfig as parseConfig } from "./lib/config.mjs";
@@ -284,8 +284,8 @@ export const rules = [
     title: "C++ 標準は usage target だけが付与",
     files: PATHS.cmake, exclude: BASELINE_CMAKE, scope: "added-lines",
     pattern: /CXX_STANDARD\s+\d+|\bcxx_std_\d+\b|CXX_EXTENSIONS\s+(?:ON|TRUE|YES|1)\b/i,
-    message: "CXX_STANDARD / cxx_std_* / CXX_EXTENSIONS ON を target や全体に書かない。標準は baseline の usage target が cxx_std_20 で付与する",
-    why: "CXX_STANDARD プロパティは consumer に伝播せず、C++17 のホストが concepts.h を include すると壊れる",
+    message: "CXX_STANDARD / cxx_std_* / CXX_EXTENSIONS ON を target や全体に書かない。標準は baseline の usage target が cxx_std_23 で付与する",
+    why: "CXX_STANDARD プロパティは consumer に伝播せず、下限より古い標準のホストが C++23 前提のヘッダを include すると壊れる",
   },
   {
     id: "C4.2", name: "per-target-utf8", severity: "warn",
@@ -375,6 +375,23 @@ export const rules = [
     pattern: /\bstd::string\s*\*\s*\w*[Ee]rr\w*/,
     message: "失敗を std::string* err の out 引数で返さない。[[nodiscard]] の Expected<T, <Module>Error> を返す",
     why: "out 引数のエラーは呼び出し側が無視でき、コンパイラも検出できない",
+  },
+  {
+    id: "C5.9", name: "contract-native", severity: "error",
+    title: "言語の契約 (C++26) を直接書かない",
+    files: PATHS.cpp, scope: "added-lines",
+    pattern: /\bcontract_assert\s*\(|^\s*#\s*include\s*<contracts>/,
+    message: "contract_assert / <contracts> を書かない。契約は Lorica の LORICA_PRE / LORICA_POST / LORICA_POST_RETURN / LORICA_CONTRACT_ASSERT で書く",
+    why: "言語の契約は clang と MSVC のどちらでもコンパイルできない (§C4.11)。Lorica の契約で書いておき、両方が対応したら置き換える",
+  },
+  {
+    id: "C5.9", name: "contract-side-effect", severity: "error",
+    title: "契約の条件に副作用を書かない",
+    files: PATHS.cpp, scope: "added-lines",
+    pattern: /\b(?<name>[A-Z][A-Z0-9_]*_(?:PRE|POST|POST_RETURN|ASSERT))\s*\((?<args>[^;]*)\)\s*;/,
+    filter: (m) => /\+\+|--|(?<![=!<>])=(?!=)/.test(contractCondition(m.groups.name, m.groups.args)),
+    message: "契約マクロの条件に ++ / -- / 代入を書かない。条件は副作用の無い式にする",
+    why: "評価方式が ignore なら条件は評価されず、C++26 の契約では 0 回にも複数回にも評価されうる。副作用に頼ると評価方式で動作が変わる",
   },
 
   // ---- C6 所有権・寿命・並行・永続化 ----
@@ -516,6 +533,14 @@ export const rules = [
   },
 
   // ---- C9 機械担保と運用 ----
+  {
+    id: "C8.8", name: "file-length", severity: "error",
+    title: "1 万行以上のファイルを置かない",
+    files: PATHS.native, scope: "file", check: checkFileLength,
+    message: `ファイルが ${MAX_FILE_LINES} 行以上ある。責任ごとに分割する (行数だけで切らず、RULE_CODE §1・§2 の単位で分ける)`,
+    why: "1 万行に達したファイルは単一責任を保てておらず、人も AI も全体を読めない。変更のたびに無関係な箇所を壊す",
+    suppressible: false,
+  },
   {
     id: "C9.4", name: "nolint-form", severity: "error",
     title: "NOLINT の形式",

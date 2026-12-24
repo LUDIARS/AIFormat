@@ -281,8 +281,26 @@ const CASES = {
   "cxx-standard": {
     pos: [[CML, "set(CMAKE_CXX_STANDARD 17)\nset_target_properties(x PROPERTIES CXX_STANDARD 20)\ntarget_compile_features(x PUBLIC cxx_std_20)\nset(CMAKE_CXX_EXTENSIONS ON)\n", [1, 2, 3, 4]]],
     neg: [
-      ["cmake/LudiarsCxxBaseline.cmake", "target_compile_features(ludiars_cxx_usage INTERFACE cxx_std_20)\n"],
+      ["cmake/LudiarsCxxBaseline.cmake", "target_compile_features(ludiars_cxx_usage INTERFACE cxx_std_23)\n"],
       [CML, "# set(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\n"],
+    ],
+  },
+  "contract-native": {
+    pos: [["src/a.cpp", "#include <contracts>\nvoid f(int x) {\n  contract_assert(x > 0);\n}\n", [1, 3]]],
+    neg: [
+      ["src/a.cpp", "#include <lorica/contracts.hpp>\nvoid f(int x) {\n  LORICA_CONTRACT_ASSERT(x > 0);\n}\n"],
+      ["src/a.cpp", "// contract_assert(x) は C++26 になってから\nconst char* s = \"contract_assert(\";\n"],
+    ],
+  },
+  "contract-side-effect": {
+    pos: [
+      ["src/a.cpp", "void f(int x, int y) {\n  LORICA_PRE(++x > 0);\n  LORICA_CONTRACT_ASSERT((y = x) != 0);\n  ERGO_POST(y-- > 0);\n  LORICA_POST(x += 1);\n}\n", [2, 3, 4, 5]],
+      ["src/a.cpp", "int g(int x) {\n  return LORICA_POST_RETURN(x + 1, r, r++ > 0);\n}\n", [2]],
+    ],
+    neg: [
+      ["src/a.cpp", "void f(int x, int y) {\n  LORICA_PRE(x >= 0);\n  LORICA_PRE(x != y && x <= 10);\n  LORICA_POST(x == y);\n  LORICA_CONTRACT_ASSERT(p->size() > 0);\n}\n"],
+      ["src/a.cpp", "Desc g(int x) {\n  return LORICA_POST_RETURN(Desc{.port = x}, r, r.port >= 0);\n}\n"],
+      ["src/a.cpp", "#define ERGO_PRE(...) LORICA_PRE(__VA_ARGS__)\nx = 1;\n"],
     ],
   },
   "per-target-utf8": {
@@ -438,6 +456,18 @@ const CASES = {
     neg: [
       ["src/world/scene/enemy_remap.cpp", "float a = ergo::det::sin(x);\nfloat b = v.cos();\n", { config: LOGIC }],
       ["src/render/wave.cpp", "float a = std::sin(x);\n", { config: LOGIC }],
+    ],
+  },
+  "file-length": {
+    pos: [
+      ["src/render/big.cpp", "int a;\n".repeat(10000), [10000]],
+      ["include/ergo/big.h", "int a;\n".repeat(10001), [10000], { addedLines: [3] }],
+      ["src/legacy/big.c", "int a;\n".repeat(9999) + "int b;", [10000]],
+      ["src/render/big.cpp", "int a; // NOLINT(cpp-rules-C8.8): 生成物 (§C8.8)\n".repeat(10000), [10000]],
+    ],
+    neg: [
+      ["src/render/almost.cpp", "int a;\n".repeat(9999)],
+      ["third_party/lib/huge.cpp", "int a;\n".repeat(20000)],
     ],
   },
   "using-namespace-header": {

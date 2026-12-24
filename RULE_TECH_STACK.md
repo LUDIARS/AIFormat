@@ -45,9 +45,10 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 
 | 分類 | 技術 |
 |------|------|
-| 言語 | C++20 以上 (RULE_CODE_CPP §C4.1) |
+| 言語 | C++23 以上 (C++23 が下限。RULE_CODE_CPP §C4.1)。コンパイラは clang と MSVC を想定する (§C4.11) |
 | ビルド | CMake 3.24 以上 |
 | ハードニング | Lorica (`lorica_harden_target`、外部由来の入力は `Lorica::boundary` の上限で受ける) |
+| 契約 | Lorica (`Lorica::contracts`。RULE_CODE_CPP §C5.9) |
 | サーバ基盤 | Portus (C++ 版) / Lapilli native。サービスごとに必要な部品だけを使う |
 | HTTP / WebSocket | Portus の `http` / `ws`、または Lapilli 経由の Boost.Asio / Beast |
 | サービス間の通信 | TCP + TLS 1.3 の相互認証の上の、バイナリの独自フレーム ([`protocol/service-transport.md`](./protocol/service-transport.md))。Boost.Asio と OpenSSL 3 で実装し、フレームの中の CBOR は nlohmann_json で読み書きする。依存を足さない |
