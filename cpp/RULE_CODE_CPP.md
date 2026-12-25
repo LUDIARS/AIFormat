@@ -357,16 +357,32 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   本家 gtest、Catch2、doctest、gmock は追加しない。足りないマクロは Ergo へ PR で追加する。
   Ergo が依存する下位ライブラリの Pictor (Ergo を取り込むと循環依存になる) は対象外とし、自リポの既存基盤を 1 つに固定して 2 つ目を足さない。
   Pictor は `cpp-rules.json` の `"disable": { "C3.1": "<理由>" }` で規則表の §C3.1 を外す (§C9.5)。
+  - **Ergo を取り込まないリポ (サービス・道具・共通部品)**: テストの部品 (登録と検査のマクロ、main) は **1 リポに 1 つ** にし、2 つ目を足さない。
+    - 使う部品は Lapilli の `lapilli/test/check.hpp` と `Lapilli::test_main`。新しいリポと、まだ部品が無いリポはこれを使う。
+    - すでに自前の部品を 1 つ持つリポ (例: Genius・Praeforma・Memoria・Portus・Odeum) は、それを使い続けてよい。Lapilli へ移すことは求めない。
+    - Lapilli を取り込まない下位の部品 (例: Lorica) は、自前の小さな部品 1 つに固定する。
+    - 本家 gtest・Catch2・doctest・gmock を使わないのは同じ。すでに使っているリポ (AIFormat の `tools/` の GoogleTest) は、理由付きの抑制で 1 つに固定する。
   - mini-gtest の罠 (本家との違い): ASSERT は void 関数内でしか使えない / `EXPECT_EQ` は一時オブジェクトの寿命を延ばさない /
     `EXPECT_FLOAT_EQ` / `EXPECT_DOUBLE_EQ` は ULP ではなく絶対誤差 1e-5 / 1e-9 で比較する / `ASSERT_LT`・`ASSERT_NEAR`・`EXPECT_THROW` などが未実装。
   - 根拠: `Ergo/third_party/gtest/gtest.h` の 1 行目 (オフライン環境前提)。パスで借りている違反例は §C4.8 の根拠。
-  - 担保: [hook + gate — 規則表が `FetchContent_Declare(googletest|Catch2|doctest)` と `#include <catch2/|<doctest/|<gmock/` を検出]
+    サービスの側は、2026-12-25 に数えた 7 リポ (Augur・Cernere・Concordia・Excubitor・Nexus・Ostiarius・Revisor) が Lapilli の部品を使っている。
+  - 担保: [hook + gate — 規則表が `FetchContent_Declare(googletest|Catch2|doctest)` と `#include <catch2/|<doctest/|<gmock/` を検出。
+    memory — 1 リポに 1 つであること (REVIEW_QUALITY)]
   - 関係: RULE_CODE §18 の具体化
 - **§C3.2 置き場所と登録 — 必須**: テストは `tests/<module>/test_<unit>.cpp` に TEST / TEST_F で書く。tests/ の下に独自の `int main` を持つテストを新しく作らない。
+  Ergo を取り込まないリポは、置き場所とファイル名はそのリポの今の形にそろえ、書き方は §C3.1 で決めた部品に従う。
+  - (1) **今ある独自 main は残してよい**: 書き直しを求めない。そのファイルに事例を足すことも、main を含めて直すこともできる。
+    CTest に登録されていることだけを条件にする (登録の無いものは登録するか消す)。
+  - (2) **新しいテストのファイル**は §C3.1 の部品で書き、main は部品のものを使う (部品が用意するマクロで main を置く形も可)。
+  - (3) **main を持ってよい新しいファイル**は、テストではないものに限る: 部品の main、テストが起動する相手役のプログラム (偽のサーバーなど)、
+    `tests/consumer/` と `fixtures/` の下。前の 2 つは main の直前に `// NOLINTNEXTLINE(cpp-rules-C3.2): <理由> (§C3.2)` を書く。
   新規テストと手を入れたテストは共通の CMake 関数 (例: `ergo_add_test(<name> DOMAIN <label>)`) で登録する。この関数が add_executable、main のリンク、
   baseline のリンク、add_test、LABELS をまとめて設定する。
   - 根拠: `Ergo/CMakeLists.txt` では手書きの登録が約 40 箇所で重複。`tests/packages/test_git_remote_source.cpp:25` は独自 main を持つ。
-  - 担保: [hook + gate — 規則表が tests/ の下の `int main(` を検出]
+    サービスの側では、独自 main は 11 リポの 175 ファイルにあり、Actio 80・Odeum 64・Lorica 19 で大半を占める (2026-12-25)。Actio と Odeum は
+    CMake の繰り返しで登録まで行っていて、登録漏れを防ぐという目的は満たしているので、書き直す手間に見合う効果が無い。
+  - 担保: [hook + gate — 規則表が、新しく足した tests/ の下のファイルの `int main(` を検出 (既存のファイルの変更では報告しない)。
+    memory — (1) の登録 (REVIEW_QUALITY)]
   - 関係: RULE_TEST §2 の具体化
 - **§C3.3 テスト基盤が無いときは configure で止める — 必須**: `<PREFIX>_BUILD_TESTS=ON` なのに gtest や必須の依存が見つからないときは `FATAL_ERROR` にする。
   WARNING を出してテスト target を作らずに済ませる書き方は禁止。利用者が明示的に OFF にした場合のスキップは許す。ctest には常に `--no-tests=error` を付ける。
@@ -944,7 +960,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
     (exit は常に 0。所見は PostToolUse の追加コンテキストで返し、error の所見も gate で fail するのでその場で直させる)。
     (a) セッションとリポの組ごとに最初の 1 回だけ要点を表示する / (b) 編集したファイル 1 本に `Revisor/src/praesidium/rules.mjs` の `sourceFindings` を適用する
     (rules.mjs が読むのは同じディレクトリの `languages.mjs`・`native-lexer.mjs`・`javascript-evaluation.mjs` だけ) / (c) 規則表のうち単一ファイルの規則
-    (scope が added-lines / file。file の規則は足された行があればファイル全体を見る) を、HEAD から作業ツリーまでに足された行 (未追跡のファイルは全体) に適用する。変更集合の規則 (§C2.12・§C3.5・§C3.8) と、
+    (scope が added-lines / new-file / file。new-file の規則は新しいファイルだけ、file の規則は足された行があればファイル全体を見る) を、HEAD から作業ツリーまでに足された行 (未追跡のファイルは全体) に適用する。変更集合の規則 (§C2.12・§C3.5・§C3.8) と、
     ブランチで先にコミットした行は hook では見ず、(2) の gate (merge-base) に任せる。git が失敗・時間切れのときと、workspace (Castra の `.claude` を持つディレクトリ) の外の
     リポ (そのリポの git 設定のコマンドを走らせないよう git を使わない) では、ファイル全体に適用し、既存の行の所見が混じりうると注記する。
     Revisor・AIFormat の clone はあるのに検査器を読み込めないとき (古い clone など) は、セッションごとに 1 回「Praesidium tripwire 未実行」
@@ -1009,7 +1025,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C2.12 | 本文 | — | 規則表 (変更集合)、shader_layout CTest、glslc / spirv-cross 無しで FATAL | CQ |
 | C2.13 | 本文 | 規則表 (u8path・変換 API) | 規則表、deprecated-declarations、cert-err33-c、日本語パス往復 CTest | CQ |
 | C3.1 | 罠一覧 | 規則表 | 規則表 | QA |
-| C3.2 | 本文 | 規則表 (tests の `int main(`) | ergo_add_test、規則表 | QA |
+| C3.2 | 本文 | 規則表 (tests の新しいファイルの `int main(`) | ergo_add_test、規則表 | QA |
 | C3.3 | 本文 | — | CMake FATAL、`--no-tests=error` | QA |
 | C3.4 | 本文 | — | Revisor 登録テスト 4 件 (+ ctest-asan-ubsan) | QA |
 | C3.5 | 本文 | — | static_assert、規則表 (変更集合) | QA |
