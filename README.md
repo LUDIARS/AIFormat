@@ -56,7 +56,9 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 ## サービス間のプロトコル
 
 - [`protocol/`](./protocol/README.md) — サービス間通信・識別子台帳・実行トレース・UX 参照読取など、複数サービスで共有する契約の正本。
+- [サービス間 transport](./protocol/service-transport.md) — 同じ PC は共有メモリ、別の PC は WebSocket。一本の接続を両端が使い、相手は TLS 1.3 の相互認証で確かめる。
 - [ステートフルプロセスチェーン](./protocol/stateful-process-chain.md) — 一つの要求の仕事を並列で有限階層の木に分け、単位ごとに状態と結果を返す。規定時間を過ぎたら `pending` で答え、続きを push で送る。
+- [チェーンの運び方](./protocol/chain-carriage.md) — 画面は HTTPS と WebSocket、子プロセスは一行ずつの JSON で、同じ封筒を運ぶ。
 - [操作ごとの状態とエラー](./FORMAT_SPEC.md#状態とエラーの契約) — 提供するサービスが状態に応じて保証する遷移、拒否、再実行・復旧の条件。
 
 ## 共通規約の参照

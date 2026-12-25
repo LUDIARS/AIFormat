@@ -8,8 +8,9 @@
 
 | 文書 | 当事者 | 内容 | 状態 |
 |---|---|---|---|
-| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。TCP + TLS 1.3 の相互認証、バイナリのフレーム、要求ごとの資格情報、`pending` の続きを送る `push`、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
+| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。同じ PC は共有メモリ、別の PC は WebSocket (wss)。どちらも TLS 1.3 の相互認証で相手を確かめ、一本の接続を両端が使う。バイナリのフレーム、要求ごとの資格情報、`pending` の続きを送る `push`、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
 | [`stateful-process-chain.md`](./stateful-process-chain.md) | チェーンで答える操作を持つすべてのサービスと、その呼び出し元 | ステートフルプロセスチェーン。仕事を並列で有限階層の木に分け、単位ごとに状態と結果を返す。規定時間を過ぎたら `pending` で答え、続きを push で送る | planned |
+| [`chain-carriage.md`](./chain-carriage.md) | 画面や子プロセスとの間でチェーンを運ぶサービス | 封筒を JSON で運ぶ形。HTTPS で始めて WebSocket で続きを受ける、子プロセスが一行ずつ書く | planned |
 | [`service-operations.md`](./service-operations.md) | Concordia、機能を提供するサービス | 運営エンジンがサービスの機能を聞き、実行を頼み、状態と結果を読み、取り消す共通の 5 操作。実行はチェーンで答える | planned |
 | [`ux-reference-read-contract.md`](./ux-reference-read-contract.md) | Anatomia (提供)、Praeforma とその他の consumer (利用) | UX 正本の参照読取と版別承認。識別子、状態、診断、cache、認証、互換規則 | planned |
 | [`core-domain-ux-consumers.md`](./core-domain-ux-consumers.md) | Anatomia、Praeforma | UX 正本を読む consumer が満たす受け入れ条件 | planned |
@@ -20,12 +21,13 @@
 `planned` は設計の合意であり、当事者のサービスに実装があることを示さない。
 
 サービス間 (server と server) の要求と応答は HTTP に載せず、`service-transport.md` で運ぶ。
-browser や mobile に面する経路は対象外である。
+browser や mobile に面する経路は HTTPS と WebSocket のままとし、チェーンは `chain-carriage.md` の形で運ぶ。
 
 ## 番号の割り当て
 
 [`service-transport.md`](./service-transport.md) の `operation` と `code` は、上位 1 byte を契約の番号、
-下位 1 byte を契約の中の番号とする。番号は本節で割り当て、契約の文書は割り当てられた番号と名前を併記する。一度割り当てた番号を、別の意味に使い回さない。
+下位 1 byte を契約の中の番号とする。[サービス共通操作契約](service-operations.md)の `Execute` で運ぶ機能には番号を付けず、
+機能の名前と版で指す。ほかのサービスから直に呼ぶ操作だけに番号を割り当てる。番号は本節で割り当て、契約の文書は割り当てられた番号と名前を併記する。一度割り当てた番号を、別の意味に使い回さない。
 `code` の `0x0000` は使わない。
 
 | 契約の番号 | 契約 |
