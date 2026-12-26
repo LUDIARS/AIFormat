@@ -38,6 +38,28 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x03` | [サービス共通操作契約](service-operations.md) |
 | `0x04` | [ステートフルプロセスチェーン](stateful-process-chain.md) |
 | `0x05` | [サービス間の接続](https://github.com/LUDIARS/Cernere/blob/37a2b3f5347c92ecccb0ff4259304442d468c965/spec/interface/service-link.md) (正本は Cernere) |
+| `0x06` | Praeforma の読み取り (正本は Praeforma `spec/interface/service-link.md`) |
+| `0x07` | Genius の検索 (正本は Genius `spec/interface/service-link.md`) |
+| `0x08` | Revisor の local PR (正本は Revisor `spec/interface/service-link.md`) |
+| `0x09` | セッションの登録。操作と error の番号は、登録先のサービスの定義書に置く。呼ぶ側は Lictor `spec/interface/session-registry-client.md` |
+| `0x0a` | Anatomia の解析 (正本は Anatomia `spec/interface/README.md`) |
+| `0x0b` | Actio のタスク (正本は Actio `spec/interface/service-link.md`) |
+| `0x0c` | 予約 (Concordia) |
+| `0x0d` | 予約 (Excubitor) |
+| `0x0e` | 予約 (Memoria) |
+| `0x0f` | 予約 (Aedilis) |
+| `0x10`〜`0x1f` | 契約に割り当てない |
+| `0x20` | 予約 (Ostiarius) |
+| `0x21` | 予約 (Lictor) |
+| `0x22` | 予約 (Augur) |
+| `0x23` | 予約 (Odeum) |
+| `0x24` | 予約 (Tendentia) |
+
+1 つのサービスが受ける操作には、契約の番号を 1 つ使う。「予約」は番号だけを取ってあり、操作はまだ無い。ほかのサービスが要るときは、
+`0x25` から順に取り、この表に足す。サービスの契約では、error の並びがサービスごとに違う。相手の番号は、次の表と相手の定義書で読む。
+
+`0x10`〜`0x1f` は、画面や CLI から始めるチェーンを、保存した記録で見分けるためにサービスの中だけで使う。サービス間の要求に入れず、
+この台帳にも載せない。サービスの中で重ならなければよい。
 
 | `operation` | 名前 |
 |---|---|
@@ -54,6 +76,47 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0502` | `service-link.credential.issue` |
 | `0x0503` | `service-link.register.wait` |
 | `0x0504` | `service-link.command` |
+| `0x0601` | `project.list` |
+| `0x0602` | `project.read` |
+| `0x0603` | `spec.list` |
+| `0x0604` | `spec.read` |
+| `0x0605` | `spec.fragment.list` |
+| `0x0606` | `ux.goal.read` |
+| `0x0607` | `revision.task.list` |
+| `0x0701` | `card.search` |
+| `0x0702` | `service.stats.read` |
+| `0x0801` | `local-pr.list` |
+| `0x0802` | `local-pr.read` |
+| `0x0803` | `local-pr.submit` |
+| `0x0804` | `local-pr.review` |
+| `0x0805` | `local-pr.merge` |
+| `0x0a01` | `scene.graph.read` |
+| `0x0a02` | `scene.graph.sync` |
+| `0x0a03` | `project.register` |
+| `0x0a04` | `project.analysis.run` |
+| `0x0a05` | `project.view.prepare` |
+| `0x0a06` | `project.view.read` |
+| `0x0a07` | `domain.map.read` |
+| `0x0a08` | `code.graph.select` |
+| `0x0a09` | `code.symbol.search` |
+| `0x0a0a` | `context.bundle.read` |
+| `0x0a0b` | `task.plan.create` |
+| `0x0a0c` | `change.verify` |
+| `0x0a0d` | `change.review.run` |
+| `0x0a0e` | `integral.search` |
+| `0x0a0f`〜`0x0a16` | 欠番 (画面だけの操作だったので、割り当てる前に外した) |
+| `0x0b01` | `auth.me` |
+| `0x0b02` | `team.list` |
+| `0x0b03` | `project.list` |
+| `0x0b10` | `task.list` |
+| `0x0b11` | `task.read` |
+| `0x0b12` | `task.create` |
+| `0x0b13` | `task.update` |
+| `0x0b14` | `task.delete` |
+| `0x0b18` | `task.category.list` |
+| `0x0b19` | `task.category.register` |
+| `0x0b1a` | `task.category.unregister` |
+| `0x0b20` | `chat.command.admit` |
 
 | `code` | 名前 | `retryable` |
 |---|---|---|
@@ -107,8 +170,55 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0506` | `SESSION_BUSY` | 1 |
 | `0x0507` | `SESSION_UNAVAILABLE` | 1 |
 | `0x0508` | `SESSION_COMMAND_FAILED` | 失敗による |
+| `0x0601` | `PF_VERSION_UNSUPPORTED` | 0 |
+| `0x0602` | `PF_UNAUTHENTICATED` | 0 |
+| `0x0603` | `PF_INVALID_ARGUMENT` | 0 |
+| `0x0604` | `PF_FORBIDDEN` | 0 |
+| `0x0605` | `PF_NOT_FOUND` | 0 |
+| `0x0606` | `PF_CONFLICT` | 0 |
+| `0x0607` | `PF_BUSY` | 1 |
+| `0x0608` | `PF_UNAVAILABLE` | 1 |
+| `0x0609` | `PF_RESULT_TOO_LARGE` | 0 |
+| `0x0701` | `GENIUS_VERSION_UNSUPPORTED` | 0 |
+| `0x0702` | `GENIUS_UNAUTHENTICATED` | 0 |
+| `0x0703` | `GENIUS_FORBIDDEN` | 0 |
+| `0x0704` | `GENIUS_INVALID_ARGUMENT` | 0 |
+| `0x0705` | `GENIUS_BUSY` | 1 |
+| `0x0706` | `GENIUS_INTERNAL` | 1 |
+| `0x0707` | `GENIUS_EMBEDDING_UNAVAILABLE` | 1 |
+| `0x0801` | `REVISOR_VERSION_UNSUPPORTED` | 0 |
+| `0x0802` | `REVISOR_UNAUTHENTICATED` | 0 |
+| `0x0803` | `REVISOR_FORBIDDEN` | 0 |
+| `0x0804` | `REVISOR_INVALID_ARGUMENT` | 0 |
+| `0x0805` | `REVISOR_BUSY` | 1 |
+| `0x0806` | `REVISOR_INTERNAL` | 1 |
+| `0x0807` | `REVISOR_LOCAL_PR_NOT_FOUND` | 0 |
+| `0x0808` | `REVISOR_REPOSITORY_NOT_FOUND` | 0 |
+| `0x0809` | `REVISOR_PR_NOT_OPEN` | 0 |
+| `0x080a` | `REVISOR_PR_ALREADY_MERGED` | 0 |
+| `0x080b` | `REVISOR_STALE_REVIEW` | 0 |
+| `0x080c` | `REVISOR_MERGE_IN_PROGRESS` | 0 |
+| `0x080d` | `REVISOR_REVIEW_IN_PROGRESS` | 0 |
+| `0x080e` | `REVISOR_FAST_LANE_UNAVAILABLE` | 0 |
+| `0x080f` | `REVISOR_BASE_MISMATCH` | 0 |
+| `0x0a01` | `ANATOMIA_VERSION_UNSUPPORTED` | 0 |
+| `0x0a02` | `ANATOMIA_UNAUTHENTICATED` | 0 |
+| `0x0a03` | `ANATOMIA_INVALID_ARGUMENT` | 0 |
+| `0x0a04` | `ANATOMIA_FORBIDDEN` | 0 |
+| `0x0a05` | `ANATOMIA_BUSY` | 1 |
+| `0x0a06` | `ANATOMIA_UNAVAILABLE` | 1 |
+| `0x0b01` | `ACTIO_VERSION_UNSUPPORTED` | 0 |
+| `0x0b02` | `ACTIO_UNAUTHENTICATED` | 0 |
+| `0x0b03` | `ACTIO_INVALID_ARGUMENT` | 0 |
+| `0x0b04` | `ACTIO_FORBIDDEN` | 0 |
+| `0x0b05` | `ACTIO_NOT_FOUND` | 0 |
+| `0x0b06` | `ACTIO_CONFLICT` | 0 |
+| `0x0b07` | `ACTIO_TOO_LARGE` | 0 |
+| `0x0b08` | `ACTIO_BUSY` | 1 |
+| `0x0b09` | `ACTIO_UNAVAILABLE` | 1 |
 
-`UNAVAILABLE` と `SESSION_UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る
+`UNAVAILABLE`、`SESSION_UNAVAILABLE`、`PF_UNAVAILABLE`、`GENIUS_INTERNAL`、`REVISOR_INTERNAL`、`ANATOMIA_UNAVAILABLE`、
+`ACTIO_UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る
 ([サービス共通操作契約](service-operations.md#エラー))。`SESSION_COMMAND_FAILED` の `retryable` は、動かした操作の失敗に合わせる。
 
 受け手は、知らない `code` を成功として扱わない。未知の `code` でも `flags` の `retryable` を読み、
