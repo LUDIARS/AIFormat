@@ -12,11 +12,13 @@ ludiars_cxx_mark_warnings_compliant(aiformat_test_support)
 
 add_subdirectory(common)
 add_subdirectory(leak)
+add_subdirectory(stub)
 
 # アプリのテスト。各アプリの担当が自分のディレクトリにテストを足す。
 add_subdirectory(apps_leak_scan)
 add_subdirectory(apps_public_leak_audit)
 add_subdirectory(apps_public_history_audit)
 add_subdirectory(apps_repo_status)
+add_subdirectory(apps_stub_scan)
 add_subdirectory(apps_utf8bom)
 add_subdirectory(cxx_baseline)

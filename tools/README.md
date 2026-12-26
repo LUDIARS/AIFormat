@@ -2,7 +2,7 @@
 
 `scripts/` の Node 製の道具を C++ に移したもの。規約は [`cpp/RULE_CODE_CPP.md`](../cpp/RULE_CODE_CPP.md) と [`RULE_CODE.md`](../RULE_CODE.md)。
 
-**いまの状態**: ビルド基盤、共通ライブラリ `aiformat_common`、leak checker のライブラリ `aiformat_leak`、5 つのアプリがある。もとの Node 版 (`scripts/` の leak checker、`repo-status`、`utf8bom`) は 2026-12-16 に削除した。本書の「Node 版」は削除した実装を指す。leak checker の使い方は [`scripts/LEAK_CHECKER.md`](../scripts/LEAK_CHECKER.md)。
+**いまの状態**: ビルド基盤、共通ライブラリ `aiformat_common`、leak checker のライブラリ `aiformat_leak`、差分検査のライブラリ `aiformat_stub`、6 つのアプリがある。もとの Node 版 (`scripts/` の leak checker、`repo-status`、`utf8bom`) は 2026-12-16 に削除した。本書の「Node 版」は削除した実装を指す。leak checker の使い方は [`scripts/LEAK_CHECKER.md`](../scripts/LEAK_CHECKER.md)。
 
 ## 必要なもの
 
@@ -34,7 +34,7 @@ ctest --preset ninja-dev
 | `verify` | RelWithDebInfo。警告をエラーにし、公開ヘッダが単体でコンパイルできることも確かめる |
 | `asan-ubsan` | Debug + ASan / UBSan (§C3.7)。警告をエラーにする |
 
-`asan-ubsan` は GCC でも Clang でも動く。Clang で configure すると、境界層 (`aiformat_common` と `aiformat_leak`) に符号なし整数の wraparound と暗黙の整数変換の検査 (§C2.6 / §C2.7) が加わる。この 2 つは Clang にしか無い。Clang には compiler-rt が要る (Ubuntu: `libclang-rt-18-dev`)。
+`asan-ubsan` は GCC でも Clang でも動く。Clang で configure すると、境界層 (`aiformat_common`、`aiformat_leak`、`aiformat_stub`) に符号なし整数の wraparound と暗黙の整数変換の検査 (§C2.6 / §C2.7) が加わる。この 2 つは Clang にしか無い。Clang には compiler-rt が要る (Ubuntu: `libclang-rt-18-dev`)。
 
 ```sh
 CXX=clang++ cmake --preset asan-ubsan    # GCC で足りるなら CXX= は不要
@@ -80,7 +80,8 @@ tools/
 |---|---|
 | `aiformat_common` | Expected、失敗の型、UTF-8 / UTF-16 の文字列処理、SHA-256、JSON、ファイルの読み書き、プロセス実行、引数、環境変数 |
 | `aiformat_leak` | `scripts/leak-checker/` の移植 (下記) |
-| `aiformat_leak_scan` ほか 4 つ | アプリ。実行ファイル名は `aiformat-leak-scan`、`aiformat-public-leak-audit`、`aiformat-public-history-audit`、`aiformat-repo-status`、`aiformat-utf8bom` |
+| `aiformat_stub` | git の差分の追加行に残った未完成の印を調べる |
+| `aiformat_leak_scan` ほか 5 つ | アプリ。実行ファイル名は `aiformat-leak-scan`、`aiformat-public-leak-audit`、`aiformat-public-history-audit`、`aiformat-repo-status`、`aiformat-stub-scan`、`aiformat-utf8bom` |
 
 `aiformat_leak` のヘッダと、移植元の対応:
 
@@ -203,6 +204,7 @@ aiformat_add_test(apps_<name>_options MODULE apps_<name>
 | `aiformat-public-leak-audit` | `--org <organization> [--org ...] --workspace <path> [--target-org <organization> ...] [--keywords-file <path>] [--json] [--output <path>] [--verbose]` | 0 / 1 / 2 (監査を終えられなかった、使い方の誤り) |
 | `aiformat-public-history-audit` | `--org <organization> [--org ...] --workspace <path> --keywords-file <path> [--json] [--output <path>] [--limit <count>] [--verbose]` | 0 / 1 / 2 |
 | `aiformat-repo-status` | `[--all] [-v\|--verbose] [--json]`。ワークスペースの場所は環境変数 `LUDIARS_BASE` で渡す | 0 / 1 (場所が未設定、読めない) |
+| [`aiformat-stub-scan`](../spec/feature/stub-scan.md) | `[--base <commit>]` (既定は HEAD) | 0 (所見なし) / 1 (印あり) / 2 (使い方の誤り、失敗) |
 | `aiformat-utf8bom` | `<directory> [--dry-run] [--force] [--ext <.a,.b>]` | 0 / 1 (使い方の誤り、ディレクトリを読めない) |
 
 - leak checker の 3 つの説明は [`scripts/LEAK_CHECKER.md`](../scripts/LEAK_CHECKER.md) にある。

@@ -1,6 +1,6 @@
 {
   "name": "workspace-tools",
-  "description": "C++ の道具 (tools/) のビルド基盤と共通ライブラリ aiformat_common、ワークスペースを横断する補助の道具 (リポジトリの状態一覧 aiformat-repo-status、UTF-8 BOM の検査 aiformat-utf8bom) を所有する。leak checker のライブラリとアプリ (leak-checker)、C++ 規約の正本 (cpp-coding-rules) は所有しない。",
+  "description": "C++ の道具 (tools/) のビルド基盤と共通ライブラリ aiformat_common、ワークスペースを横断する補助の道具 (リポジトリの状態一覧 aiformat-repo-status、UTF-8 BOM の検査 aiformat-utf8bom、差分の未完成の印の検査 aiformat-stub-scan) を所有する。leak checker のライブラリとアプリ (leak-checker)、C++ 規約の正本 (cpp-coding-rules) は所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
@@ -24,11 +24,25 @@
     },
     {
       "pathPattern": "^spec/(feature|interface|test)/(repo-status|utf8bom)[^/]*\\.md$"
+    },
+    {
+      "pathPattern": "^tools/(include/aiformat|src|tests)/stub/"
+    },
+    {
+      "pathPattern": "^tools/apps/stub-scan/"
+    },
+    {
+      "pathPattern": "^tools/tests/apps_stub_scan/"
+    },
+    {
+      "pathPattern": "^spec/(feature|plan)/stub-scan\\.md$"
     }
   ],
   "specRefs": [
     "tools/README.md",
     "spec/feature/repo-status.md",
-    "spec/feature/utf8bom.md"
+    "spec/feature/utf8bom.md",
+    "spec/feature/stub-scan.md",
+    "spec/plan/stub-scan.md"
   ]
 }

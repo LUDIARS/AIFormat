@@ -7,7 +7,7 @@ domain: repository-meta
 
 # AIFormat のテストの概要
 
-AIFormat はサービスを起動しないので、テストはユニットテストだけを持つ。統合テストと E2E は対象が無い。
+AIFormat はサービスを起動しないので、テストはライブラリの単体テストと、実行ファイルを起動するテストを手元で行う。
 C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node.js 標準のテストランナーで実行する。
 
 ## 種別と対象
@@ -17,6 +17,7 @@ C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node
 | CTest | 共通ライブラリ `aiformat_common` | `tools/tests/common/` | プロセス実行、JSON、ファイル入出力、文字列処理、引数の解釈が、失敗を `Expected` で返すこと |
 | CTest | leak checker のライブラリ `aiformat_leak` | `tools/tests/leak/` | 登録語と 4 種別の検出、除外、報告に値を載せないこと |
 | CTest | leak checker のアプリ 3 本 | `tools/tests/apps_leak_scan/` など | 引数、終了コード、レポートの形 |
+| CTest | [差分の未完成の印](../feature/stub-scan.md) | `tools/tests/stub/`、`tools/tests/apps_stub_scan/` | 追加行だけの検出、行番号、除外、実際の git 差分と終了コード |
 | CTest | `aiformat-repo-status`、`aiformat-utf8bom` | `tools/tests/apps_repo_status/`、`tools/tests/apps_utf8bom/` | 引数、終了コード、対象外のファイルを書き換えないこと |
 | CTest | `cpp/LudiarsCxxBaseline.cmake` | `tools/tests/cxx_baseline/` | baseline を取り込んだ target に警告と hardening のフラグが付くこと |
 | Node.js | `cpp/rules/` の規則表 | `cpp/rules/` | 各規則が規約どおりに検出し、抑制と設定の検証が働くこと |
