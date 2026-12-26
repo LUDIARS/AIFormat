@@ -37,6 +37,7 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
 | `0x03` | [サービス共通操作契約](service-operations.md) |
 | `0x04` | [ステートフルプロセスチェーン](stateful-process-chain.md) |
+| `0x05` | [サービス間の接続](https://github.com/LUDIARS/Cernere/blob/1569772b7bb345e498bcd314accd598e9a15a19d/spec/interface/service-link.md) (正本は Cernere) |
 
 | `operation` | 名前 |
 |---|---|
@@ -49,6 +50,10 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0306` | 欠番 (`ReportEvent`。2026-12-25 に廃止) |
 | `0x0401` | `ReadChain` |
 | `0x0402` | `CancelChain` |
+| `0x0501` | `service-link.session.open` |
+| `0x0502` | `service-link.credential.issue` |
+| `0x0503` | `service-link.register.wait` |
+| `0x0504` | `service-link.command` |
 
 | `code` | 名前 | `retryable` |
 |---|---|---|
@@ -94,8 +99,17 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0409` | `CHAIN_CANCEL_UNSUPPORTED` | 0 |
 | `0x040a` | `CHAIN_BUSY` | 1 |
 | `0x040b` | `CHAIN_UNAVAILABLE` | 1 |
+| `0x0501` | `SESSION_VERSION_UNSUPPORTED` | 0 |
+| `0x0502` | `SESSION_UNAUTHENTICATED` | 0 |
+| `0x0503` | `SESSION_INVALID_ARGUMENT` | 0 |
+| `0x0504` | `SESSION_FORBIDDEN` | 0 |
+| `0x0505` | `SESSION_CLOSED` | 0 |
+| `0x0506` | `SESSION_BUSY` | 1 |
+| `0x0507` | `SESSION_UNAVAILABLE` | 1 |
+| `0x0508` | `SESSION_COMMAND_FAILED` | 失敗による |
 
-`UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る ([サービス共通操作契約](service-operations.md#エラー))。
+`UNAVAILABLE` と `SESSION_UNAVAILABLE` は、待っても変わらない内部の失敗では `retryable` を 0 で送る
+([サービス共通操作契約](service-operations.md#エラー))。`SESSION_COMMAND_FAILED` の `retryable` は、動かした操作の失敗に合わせる。
 
 受け手は、知らない `code` を成功として扱わない。未知の `code` でも `flags` の `retryable` を読み、
 [操作ごとの状態契約](../FORMAT_SPEC.md#状態とエラーの契約)と合わせて再送の可否を判断する。UX 価値対話契約の operation は
