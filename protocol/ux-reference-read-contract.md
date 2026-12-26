@@ -597,14 +597,14 @@ token、credential 付き remote、local root を渡さない。ただし server
 | 呼び出し元 service | [FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2 の Tool JWT を要求の `serviceAuth` に入れる。An は署名、期限、`scopes` を検証する |
 | 利用者 subject | Cernere が発行・署名した証明を要求の `subjectAuth` に入れ、An が検証して subject を得る |
 
-利用者 subject の証明は次の要件を満たす。Pf が利用者について持つ token
+利用者 subject の証明は[利用者の証明](service-transport.md#利用者の証明)に従い、次の要件を満たす。Pf が利用者について持つ token
 ([FORMAT_AUTH.md](../FORMAT_AUTH.md) §2.2 の `projectToken`) は `aud` が Pf 自身なので、An へ転送しても
 An 宛てにならず、この要件を満たさない。Cernere 自身の利用者 access token は宛先を限定する claim を
 持たず、受け取った service が他の service に対して再利用できるので、同じく使わない。
 
 - 宛先を An に限定する。An は自分宛てでない証明を拒否する。
 - 有効期間が短く、発行元の Cernere の署名を An が検証できる。
-- 閲覧、変更提案、承認のどの scope を委ねたかを含む。
+- 委ねた操作の名前を含む (`actions`)。閲覧、変更提案、承認は操作で分かれるので、別々に委ねられる。
 - 発行元の service と Cernere の常時セッションが保たれている間だけ有効である
   ([service-transport.md](service-transport.md)「Cernere との常時セッション」)。An は自分の Cernere との
   セッションを通じて、失効していないことを確かめる。
@@ -620,7 +620,7 @@ Pf が自己申告する平文の user ID や role (要求のどの field でも
 | Tool JWT の scope が不足 | `UX_ACCESS_FORBIDDEN` |
 | Tool JWT は有効で、利用者 subject の証明が無い | 利用者 subject 無しとして扱う。private repository は「存在の非開示」に従い `UX_REPOSITORY_UNREGISTERED` |
 
-証明の発行方式、`serviceAuth` の資格情報の種類と scope の名前、利用者のいない要求の権限は「未確定」に
+`serviceAuth` の資格情報の種類と scope の名前、利用者のいない要求の権限は「未確定」に
 挙げる。閲覧、変更提案、承認の権限は別々に検査する。
 
 本契約が定める operation は読取専用である。[RULE.md](../RULE.md) §1.2 の WebSocket 規約は
@@ -633,10 +633,6 @@ Pf が自己申告する平文の user ID や role (要求のどの field でも
 
 認証と認可:
 
-- 利用者 subject の証明を Cernere が発行する方式。Cernere の一操作ごとの委譲 (有効 30 秒、一回限り、
-  宛先を固定。Cernere `spec/feature/composite-operation-delegation.md`) は要件に近いが、HTTP の method、
-  path、header の digest に束縛する仕様である。[サービス間 transport](service-transport.md) の要求へ
-  束縛する形は Cernere 側で定める必要がある。
 - `serviceAuth` の資格情報の種類と、An が要求する scope の名前。種類は
   [service-transport.md](service-transport.md) の「未確定」で決める。Tool JWT は宛先を限定する claim を
   持たず、Tool Client を発行する API が Cernere の server に無い ([FORMAT_AUTH.md](../FORMAT_AUTH.md) §1.2)。

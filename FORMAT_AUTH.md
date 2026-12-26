@@ -115,8 +115,8 @@ frontend のためのものである。他のサービスは受け取らず、�
   失効していないことを確かめる。自分のセッションが切れている間は確かめられないので、拒否する
   ([`protocol/service-transport.md`](./protocol/service-transport.md)「Cernere との常時セッション」)。
 - **受け取った利用者の token を他のサービスへ転送しない。** `aud` が自分なので、転送先では検証に
-  通らない。他のサービスへ利用者の権限を委ねるときは、宛先を限定した証明を Cernere に発行させる
-  ([`protocol/ux-reference-read-contract.md`](./protocol/ux-reference-read-contract.md)「サービス間の認証と認可」)。
+  通らない。他のサービスへ利用者の権限を委ねるときは、宛先と操作を限定した証明を Cernere に発行させる
+  ([`protocol/service-transport.md`](./protocol/service-transport.md)「利用者の証明」)。
 - **MFA を自前で実装しない。** MFA の設定と検証は Cernere の `/api/auth/mfa/*` が持つ。
 
 2026-12-16 時点で、次はこの規則に合っていない。それぞれのリポジトリの task で直す。

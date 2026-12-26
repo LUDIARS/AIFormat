@@ -56,7 +56,9 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x24` | 予約 (Tendentia) |
 
 1 つのサービスが受ける操作には、契約の番号を 1 つ使う。「予約」は番号だけを取ってあり、操作はまだ無い。ほかのサービスが要るときは、
-`0x25` から順に取り、この表に足す。サービスの契約では、error の並びがサービスごとに違う。相手の番号は、次の表と相手の定義書で読む。
+`0x25` から順に取り、この表に足す。`0x05` のうち
+`service-link.subject.*` の 3 つと `SESSION_SUBJECT_*` の 2 つは番号を先に取ってあり、要求と応答の形は Cernere の定義書に足す。
+サービスの契約では、error の並びがサービスごとに違う。相手の番号は、次の表と相手の定義書で読む。
 
 `0x10`〜`0x1f` は、画面や CLI から始めるチェーンを、保存した記録で見分けるためにサービスの中だけで使う。サービス間の要求に入れず、
 この台帳にも載せない。サービスの中で重ならなければよい。
@@ -76,6 +78,9 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0502` | `service-link.credential.issue` |
 | `0x0503` | `service-link.register.wait` |
 | `0x0504` | `service-link.command` |
+| `0x0505` | `service-link.subject.issue` |
+| `0x0506` | `service-link.subject.check` |
+| `0x0507` | `service-link.subject.wait` |
 | `0x0601` | `project.list` |
 | `0x0602` | `project.read` |
 | `0x0603` | `spec.list` |
@@ -170,6 +175,8 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x0506` | `SESSION_BUSY` | 1 |
 | `0x0507` | `SESSION_UNAVAILABLE` | 1 |
 | `0x0508` | `SESSION_COMMAND_FAILED` | 失敗による |
+| `0x0509` | `SESSION_SUBJECT_UNAUTHENTICATED` | 0 |
+| `0x050a` | `SESSION_SUBJECT_FORBIDDEN` | 0 |
 | `0x0601` | `PF_VERSION_UNSUPPORTED` | 0 |
 | `0x0602` | `PF_UNAUTHENTICATED` | 0 |
 | `0x0603` | `PF_INVALID_ARGUMENT` | 0 |
