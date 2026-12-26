@@ -37,7 +37,7 @@ browser や mobile に面する経路は HTTPS と WebSocket のままとし、�
 | `0x02` | [UX 価値対話契約](ux-value-dialogue.md) |
 | `0x03` | [サービス共通操作契約](service-operations.md) |
 | `0x04` | [ステートフルプロセスチェーン](stateful-process-chain.md) |
-| `0x05` | [サービス間の接続](https://github.com/LUDIARS/Cernere/blob/1569772b7bb345e498bcd314accd598e9a15a19d/spec/interface/service-link.md) (正本は Cernere) |
+| `0x05` | [サービス間の接続](https://github.com/LUDIARS/Cernere/blob/37a2b3f5347c92ecccb0ff4259304442d468c965/spec/interface/service-link.md) (正本は Cernere) |
 
 | `operation` | 名前 |
 |---|---|
