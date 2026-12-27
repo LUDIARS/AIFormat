@@ -9,13 +9,13 @@ status: planned
 # サービス間 transport
 
 `protocol/` の契約をサービスとサービスの間で運ぶ土台を定める。サービス間の要求と応答は HTTP に載せず、独自のバイナリの
-フレームで運ぶ。2026-12-25 の決定で、次の形に改めた。
+フレームで運ぶ。2026-12-27 の改訂（wire v4）で、次の形に改めた。
 
-- **同じ PC の相手とは共有メモリ、別の PC の相手とは TLS 1.3 の上の WebSocket (wss) でつなぐ。** フレームはどちらでも同じとし、
-  呼ぶ側のコードは経路を気にしない。
+- **同じ PC の相手とは認証済み IPC（Linux は AF_UNIX、Windows は名前付きパイプ）を既定とし、共有メモリは両端の明示 opt-in とする。別の PC の相手とは TLS 1.3 の上の WebSocket (wss) でつなぐ。** フレームはどちらでも同じとし、呼ぶ側のコードは経路を気にしない。
 - **一本の接続を両端が使う。** つないだ側に関係なく、どちらからも要求と push を出せる。
 - **相手は、どちらの経路でも TLS 1.3 の相互認証で確かめる。** 同じ PC というだけでは信用しない。
-- 規定時間内に終わらない仕事の続きを送る `push` を加えた ([ステートフルプロセスチェーン](stateful-process-chain.md))。
+- **可変長 `length` (1〜2 B)、16 bit `requestId`、`END_STREAM` / `GOAWAY`、1 B CRC (`CRC-8/AUTOSAR`)、チャンク分割と経路別 `frameBudget` を導入する。** 共有メモリ（opt-in）のリングスロット外枠にはハードウェア支援の CRC-32C (4 B) を必須とする。
+- 規定時間内に終わらない仕事の続きを送る `push` を持つ ([ステートフルプロセスチェーン](stateful-process-chain.md))。
 
 本書は設計の合意であり、どのサービスにも実装があることを示さない。
 
@@ -46,19 +46,21 @@ status: planned
 
 | 経路 | 使うとき | 運ぶもの | 版の名前 |
 |---|---|---|---|
-| 同じ PC | 相手が、同じ PC の同じ利用者で動いている | 共有メモリ。確かめと、切断を知るためにプロセス間の管を併せて使う | ALPN `ludiars-service/3` |
-| 別の PC | 相手が同じ PC に居ない | TLS 1.3 の上の WebSocket | ALPN `ludiars-service/3`、WebSocket の subprotocol `ludiars-service.3` |
+| 同じ PC（既定: IPC） | 相手が、同じ PC の同じ利用者で動いている | 認証済みの管（Linux は AF_UNIX、Windows は名前付きパイプ）。共有メモリは確保しない | ALPN `ludiars-service/4` |
+| 同じ PC（opt-in: 共有メモリ） | 両端が共有メモリを明示許可している | 共有メモリ（リングスロット外枠に CRC-32C 必須）。確かめと、切断・起床のために管を併せて使う | ALPN `ludiars-service/4` |
+| 別の PC | 相手が同じ PC に居ない | TLS 1.3 の上の WebSocket | ALPN `ludiars-service/4`、WebSocket の subprotocol `ludiars-service.4` |
 
 ### 選び方
 
 1. 相手との接続が既にあれば、それを使う。相手から張られたものでもよい。
-2. 無ければ、同じ PC で相手の名前を探し、居れば共有メモリでつなぐ。
+2. 無ければ、同じ PC で相手の名前を探し、居れば同じ PC の経路でつなぐ（既定は IPC、両端が明示 opt-in した場合だけ共有メモリ。片方のみ ON のときは共有メモリへ落とさず IPC で成立させる）。
 3. **名前が無いときだけ**、設定された `wss://` の宛先へつなぐ。
 4. 名前があるのに、相手がほかの利用者のプロセスか、相互認証で確かめられないか、違うサービスなら、失敗にする。
    黙って別の経路へ回らない。なりすましを隠さないためである。
 
 - 同じ PC での名前は、サービスコードを既定とする。一つの名前で待ち受けるプロセスは一つだけとし、二つ目は起動に失敗させる。
-- 同じ PC でも、別の利用者で動くサービスとは共有メモリでつながない。その相手は「同じ PC を探さない」と設定し、wss でつなぐ。
+- 同じ PC でも、別の利用者で動くサービスとは同じ PC の経路でつながない。その相手は「同じ PC を探さない」と設定し、wss でつなぐ。
+- 共有メモリ OFF の設定では、共有メモリ領域を一切確保しない。既存接続の共有メモリ ON/OFF 切替は `GOAWAY` を用いた安全な再接続で行う。
 - 接続は最初の要求で張り、切れたら次の要求で張り直す。Cernere との常時セッションだけは起動時に張る。
 - 両側から同時に張って同じ相手との接続が二本になったら、新しい方で要求を出し、古い方は、残った要求の応答と `push` を
   受け終えるまで閉じない。
@@ -71,7 +73,7 @@ status: planned
 - **暗号を自作しない。** handshake、鍵交換、暗号化は TLS の実装 (OpenSSL 3) をそのまま使う。
 - **両端が相手を認証する。** つなぐ側もつながれた側も鍵を示し、双方が相手の鍵を検証して、相手のサービスを決める。
   同じ PC でも省かない。検証を無効にする設定を実装に持たせない。
-- **専用の ALPN を使う。** 運ぶ契約ごとには分けない。ALPN が一致しない接続は handshake で失敗させる。
+- **専用の ALPN を使う。** 運ぶ契約ごとには分けない。ALPN が一致しない接続は handshake で失敗させる。旧版（1〜3）と混在させない。
 - **early data (0-RTT) を送らず、受け取らない。** early data は再送できるためである。
 - **鍵を認めなくなったら、張ってある接続も切る。** 新しい接続を断るだけで済ませない。
 
@@ -89,59 +91,93 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 次の順に確かめ、一つでも合わなければフレームを読まずに切る。
 
 1. つなぐ側が管を開く。両側が、相手のプロセスの利用者が自分と同じかを OS に確かめる。
-2. 管の上で、TLS 1.3 の相互認証をする。証明書と検証は、別の PC の経路と同じものを使う。
-3. つながれた側が、名前の無い共有メモリを作り、OS の仕組みで相手のプロセスにだけ渡す。名前を付けて、ほかのプロセスが
-   開ける形にしない。
-4. 共有メモリの在りかと、一回だけ使う乱数を、TLS の中で伝える。つないだ側は、共有メモリの先頭の値と一致することを
-   確かめてから使う。
+2. 管の上で、TLS 1.3 の相互認証をする（ALPN `ludiars-service/4`）。証明書と検証は、別の PC の経路と同じものを使う。
+3. 相互認証済みの TLS チャネル内で、つなぐ側がモード希望（IPC 既定または共有メモリ opt-in）を伝える。
+4. **両端とも共有メモリを明示許可した場合のみ**、つながれた側が名前の無い共有メモリを作り、OS の仕組みで相手のプロセスにだけ渡す。共有メモリの在りかと使い捨て乱数を TLS の中で伝え、つないだ側は先頭のマジックと乱数の一致を確かめてから使う。
+5. どちらか一方でも共有メモリ OFF であれば、共有メモリを一切確保せず、認証済みの管（IPC）でフレームを運ぶ。
 
-その後のフレームは共有メモリだけを通り、暗号化しない。
+共有メモリ経路（opt-in）の追加保護:
 
 - 相手のプロセスも同じメモリに書けるので、相手が書いた位置と長さは、使うたびに範囲を確かめ、外れたら切る。
   中身は自分のメモリへ写し取ってから解釈する。
+- **リングスロット外枠に CRC-32C (4 B、Castagnoli `0x1EDC6F41`) と acquire/release メモリフェンスを必須とする。** フレーム末尾の 1 B CRC 単独では共有メモリ上の torn write や破損を十分に検出できないためである。スロット長違反・CRC-32C 不一致は即切断する。
 - 相手のプロセスが終わったことは、管が閉じたことで知る。共有メモリの中の値だけで生存を判断しない。
-- 共有メモリの中の並び、管の名前、渡し方の細部は [Celeritas](#後続所有者) が持つ。両端が必ず同じライブラリを使う経路なので、本書では
-  決めず、合わなくなる変更では版を上げる。
-
-この経路では、同じ利用者で動き、ほかのプロセスのメモリを読む権限を持つプログラムから中身を隠せない。そのようなプログラムは
-サービスの秘密鍵も読めるので、中身を TLS に通しても防げない。速さと比べて、この形を選んだ。
+- 共有メモリの中の並び、管の名前、渡し方の細部は [Celeritas](#後続所有者) が持つ。両端が必ず同じライブラリを使う経路なので、本書では細部を決めず、合わなくなる変更では版を上げる。
 
 ### 別の PC の経路
 
 - **TLS の無い WebSocket (`ws://`) を使わない。** 設定で選べるようにもしない。
-- TLS の相互認証が済んでから、WebSocket の接続の要求を送る。subprotocol が一致しなければ断る。
+- TLS の相互認証が済んでから、WebSocket の接続の要求を送る。`Sec-WebSocket-Protocol` で `ludiars-service.4` が一致しなければ断る（旧 `ludiars-service.3` と混在させない）。
 - **`Origin` の付いた接続の要求を断る。** browser からの接続を受けないためである。
-- 一つの binary のメッセージに、フレームをちょうど一つ入れる。`length` がメッセージの大きさと合わなければ切る。text のメッセージと、
-  圧縮などの拡張は使わない。
+- 一つの binary のメッセージに、物理フレーム（上限 32,767 B）をちょうど一つ入れる。先頭の可変長 `length` から計算される物理フレーム長がメッセージの大きさと合わなければ切る。text のメッセージと、圧縮などの拡張は使わない。
+- **経路別 `frameBudget` 目標**: 物理上限 32,767 B の範囲内で、送信側は経路特性に応じた目標サイズでチャンク分割する。受信側は物理上限以下の任意のチャンク長を受理する。
+  - ローカル IPC / 共有メモリ: 既定 `32,767 B`（ベンチマーク比較: 4 / 16 / 32 KiB 相当）。
+  - リモート WSS / TLS 1.3: TLS 1.3 レコード上限 `16,384 B`・オーバーヘッド `22 B` (RFC 8446 §5.1/§5.2) と WebSocket Client→Server マスク込みヘッダー `8 B` (RFC 6455 §5.2) を控除した整合プロファイルを用いる。既定バルク目標 **`16,376 B`**（1 TLS レコード整合）、2 レコード上限目標 **`32,760 B`**、低遅延単一 MSS 目標 **`1,360 B`**（Ethernet IPv6 + 12 B TCP タイムスタンプ・PPPoE 余裕）および **`1,152 B`**（IPv6 最小 MTU 1280 B + タイムスタンプ・SACK 余裕）。TCP はストリームを独自にセグメント化するため、MSS 値は目安であり IP 非断片化を保証しない。
+- HTTP 上にバイナリアダプタを設ける場合も SFPC フレーム内の `length` を維持し、HTTP `Content-Length` と独立にフレーミングする。HTTP/1.1 の `Transfer-Encoding` と `Content-Length` の併用は RFC 9112 §6.3 に従い拒否し、双方向・`push` 配信には全二重ストリーム（HTTP/2・HTTP/3 または WebSocket Upgrade）を用いる。
 - **TLS を終端する中継を経路に置かない。** 相互認証は両端の間で成立させる。TCP をそのまま運ぶ中継
   (Tailscale、Cloudflare Tunnel の TCP、Cloudflare Mesh など) は使える。HTTP として受ける中継や proxy は、WebSocket を通すものでも
   使えない。中継の内側にあることを認証の根拠にしない ([RULE_AI_SECURITY.md](../RULE_AI_SECURITY.md) §3.0)。
 
 ## フレーム
 
-接続の上を、次の形のフレームが両方向に流れる。数値はすべて符号なしの big-endian とする。
+接続の上を、次の形の物理フレームが両方向に流れる。数値はすべて符号なしの big-endian とする。
 
-| field | bytes | 内容 |
+```text
+通常:   length:var15 | kind:u8 | requestId:u16BE | body                         | crc8:u8
+分割:   length:var15 | kind:u8 | requestId:u16BE | fragment | firstId:u16BE | nextId:u16BE | crc8:u8
+GOAWAY: length=0x08  | kind=0x47 | requestId=0x0000 | lastAcceptedId:u16BE | reasonCode:u16BE | crc8:u8
+```
+
+### `length` (`var15`)
+
+`length` はこの field より後ろにある bytes 数 `L`（`kind`、`requestId`、`body` または `fragment` + `firstId` + `nextId`、`crc8` を含む。`length` 自身は含まない）とする。
+
+- 先頭バイトの bit 7 = 0: 1 B、下位 7 bit で `L = 0..127`（実際の最小 `L` は 4）。
+- 先頭バイトの bit 7 = 1: 2 B、`L = ((first & 0x7f) << 8) | second`（`128..32,765`）。`L <= 127` の 2 B 表現（`0x80 0x00 .. 0x80 0x7F`）は非正規として即拒否する。
+- **物理フレームのオンワイヤ最大長は 32,767 B**（`length` 自身を含む）。したがって 2 B 形式の `L` の上限は **`32,765`**（`0xFF 0xFD`）とし、`0xFF 0xFE` / `0xFF 0xFF` は上限超過として即拒否する。
+- 通常 `body` 容量は 1 B `length` 時 `123 B`（フレーム 128 B）、2 B 時最大 `32,761 B`（フレーム 32,767 B）。チャンク `fragment` 容量は 1 B 時 `119 B`（フレーム 128 B）、2 B 時最大 `32,757 B`（フレーム 32,767 B）。129 B の正規フレームは存在しない。予算 `B`（`<= 32,767`）から最大容量を求める式は、通常 `B <= 128 ? B - 5 : (B == 129 ? 123 : B - 6)`、チャンク `B <= 128 ? B - 9 : (B == 129 ? 119 : B - 10)` とする。
+
+### `kind` と種別ごとの長さ制約
+
+| bit | マスク | 意味 |
 |---|---|---|
-| `length` | 4 | この field より後ろの bytes 数 (`kind` + `requestId` + `body`) |
-| `kind` | 1 | フレームの種類 |
-| `requestId` | 4 | 要求と応答を対応させる番号 |
-| `body` | `length - 5` | `kind` ごとに次節の配置。`ping` / `pong` では空 |
+| bit 7 | `0x80` | `CHUNK`（0 = 非分割、1 = チャンク分割。`ping`/`pong`/`goaway` は常に 0） |
+| bit 6 | `0x40` | `END_STREAM`（1 = 当該 `requestId` の論理ストリーム終端。`request`/`error`/`goaway` は常に 1、`response`/`push` は終端時 1・`pending` 継続時 0、`ping`/`pong` は常に 0） |
+| bit 5..4 | `0x30` | 予約（常に 0。非 0 は即拒否） |
+| bit 3..0 | `0x0F` | `base_kind`（1〜7 のみ。0 および 8〜15 は即拒否） |
 
-| `kind` | 名前 | 向き | `body` |
-|---|---|---|---|
-| 1 | `request` | 呼ぶ側 → 呼ばれる側 | 要求 |
-| 2 | `response` | 呼ばれる側 → 呼ぶ側 | 契約が定める成功応答 |
-| 3 | `error` | 呼ばれる側 → 呼ぶ側 | error |
-| 4 | `ping` | 両方向 | 空 |
-| 5 | `pong` | 両方向 | 空。`ping` の `requestId` を返す |
-| 6 | `push` | 呼ばれる側 → 呼ぶ側 | `pending` で答えた要求の続き |
+| `base_kind` | 名前 | 向き | `END_STREAM` | 非チャンク `L` | チャンク可否 | `body` |
+|---|---|---|---|---|---|---|
+| 1 | `request` | 呼ぶ側 → 呼ばれる側 | 常に 1 | `>= 13` | 可（`L >= 9`） | 要求 |
+| 2 | `response` | 呼ばれる側 → 呼ぶ側 | 終端 1 / `pending` 0 | `>= 5` | 可（`L >= 9`） | 契約が定める成功応答 |
+| 3 | `error` | 呼ばれる側 → 呼ぶ側 | 常に 1 | `>= 10` | 可（`L >= 9`） | error |
+| 4 | `ping` | 両方向 | 常に 0 | `== 4` | 不可 | 空 |
+| 5 | `pong` | 両方向 | 常に 0 | `== 4` | 不可 | 空。`ping` の番号を返す |
+| 6 | `push` | 呼ばれる側 → 呼ぶ側 | 終端 1 / 中間 0 | `>= 5` | 可（`L >= 9`） | `pending` で答えた要求の続き |
+| 7 | `goaway` | 両方向 | 常に 1 | `== 8` | 不可 | `lastAcceptedId:u16BE` + `reasonCode:u16BE`（`requestId` は常に 0） |
 
-どちらの端も、呼ぶ側と呼ばれる側の両方になる。**`requestId` は、その要求を出した側の番号とする。** 両端は番号を別々に数え、
-同じ番号を同時に使ってよい。誰の番号かは `kind` で決まり、`request` では送った側、`response`、`error`、`push` では受け取った側の
-番号になる。
+### 16 bit `requestId`・`ping` 空間・`GOAWAY`
 
-`request`、`response`、`error`、`push` の `body` はいずれも圧縮せずに送る。`length` の上限は 1048576 (1 MiB) とする。
+- どちらの端も、呼ぶ側と呼ばれる側の両方になる。**`requestId` は 1..65,535（0 は予約、`goaway` のみ 0）で、要求を出した側ごとに独立した空間を持つ。** `request` は送った側、`response`/`error`/`push` は受け取った側の空間とする。
+- **`ping` / `pong` は `requestId` とは完全に独立した `pingSeq` 空間（1..65,535）を使う。** `requestId` が枯渇しても死活監視が衝突・停止しない。
+- タイムアウトや `forget` だけで `requestId` を解放せず、`END_STREAM=1` の応答/終端 `push`・`error` の受信、または接続切断まで再利用を禁止する（RFC 7766 §6.2.1）。送信側は方向別に 65,536 bit（8 KiB）の使用中ビットマップを持ち、使用中 ID を飛ばして採番する。
+- 使用中 ID がソフトウォーターマーク（既定 75% = 49,152）に達したとき、または共有メモリ設定変更・計画停止時は **`goaway`** を送って新規 `requestId` の受付を止め、既存の応答/push を排出しながら新接続へ切り替える。
+
+### チャンク分割と再構築
+
+- 論理メッセージの `body` 上限は従来どおり **`1,048,571 B`**（1 MiB − 5 B）を維持し、非圧縮で運ぶ。`frameBudget` を超える `body` はチャンク分割する。
+- 物理フレームは `kind = base_kind | 0x80 | (end_stream ? 0x40 : 0)` とし、末尾 CRC 直前に `firstId:u16BE | nextId:u16BE` を付加する。
+- 初回チャンクは `requestId == firstId`（論理 `requestId`）、`nextId != 0`、`nextId != firstId` とする。**1 チャンク完結（初回で `nextId == 0`）は禁止**する。
+- **後続チャンクの `nextId` は当該再構築セッションに閉じた局所チャンク ID 空間**とし、接続全体の論理 `requestId` プールからは払い出さない。`nextId ∈ {1..65535} \ {firstId, 既出ID}`、最終チャンクのみ `nextId == 0` とする。
+- **再構築および順序排他キーは `(connGen, originDir, dirBit, firstId)`**（`dirBit = 0`: `request`、`dirBit = 1`: `response | error | push`）とする。異なるキー間はインターリーブ可能だが、同一キーでは非チャンクを含め同時に 1 つの論理メッセージしか進行させない（`push` がチャンク化 `response` や進行中のチャンク化 `push` を追い越すことを禁止する）。
+- 空チャンクは禁止し、非最終チャンク（`nextId != 0`）は `min_non_final_fragment`（既定 **`512 B`**）以上、最終チャンクは `>= 1 B`、1 メッセージあたり最大 **`2,048` チャンク**とする。接続単位の既定上限は、同時再構築 `8` 件・総再構築バッファ `8 MiB`・再構築期限 `10 秒` とする。
+- 全チャンク完了まで業務操作・認証・CBOR 解釈へ渡さない。リレーは接続を跨いで論理エンベロープのみ保持し、wire ID・チャンク配置・CRC を再生成する。切断時は未完チャンクと旧 wire ID を破棄し、新接続で `ReadChain` により照合する。
+
+### 1 B CRC (`CRC-8/AUTOSAR`)
+
+- パラメータ: `width=8, poly=0x2F, init=0xFF, refin=false, refout=false, xorout=0xFF, check("123456789")=0xDF`。
+- 末尾の `crc8` バイト自身を除く全オンワイヤバイト（`length` プレフィックス、`kind`、`requestId`、`body`/`fragment`、`firstId`/`nextId`）を対象とする。検証失敗は即切断し、業務処理を行わない。
+- CRC-8 は診断・フレーミング誤り検出用であり、暗号認証・一意性・共有メモリの torn write 防御の代替ではない（16 B 以上で最小ハミング距離 HD=2、一様ランダム仮定の見逃し率 1/256）。リモート経路では TLS 1.3 AEAD を維持し、共有メモリ経路ではスロット外枠の **CRC-32C (4 B)** を必須とする。
 
 `body` は二つの部分から成る。認証の前に読む部分は、固定長の数値と、長さを前置した bytes 列だけにする。
 操作ごとに形が変わる部分は CBOR (RFC 8949) にする。こう分けるのは次の理由による。
@@ -159,8 +195,9 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 | 1 | 要求と応答 |
 | 2 | `push` を足した |
 | 3 | 両端が要求を出せる。`requestId` を要求を出した側の番号とした。同じ PC は共有メモリ、別の PC は WebSocket で運ぶ |
+| 4 | 可変長 `length` (var15、上限 32,767 B)、16 bit `requestId`、`END_STREAM` / `GOAWAY`、ローカル空間チャンク分割、`CRC-8/AUTOSAR`、同じ PC の既定を IPC（共有メモリは両端 opt-in＋CRC-32C）へ改訂 |
 
-今の版は 3 とする。版 1 と 2 で接続しない。
+今の版は 4 とする。版 1〜3 で接続しない。
 
 ## 要求、応答、error
 
@@ -178,7 +215,7 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 
 ### response
 
-`body` の全体が、契約が定める成功応答の CBOR の map 一つである。
+`body` の全体が、契約が定める成功応答の CBOR の map 一つである。終端応答は `END_STREAM=1`、`pending` 応答は `END_STREAM=0` で送る。
 
 ### error
 
@@ -198,11 +235,11 @@ TLS の相互認証が示すのは接続の相手だけである。要求ごと�
 ### push
 
 `body` の全体が CBOR の map 一つで、[ステートフルプロセスチェーンの封筒](stateful-process-chain.md#封筒)を入れる。
-`requestId` には、`pending` で答えた要求の番号を入れる。
+`requestId` には、`pending` で答えた要求の番号を入れる。中間差分は `END_STREAM=0`、終端封筒は `END_STREAM=1` で送る。
 
 - 呼ばれた側は、`chainState` が `pending` の `response` を返した要求のうち、[今の届け先](stateful-process-chain.md#接続が切れたとき)にだけ、
-  その `response` より後に `push` を送る。`chainState` が `pending` でない封筒を送ったら、その要求には何も送らない。
-- 呼ぶ側は、`pending` で答えられた要求の `requestId` を、`chainState` が `pending` でない `push` を受け取るまで使い回さない。
+  その `response` より後に `push` を送る。`END_STREAM=1` の終端封筒を送ったら、その要求には何も送らない。
+- 呼ぶ側は、`pending` で答えられた要求の `requestId` を、`END_STREAM=1` の終端 `push` を受け取るまで使い回さない。
   例外として、同じ接続で届け先をほかの要求へ移したときは、元の要求と移した要求の両方の応答を受け取れば、元の番号を
   使い回せる。別の接続へ移したときは、前の接続ではその番号を使わない。
 - 続きを送れるのは、要求を受け取った接続だけとする。同じ相手との別の接続があっても、そちらへは送らない。接続が切れたら、
@@ -230,17 +267,18 @@ hash や commit ID のような値は、byte string ではなく hex の text st
 
 | 状況 | 扱い |
 |---|---|
-| `length` が 5 未満、または上限を超える | `body` を読まずに接続を切る |
-| 未知の `kind` | 接続を切る |
+| `length` が非正規 2 B (`0x8000..0x807F`)、種別最小値未満、`32,765` 超 (`0xFFFE/FFFF`) | `body` を読まずに接続を切る |
+| 未知の `base_kind`、予約 bit 非 0、`END_STREAM` 規約違反、`requestId == 0` (`goaway` 以外) | 接続を切る |
+| `crc8` 不一致（共有メモリではスロット `crc32c` 不一致を含む） | 業務処理せず接続を切る |
+| チャンク違反（1 チャンク完結、空/最小長未満の非最終チャンク、予定外 ID・重複・サイクル、進行中キーへの割込、論理上限・件数・メモリ・期限超過） | 接続を切る |
 | `request` の固定長の部分が `body` に収まらない、または長さの field が残りの bytes 数を超える | `error` の `TRANSPORT_MALFORMED` を返す。接続は保つ |
 | `request` の `operation` を受け手が提供していない | `error` の `TRANSPORT_OPERATION_UNKNOWN` を返す |
 | `serviceAuthLength` が 0、または資格情報や証明を検証できない | その契約が定める認証の error を返す。`params` を解釈しない |
 | `serviceAuth` の主体が、接続の相手と違うサービスである | 資格情報を検証できないものとして、その契約が定める認証の error を返す。`params` を解釈しない |
 | `params` が「CBOR の規則」に反する | `error` の `TRANSPORT_MALFORMED` を返す。接続は保つ |
 | 配置に合わない `response`、`error`、`push` を受け取る | 接続を切る |
-| 自分が出していない、または答えを受け終えた `requestId` の `response` か `error` を受け取る | 接続を切る |
-| 待つのをやめた自分の要求への、遅れて届いた `response` か `error` を受け取る | 捨てる。接続は保つ |
-| 待っていない `requestId` の `push` を受け取る | 捨てる。接続は保つ |
+| 自分が出していない、または `END_STREAM=1` で終端済みの `requestId` の `response`・`error`・`push` を受け取る | 接続を切る |
+| 待つのをやめた自分の要求への、遅れて届いた `response`・`error`・`push` を受け取る | 捨てる。`END_STREAM=1` または `error` 到達で ID を解放し、接続は保つ |
 | `request` の `requestId` が、同じ相手から受けて応答か `push` が終わっていない要求と重なる | 接続を切る。自分が出した要求の番号とは比べない |
 | まだ答えていない要求か、続きを送っている要求が、接続ごとの上限にある | 契約の混雑の error (`BUSY` など) を返す。混雑の error を持たない契約は、時間を置いて出し直せる error で代える |
 
@@ -259,7 +297,7 @@ hash や commit ID のような値は、byte string ではなく hex の text st
   規定時間に達したら、終わるのを待たずに、そこまでの全トレースと現在状態を `pending` で返す。
   規定時間の経過だけを理由に実行を停止せず、失敗や取消とも判定しない。
 - どちらの端も、一つの接続で複数の `request` を同時に出せる。`requestId` は、その接続で応答か `push` を待っている
-  自分の要求の間で重ならないようにする。番号を使い切ったら接続を新しくする。応答は要求の順に返るとは限らない。
+  自分の要求（タイムアウト・`forget` 後の未排出を含む）の間で重ならないようにする。使用率がソフトウォーターマークに達したら `goaway` を送って接続を新しくする。応答は要求の順に返るとは限らない。
 - `serviceAuth` と `subjectAuth` は要求ごとに検証する。接続の最初に一度だけ検証して、その結果を後続の
   要求に使い回さない。`push` は、送る直前に、[チェーンの認可](stateful-process-chain.md#認証と認可)を確かめる。
 - `serviceAuth` と `subjectAuth` の値、`params` の本文をログに出さない。
@@ -268,36 +306,48 @@ hash や commit ID のような値は、byte string ではなく hex の text st
 上限と、[RULE_CODE_CPP.md](../cpp/RULE_CODE_CPP.md) §C2.6 (縮小変換) と §C3.8 (fuzz とコーパス回帰) を
 適用する。
 
-### 例
+### 例（wire v4、`CRC-8/AUTOSAR` 計算済み）
 
 `operation` が `0x0101`、`contractVersion` が 1、`serviceAuth` が 3 bytes の `SVC` (例のための仮の値)、
-`subjectAuth` 無し、`params` が `{ "projectId": "demo" }`、`requestId` が 7 の `request` は、次の 36 bytes に
-なる。
+`subjectAuth` 無し、`params` が `{ "projectId": "demo" }`、`requestId` が 7 の `request` は、次の **32 bytes** になる。
 
-```
-00 00 00 20                                        length = 32
-01                                                 kind = request
-00 00 00 07                                        requestId = 7
+```text
+1f                                                 length = 31 (1B)
+41                                                 kind = request (0x01) | END_STREAM (0x40)
+00 07                                              requestId = 7
 01 01                                              operation = 0x0101
 00 01                                              contractVersion = 1
 00 03  53 56 43                                    serviceAuth (3 bytes)
 00 00                                              subjectAuth 無し
 a1 69 70 72 6f 6a 65 63 74 49 64 64 64 65 6d 6f    params
+32                                                 crc8 (CRC-8/AUTOSAR)
 ```
 
 上は配置の例で、仮の資格情報が認証に通ることを示さない。次は別の要求への応答例である。
-`requestId` が 7 で、認証などの先行判定を通過し、`params` の map の後ろに余分な bytes がある場合、
-`TRANSPORT_MALFORMED`、`retryable` 無し、`message` が `bad params`、診断無しで答える `error` は、
-次の 25 bytes になる。
+`requestId` が 7 で `TRANSPORT_MALFORMED`、`retryable` 無し、`message` が `bad params`、診断無しで答える `error` は、
+次の **21 bytes** になる。
 
+```text
+14                                                 length = 20 (1B)
+43                                                 kind = error (0x03) | END_STREAM (0x40)
+00 07                                              requestId = 7
+00 01                                              code = 0x0001
+00                                                 flags
+00 0a  62 61 64 20 70 61 72 61 6d 73               message (10 bytes)
+80                                                 diagnostics = []
+da                                                 crc8 (CRC-8/AUTOSAR)
 ```
-00 00 00 15                       length = 21
-03                                kind = error
-00 00 00 07                       requestId = 7
-00 01                             code = 0x0001
-00                                flags
-00 0a  62 61 64 20 70 61 72 61 6d 73   message (10 bytes)
-80                                diagnostics = []
+
+その他の合成テストベクター（すべて `CRC-8/AUTOSAR`、`check("123456789") = 0xDF`）:
+
+```text
+ping    5B: 04 04 00 07 6d
+pong    5B: 04 05 00 07 63
+goaway  9B: 08 47 00 00 00 2a 00 01 57
+normal body123B (128B, resp END_STREAM=1): 7f 42 00 07 [0x41×123] d2
+normal body124B (130B, resp END_STREAM=1): 80 80 42 00 07 [0x41×124] 3e
+chunk1 (32767B, req END_STREAM=1): ff fd c1 00 07 [0x41×32757] 00 07 00 08 5b
+chunk2 (   14B, req END_STREAM=1): 0d c1 00 08 42 42 42 42 42 00 07 00 00 aa
 ```
 
 ## 接続の維持
@@ -524,18 +574,19 @@ HTTP の道具 (curl、proxy のログ) では中身を確かめられず、フ�
 |---|---|
 | TLS 1.2 で接続 | handshake が失敗する |
 | どちらかの端が鍵を示さない、または検証できない鍵を示す。二つの経路のそれぞれで | handshake が失敗する。フレームを一つも読まない |
-| ALPN が一致しない (版 1 と 2 を含む) | handshake が失敗する |
+| ALPN が一致しない (版 1〜3 を含む) | handshake が失敗する |
 | early data を付けた接続 | early data を受理しない |
 | 経路に TLS を終端する中継がある | 相互認証が成立せず、接続できない |
-| 相手が同じ PC に居て、`wss://` の宛先も設定されている | 共有メモリでつながる |
+| 相手が同じ PC に居て、`wss://` の宛先も設定されている（共有メモリ既定 OFF） | 共有メモリを確保せず、認証済み IPC でつながる |
+| 同じ PC で両端が共有メモリ opt-in ON、または片方のみ ON | 両端 ON のときだけ共有メモリ（CRC-32C スロット付き）でつながる。片方のみ ON のときは共有メモリを確保せず IPC で成立する |
 | 相手の名前が同じ PC に無い | `wss://` の宛先へつながる。宛先が無ければ失敗する |
 | 同じ PC に相手の名前はあるが、ほかの利用者のプロセス、検証できない鍵、違うサービスのどれかである | 失敗する。`wss://` の宛先へつなぎに行かない |
 | 同じ名前で二つ目のプロセスが待ち受ける | 二つ目は起動に失敗する |
-| 共有メモリの先頭の値が、TLS の中で聞いた値と違う | 使わずに切る |
+| 共有メモリの先頭の値が、TLS の中で聞いた値と違う、またはスロット CRC-32C が不一致 | 使わずに切る |
 | 相手が、共有メモリの位置に範囲の外の値を書く | 範囲の外を読まずに切る |
 | 同じ PC の相手のプロセスが、何も送らずに終わる | `ping` を待たずに切断として扱う |
 | `Origin` の付いた WebSocket の接続の要求 | 断る |
-| subprotocol が違う、text のメッセージ、一つのメッセージに二つのフレーム | 断るか、接続を切る |
+| subprotocol が違う（`ludiars-service.3` を含む）、text のメッセージ、一つのメッセージに二つのフレーム | 断るか、接続を切る |
 | 宛先が `ws://` | つながない |
 | つながれた側が `request` を出す | つないだ側が処理し、応答を返す |
 | 両端が同じ `requestId` の `request` を同時に出す | それぞれの応答が、自分の要求に対応する |
@@ -543,9 +594,11 @@ HTTP の道具 (curl、proxy のログ) では中身を確かめられず、フ�
 | A は B を呼んでよいが、B は A を呼んでよくない。B が、A の張った接続で A を呼ぶ | A は契約の権限の error を返す |
 | 接続中に、相手の鍵を認めなくする | その接続を切る |
 | `request`、`response`、`error`、`push` をそれぞれ送る | 送信した `body` が、種別ごとの配置で符号化した非圧縮の bytes 列と一致する |
-| `length` が上限を超えるフレーム | `body` を読まずに接続を切る |
-| `length` が 5 未満のフレーム | 接続を切る |
-| 未知の `kind` | 接続を切る |
+| `length` が非正規 2 B (`0x8000..0x807F`)、種別最小値未満（チャンク `L<9`、`ping/pong` `L!=4` 等）、または `32,765` 超 (`0xFFFE/FFFF`) | `body` を読まずに接続を切る |
+| 未知の `base_kind`、予約 bit 非 0、`END_STREAM` 規約違反、末尾 `crc8` 不一致 | 業務処理せず接続を切る |
+| 1 チャンク完結、最小長未満の非最終チャンク、チャンク ID 重複・サイクル、同一 `(dirBit, firstId)` への進行中割込（`push` によるチャンク `response` 追い越し等） | 接続を切る |
+| `frameBudget` を超える論理メッセージ（例: 64 KiB〜1 MiB）を分割送信する | ローカル局所 `nextId` でチャンク送受信し、全チャンク完了後に 1 つの論理メッセージとして再構築・検証する |
+| `GOAWAY` の送受信と ID 枯渇ウォーターマーク到達 | 新規要求を新接続へ切り替え、既存接続は未完応答/push を排出してから閉じる |
 | 長さの field が残りの bytes 数を超える `request` | `TRANSPORT_MALFORMED`。接続は保つ |
 | `params` が CBOR として読めない、または同じ key を二度持つ `request` | `TRANSPORT_MALFORMED`。接続は保つ |
 | `params` に浮動小数点数、byte string、tag のどれかを含む `request` | `TRANSPORT_MALFORMED` |
@@ -553,11 +606,10 @@ HTTP の道具 (curl、proxy のログ) では中身を確かめられず、フ�
 | 資格情報を検証できず、`params` が不正な CBOR である `request` | 契約の認証の error。`params` を解釈しない |
 | `flags` の最下位以外の bit が立った `error` | 呼ぶ側は `retryable` だけを読み、残りを読まない |
 | 呼ぶ側が知らない `code` の `error` | 成功として扱わない。`retryable` だけで再実行せず、操作の状態契約も確認する |
-| 「例」の 36 bytes の `request` | `operation` `0x0101`、`contractVersion` 1、`params` の `projectId` が `demo` と読める |
+| 「例」の 32 bytes の `request`（`CRC-8/AUTOSAR`） | `operation` `0x0101`、`contractVersion` 1、`params` の `projectId` が `demo` と読める |
 | 提供していない `operation` | `TRANSPORT_OPERATION_UNKNOWN` |
-| 待っていない `requestId` の `push` が届く | 捨てる。接続は保つ |
-| 出していない `requestId` の `response` が届く | 接続を切る |
-| 待つのをやめた要求の `response` が遅れて届く | 捨てる。接続は保つ |
+| 自分が出していない、または `END_STREAM=1` 終端済みの `requestId` の `response` / `error` / `push` が届く | 接続を切る |
+| 待つのをやめた要求の `response` / `push` が遅れて届く | 捨てる。`END_STREAM=1` 到達まで ID を再利用せず、到達後に解放して接続を保つ |
 | `pending` で答えられた要求の `requestId` を、続きを待つ間に別の要求で使う | 受け取った側は接続を切る |
 | 同じ起動要求に対する択一例（Ready 確認済み） | 起動依頼と起動結果、準備確認の依頼と Ready の回答を含む全トレースを、`chainState` が `succeeded` の応答で一度だけ返す。`push` を送らない |
 | 同じ起動要求に対する択一例（起動後、準備確認の回答を待つ間に規定時間に到達） | 起動依頼と起動結果、準備確認の依頼と未観測の res を含むそこまでの全トレースを、`chainState` が `pending` の応答で返す。Ready になったら、変わった単位と `succeeded` を `push` で一度送る |
