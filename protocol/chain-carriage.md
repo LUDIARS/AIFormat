@@ -115,8 +115,10 @@ error は次の形とする。`code` は `CHAIN_CONFLICT` のような名前、`
 | `chain.push` | サービス → 画面 | `requestId, envelope` |
 | `chain.error` | サービス → 画面 | `requestId, code, retryable, message` |
 
-- 届け先、`requestId` の使い回し、捨てる push、切断の後の読み直しは、サービス間 transport の
+- 届け先、`requestId` の使い回し、切断の後の読み直しは、サービス間 transport の
   [`push`](service-transport.md#push) と同じとする。
+- 待っていない `requestId` の push は、出していない番号でも終わった番号でも捨て、接続は保つ。サービス間 transport のように
+  切らない。画面の番号は 16 bit に限られず、使い回さずに済むためである。
 - **画面は、HTTPS の応答が `pending` なら、つないである WebSocket に `chain.read` を送る。** 以後の続きは push で届く。
   チェーンの開始は HTTPS だけとし、WebSocket では受けない。表に無い `chain.` の種別が届いたら、接続を切る。
 - 接続の始めに、`Origin` と利用者を確かめる。利用者の証明が失効したら接続を切る。

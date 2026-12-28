@@ -8,7 +8,7 @@
 
 | 文書 | 当事者 | 内容 | 状態 |
 |---|---|---|---|
-| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。同じ PC は共有メモリ、別の PC は WebSocket (wss)。どちらも TLS 1.3 の相互認証で相手を確かめ、一本の接続を両端が使う。バイナリのフレーム、要求ごとの資格情報、`pending` の続きを送る `push`、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
+| [`service-transport.md`](./service-transport.md) | 契約をサービス間で運ぶすべてのサービス | サービス間の要求と応答を運ぶ土台。同じ PC は IPC (両端が許せば共有メモリ)、別の PC は WebSocket (wss)。どちらも TLS 1.3 の相互認証で相手を確かめ、一本の接続を両端が使う。バイナリのフレーム、要求ごとの資格情報、`pending` の続きを送る `push`、Cernere との常時セッション。operation と error の番号は本書の「番号の割り当て」 | planned |
 | [`stateful-process-chain.md`](./stateful-process-chain.md) | チェーンで答える操作を持つすべてのサービスと、その呼び出し元 | ステートフルプロセスチェーン。仕事を並列で有限階層の木に分け、単位ごとに状態と結果を返す。規定時間を過ぎたら `pending` で答え、続きを push で送る | planned |
 | [`chain-carriage.md`](./chain-carriage.md) | 画面や子プロセスとの間でチェーンを運ぶサービス | 封筒を JSON で運ぶ形。HTTPS で始めて WebSocket で続きを受ける、子プロセスが一行ずつ書く | planned |
 | [`service-operations.md`](./service-operations.md) | Concordia、機能を提供するサービス | 運営エンジンがサービスの機能を聞き、実行を頼み、状態と結果を読み、取り消す共通の 5 操作。実行はチェーンで答える | planned |
