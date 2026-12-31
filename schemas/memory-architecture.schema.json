@@ -115,7 +115,8 @@
                 }
               }
             }
-          }
+          },
+          "uniqueItems": true
         },
         "usage": {
           "type": "string",
@@ -199,7 +200,6 @@
           "ends",
           "identity",
           "hold",
-          "moves",
           "mutability",
           "copy",
           "access",
@@ -336,7 +336,6 @@
             "required": [
               "space",
               "bytes",
-              "setting",
               "full",
               "usage"
             ],
@@ -360,7 +359,7 @@
                     "integer",
                     "null"
                   ],
-                  "minimum": 1
+                  "minimum": 0
                 }
               },
               "setting": {
@@ -389,6 +388,25 @@
               "fragmentation": {
                 "type": "string",
                 "minLength": 1
+              }
+            },
+            "if": {
+              "properties": {
+                "full": {
+                  "const": "grow"
+                }
+              },
+              "required": [
+                "full"
+              ]
+            },
+            "then": {
+              "properties": {
+                "bytes": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
               }
             }
           },
@@ -504,7 +522,6 @@
             "additionalProperties": false,
             "required": [
               "set",
-              "false_sharing",
               "basis"
             ],
             "properties": {
@@ -669,7 +686,6 @@
                   "against",
                   "means",
                   "plaintext",
-                  "key",
                   "erase"
                 ],
                 "properties": {
@@ -702,6 +718,26 @@
                     "type": "string",
                     "minLength": 1
                   }
+                },
+                "if": {
+                  "properties": {
+                    "means": {
+                      "contains": {
+                        "enum": [
+                          "encrypt",
+                          "authenticate"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "means"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "key"
+                  ]
                 }
               }
             ]
@@ -1169,14 +1205,7 @@
             "then": {
               "required": [
                 "cache"
-              ],
-              "properties": {
-                "layout": {
-                  "required": [
-                    "simd"
-                  ]
-                }
-              }
+              ]
             }
           },
           {
@@ -1206,6 +1235,11 @@
                         },
                         "required": [
                           "by"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "publish"
                         ]
                       }
                     ]
@@ -1362,9 +1396,37 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "secrecy": {
+                  "type": "object",
+                  "properties": {
+                    "means": {
+                      "maxItems": 0
+                    }
+                  },
+                  "required": [
+                    "means"
+                  ]
+                }
+              },
+              "required": [
+                "secrecy"
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
           }
         ]
-      }
+      },
+      "uniqueItems": true
     }
   },
   "allOf": [
@@ -1428,6 +1490,51 @@
               "required": [
                 "budget"
               ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "gaps": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "not": {
+                        "properties": {
+                          "limits": {
+                            "required": [
+                              "total"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "basis": {
+                          "const": "undecided"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             }
           }
         }
