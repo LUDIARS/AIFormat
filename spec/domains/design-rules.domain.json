@@ -1,6 +1,6 @@
 {
   "name": "design-rules",
-  "description": "LUDIARS 全リポジトリ共通の設計ルール (RULE*)、作業の枠組み (HARNESS)、仕様・API 定義書・認証・ハンドブック・Cc ハーネス・知識カード (LKF)・C++ のメモリ運用・契約・精度の書式 (FORMAT_*) の本文、論文カードを作るスキル (skills/lkf-paper-card)、セキュリティ方針の計画文書を所有する。C++ の規約 (cpp-coding-rules)、UX の書式 (core-domain-ux)、レビューの書式 (review-format)、サービス間の契約 (service-protocol) は所有しない。",
+  "description": "LUDIARS 全リポジトリ共通の設計ルール (RULE*)、作業の枠組み (HARNESS)、仕様・API 定義書・認証・ハンドブック・Cc ハーネス・知識カード (LKF)・C++ のメモリ運用・契約・精度の書式 (FORMAT_*) の本文、論文カードを作るスキル (skills/lkf-paper-card)、メモリ戦略と最適化を対話で進めるスキル (skills/memory-strategy-dialogue・skills/optimization-dialogue)、セキュリティ方針の計画文書を所有する。C++ の規約 (cpp-coding-rules)、UX の書式 (core-domain-ux)、レビューの書式 (review-format)、サービス間の契約 (service-protocol) は所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
@@ -23,7 +23,7 @@
       "pathPattern": "(^|/)spec/plan/2026-11-08-security-policy-gaps\\.md$"
     },
     {
-      "pathPattern": "(^|/)skills/lkf-paper-card/"
+      "pathPattern": "(^|/)skills/(lkf-paper-card|memory-strategy-dialogue|optimization-dialogue)/"
     }
   ],
   "specRefs": [
