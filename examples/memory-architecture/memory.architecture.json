@@ -1,6 +1,40 @@
 {
   "version": 1,
   "service": "example",
+  "budget": {
+    "tiers": [
+      {
+        "name": "mobile",
+        "limits": {
+          "cpu": 67108864,
+          "gpu": 134217728
+        },
+        "basis": "designed",
+        "reason": "RAM 2 GB の端末で、OS とゲーム本体の残りから割り当てた"
+      },
+      {
+        "name": "desktop",
+        "limits": {
+          "cpu": 268435456,
+          "gpu": 536870912
+        },
+        "basis": "designed",
+        "reason": "VRAM 4 GB の環境で、ほかの描画と分け合う"
+      }
+    ],
+    "usage": "MemoryReport::snapshot が、領域ごとの使用量と最大値を返す",
+    "over": "テクスチャの詳しさを下げ、次にデカールを減らす。フレームの作業用は減らさない",
+    "gaps": []
+  },
+  "platform": {
+    "cpus": [
+      "x86-64 (AVX2)",
+      "arm64 (NEON)"
+    ],
+    "cache": "行 64 B、L1D 32 KiB、L2 512 KiB を最小の想定とする。L3 は当てにしない",
+    "simd": "幅 8 (AVX2) と 4 (NEON)。無い環境ではスカラで同じ結果を出す",
+    "basis": "designed"
+  },
   "regions": [
     {
       "name": "frame-scratch",
@@ -16,13 +50,48 @@
       "moves": [],
       "mutability": "borrower",
       "copy": "bits",
-      "threads": "owner",
       "access": "frame",
       "align": 16,
       "budget": {
-        "limit": "4 MiB",
-        "setting": "arena_bytes"
+        "space": "cpu",
+        "bytes": {
+          "mobile": 4194304,
+          "desktop": 16777216
+        },
+        "setting": "arena_bytes",
+        "full": "refuse",
+        "usage": "FrameArena::used",
+        "fragmentation": "起きない。まとめて巻き戻す"
       },
+      "placement": {
+        "residency": "on-memory",
+        "why": "毎フレーム書き直すので、読み直す元が無い",
+        "pages": "起動時に全部触り、初回のページフォルトをフレームの外で済ませる"
+      },
+      "layout": {
+        "form": "opaque",
+        "order": "sequential",
+        "simd": "先頭を 16 B にそろえる。中の並びは使う側が決める"
+      },
+      "cache": {
+        "set": "1 回に使うのは 256 KiB まで",
+        "level": "l2",
+        "false_sharing": "1 つのスレッドだけが使う",
+        "basis": "designed"
+      },
+      "secrecy": "none",
+      "faults": [
+        "poison",
+        "asan"
+      ],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "mutable",
+          "by": "thread",
+          "how": "ゲームのスレッドだけが触る"
+        }
+      ],
       "reason": "1 フレームの作業用。個別に消す手間を無くすため、まとめて終わらせる。書くのは借りた側だけ",
       "gaps": []
     },
@@ -40,8 +109,44 @@
       "moves": [],
       "mutability": "owner",
       "copy": "none",
-      "threads": "owner",
       "access": "frame",
+      "budget": {
+        "space": "cpu",
+        "bytes": {
+          "mobile": 2097152,
+          "desktop": 8388608
+        },
+        "setting": "max_actors",
+        "full": "refuse",
+        "usage": "ActorPool::size",
+        "fragmentation": "起きない。1 個の大きさが同じ"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "毎フレーム全部を更新する"
+      },
+      "layout": {
+        "form": "soa",
+        "order": "sequential",
+        "simd": "位置と速度は幅 8 で回し、端数はスカラで処理する",
+        "hot": "位置・速度・番号。名前と見た目は別の列"
+      },
+      "cache": {
+        "set": "1 回に 1024 体。位置と速度で 24 KiB",
+        "level": "l1",
+        "false_sharing": "分担の境目を 16 体の倍数にし、同じ行を 2 つのスレッドが書かない",
+        "basis": "designed"
+      },
+      "secrecy": "none",
+      "faults": [],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "mutable",
+          "by": "thread",
+          "how": "ゲームのスレッドだけが触る"
+        }
+      ],
       "reason": "弾や AI が相手の番号を持ち続ける。相手が先に消えるのは普通の出来事なので、使う前に確かめる",
       "gaps": []
     },
@@ -59,8 +164,51 @@
       "moves": [],
       "mutability": "frozen",
       "copy": "none",
-      "threads": "read-shared",
       "access": "frame",
+      "budget": {
+        "space": "cpu",
+        "bytes": {
+          "mobile": 1048576,
+          "desktop": 1048576
+        },
+        "setting": null,
+        "full": "abort",
+        "usage": "起動時の大きさを MemoryReport に記録する"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "小さく、いつでも読む"
+      },
+      "layout": {
+        "form": "soa",
+        "order": "random",
+        "simd": "使わない"
+      },
+      "cache": {
+        "set": "よく引く表は 8 KiB",
+        "level": "l1",
+        "false_sharing": "読むだけなので起きない",
+        "basis": "designed"
+      },
+      "secrecy": {
+        "against": "メモリを書き換えて数値を変える利用者",
+        "means": [
+          "authenticate"
+        ],
+        "plaintext": "起動から終わりまで。読むだけなら見られてよい",
+        "key": "検査用の公開鍵を持つ。署名の鍵は配布物に入れない",
+        "erase": "要らない"
+      },
+      "faults": [
+        "guard-page"
+      ],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "immutable",
+          "publish": "起動時に作り終えてから、ほかのスレッドを始める"
+        }
+      ],
       "reason": "起動時に読み、以後は変えない。どのスレッドからも同じ値が読める",
       "gaps": []
     },
@@ -80,8 +228,47 @@
       ],
       "mutability": "owner",
       "copy": "none",
-      "threads": "owner",
       "access": "event",
+      "budget": {
+        "space": "gpu",
+        "bytes": {
+          "mobile": 33554432,
+          "desktop": 134217728
+        },
+        "setting": "decal_pool_bytes",
+        "full": "evict",
+        "usage": "DecalSlots::used_bytes",
+        "fragmentation": "大きさを 3 種類に分け、種類ごとに置き場を持つ"
+      },
+      "placement": {
+        "residency": "streaming",
+        "why": "同時に見える数より、置ける数のほうが多い",
+        "stream": {
+          "unit": "デカール 1 枚",
+          "load": "見える範囲に入る前に、別スレッドで読む",
+          "evict": "見えていない物を、使っていない時間が長い順に消す"
+        },
+        "memory": "device-local。staging から写す"
+      },
+      "sharing": [
+        {
+          "what": "読み込みの完了の印",
+          "kind": "atomic",
+          "order": "読み込みのスレッドが release で書き、描画のスレッドが acquire で読む"
+        },
+        {
+          "what": "置き場の中身",
+          "kind": "mutable",
+          "by": "handoff",
+          "how": "完了の印を境に、読み込みのスレッドから描画のスレッドへ渡す"
+        }
+      ],
+      "barrier": {
+        "gpu": "写した後、シェーダが読む前にバリアを置く",
+        "reclaim": "GPU が読み終えたフレームの後に、置き場を返す"
+      },
+      "secrecy": "none",
+      "faults": [],
       "reason": "数が少なく、消すのは演出の終わりだけ",
       "gaps": [
         {
