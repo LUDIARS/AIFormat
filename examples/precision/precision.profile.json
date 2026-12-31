@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "profiles": {
+    "mobile": {
+      "grass_sway": { "math": "low", "every": 4 },
+      "rope_sag": { "math": "medium", "every": 1 }
+    },
+    "desktop": {
+      "grass_sway": { "math": "medium", "every": 1 }
+    }
+  }
+}
