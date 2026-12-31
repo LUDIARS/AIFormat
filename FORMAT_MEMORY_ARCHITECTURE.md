@@ -54,6 +54,7 @@ C++ のサービスが、自分のメモリを**どう運用するか**を先に
 | `sharing` | 必須 | 変数のまとまりごとの、共有のパターン。`immutable`・`mutable`・`atomic` (§6) |
 | `barrier` | スレッドをまたぐか GPU で必須 | GPU との同期と、消してよい時 (§6) |
 | `secrecy` | 必須 | 守る物が無ければ `none` (§7) |
+| `precision` | 任意 | 粗く持ってよい列。書かなければ厳密とみなす ([FORMAT_PRECISION.md](./FORMAT_PRECISION.md)) |
 | `faults` | 必須 | 壊れた使い方を見つける仕掛け。`poison` (解放後に塗りつぶす)、`guard-page` (触れないページを置く、読むだけにする)、`asan` (ASan に知らせる)、`canary` (前後に目印を置く) の配列。無ければ `[]` |
 | `reason` | 必須 | なぜこの運用か。`explicit` では、追跡が重いと判断した根拠も書く |
 | `gaps` | 必須 | 宣言や規約に合っていない所。`what` (何が) と `plan` (どうするか)。無ければ `[]` |

@@ -345,6 +345,7 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
 | API 定義書 | [`FORMAT_API.md`](./FORMAT_API.md) |
 | C++ のメモリの運用の宣言 | [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) |
 | C++ の契約ファイル | [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) |
+| C++ の精度の宣言 | [`FORMAT_PRECISION.md`](./FORMAT_PRECISION.md) |
 | 認証記法 | [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) |
 | レビュー(見るとき) | [`REVIEW.md`](./REVIEW.md) |
 
