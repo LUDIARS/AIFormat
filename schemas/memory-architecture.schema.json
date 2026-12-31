@@ -72,6 +72,13 @@
                       "null"
                     ],
                     "minimum": 1
+                  },
+                  "total": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
                   }
                 },
                 "minProperties": 1
