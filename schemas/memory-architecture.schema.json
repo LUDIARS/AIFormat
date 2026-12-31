@@ -434,10 +434,6 @@
                   }
                 }
               },
-              "memory": {
-                "type": "string",
-                "minLength": 1
-              },
               "pages": {
                 "type": "string",
                 "minLength": 1
@@ -471,8 +467,7 @@
             "additionalProperties": false,
             "required": [
               "form",
-              "order",
-              "simd"
+              "order"
             ],
             "properties": {
               "form": {
@@ -748,6 +743,116 @@
           "reason": {
             "type": "string",
             "minLength": 8
+          },
+          "gpu": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "heap",
+              "flow",
+              "path",
+              "stride",
+              "alias"
+            ],
+            "properties": {
+              "heap": {
+                "type": "string",
+                "enum": [
+                  "device-local",
+                  "upload",
+                  "device-upload",
+                  "readback",
+                  "transient",
+                  "undecided"
+                ]
+              },
+              "flow": {
+                "type": "string",
+                "enum": [
+                  "cpu-to-gpu",
+                  "gpu-only",
+                  "gpu-to-cpu"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stride": {
+                "type": "string",
+                "minLength": 1
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mirror": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "const": "transient"
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "gpu-only"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "const": "readback"
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "gpu-to-cpu"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "enum": [
+                        "upload",
+                        "device-upload"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "cpu-to-gpu"
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "allOf": [
@@ -1021,9 +1126,57 @@
             },
             "then": {
               "required": [
-                "layout",
-                "cache"
+                "layout"
               ]
+            }
+          },
+          {
+            "if": {
+              "allOf": [
+                {
+                  "properties": {
+                    "access": {
+                      "enum": [
+                        "frame"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "access"
+                  ]
+                },
+                {
+                  "properties": {
+                    "budget": {
+                      "properties": {
+                        "space": {
+                          "enum": [
+                            "cpu"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "space"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "budget"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "required": [
+                "cache"
+              ],
+              "properties": {
+                "layout": {
+                  "required": [
+                    "simd"
+                  ]
+                }
+              }
             }
           },
           {
@@ -1135,18 +1288,47 @@
             },
             "then": {
               "required": [
-                "barrier"
+                "barrier",
+                "gpu"
               ],
               "properties": {
                 "barrier": {
                   "required": [
                     "gpu"
                   ]
-                },
-                "placement": {
+                }
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "gpu"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "gpu": {
+                  "properties": {
+                    "heap": {
+                      "const": "undecided"
+                    }
+                  },
                   "required": [
-                    "memory"
+                    "heap"
                   ]
+                }
+              },
+              "required": [
+                "gpu"
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
                 }
               }
             }
