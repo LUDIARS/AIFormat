@@ -247,8 +247,14 @@
           "unit": "デカール 1 枚",
           "load": "見える範囲に入る前に、別スレッドで読む",
           "evict": "見えていない物を、使っていない時間が長い順に消す"
-        },
-        "memory": "device-local。staging から写す"
+        }
+      },
+      "gpu": {
+        "heap": "device-local",
+        "flow": "cpu-to-gpu",
+        "path": "staging に書き、転送のキューで写す",
+        "stride": "画像。圧縮した形式のまま送る",
+        "alias": "しない"
       },
       "sharing": [
         {
