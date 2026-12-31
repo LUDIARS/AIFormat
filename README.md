@@ -31,7 +31,8 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 ## レビュー (見るとき)
 
 - [`REVIEW.md`](./REVIEW.md) — レビュー全体の入口
-- [`prompt/`](./prompt/) — 実行プロンプト集 (フルレビュー / PR 差分レビュー / 仕様欠落検知・spec 自動生成)
+- [`prompt/`](./prompt/) — 実行プロンプト集 (フルレビュー / PR 差分レビュー / 仕様欠落検知・spec 自動生成 / 任せた設計・実装をゴールまで進めさせる)
+- [`skills/goal-completion/`](./skills/goal-completion/SKILL.md) — 任せた設計・実装をゴールまで進めさせる手順 (着手時・区切りごと・返す前にすることと報告の形)。理由と判断は [`prompt/GOAL_COMPLETION.md`](./prompt/GOAL_COMPLETION.md)
 - [`script_design/`](./script_design/) — 機械解析スクリプトの設計 (ローカル検証ゲート / Anatomia 計装の振り分けと検知ロジック)
 - [`scripts/LEAK_CHECKER.md`](./scripts/LEAK_CHECKER.md) — ローカル漏洩走査と GitHub public/private 境界監査
 - [`scripts/REPOSITORY_RESET.md`](./scripts/REPOSITORY_RESET.md) — 公開リポジトリの履歴の打ち直し (旧リポジトリを非公開の控えにし、同名で作り直す)。
