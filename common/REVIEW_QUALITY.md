@@ -42,7 +42,7 @@ unit / integration / E2E のレベル別にテストの有無と実効性を評�
 - [ ] モック・スタブが現実の挙動からドリフトしていないか (contract test 等)
 - [ ] 実装前に Anatomia の `test-suggestions` を入力として Augur でテストを計画し、実装とテストを同じ変更単位に入れているか (RULE_TEST §2)
 - [ ] C++ のテストの部品がリポに 1 つか。新しいテストがその部品で書かれ、今ある独自 main のテストも含めて CTest に登録されているか (RULE_CODE_CPP §C3.1・§C3.2)
-- [ ] C++ の契約が [`FORMAT_CONTRACT.md`](../FORMAT_CONTRACT.md) の形で 1 か所だけに書かれ、Augur の今の形と Lorica の両方に同じ条件が無いか。「Augur 契約済み」は差し込み済みかつ観測済みのものだけか (RULE_CODE_CPP §C3.12)
+- [ ] C++ の契約が [`FORMAT_CONTRACT.md`](../FORMAT_CONTRACT.md) の形で 1 か所だけに書かれ、Augur の今の形と Lorica の両方に同じ条件が無いか。`checked` の参照は失効を通常入力として本体と結果まで検査するか。「Augur 契約済み」は差し込み済みかつ観測済みのものだけか (RULE_CODE_CPP §C3.12)
 - [ ] 計画からテストを減らした場合、その理由を PR 説明に残しているか (RULE_TEST §2)
 - [ ] 変更種別に応じた既存テストが `kinds` で選別・実行され、回帰が green か (RULE_TEST §4)
 - [ ] C++ では [`RULE_CODE_CPP.md`](../cpp/RULE_CODE_CPP.md) §C3 (登録テスト 4 件と `ctest-asan-ubsan`・sanitizer preset・fuzz_corpus・決定性の bit 一致)・§C6.8 (永続化の後方互換 fixture と失敗注入)・§C7.2〜§C7.4 (ロジック層の乱数・時刻・浮動小数) を満たすか (担保マトリクスの QA 行)
