@@ -94,6 +94,25 @@
               "reason": {
                 "type": "string",
                 "minLength": 1
+              },
+              "ram_fraction": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "if": {
+              "required": [
+                "ram_fraction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "limits": {
+                  "required": [
+                    "total"
+                  ]
+                }
               }
             }
           }
