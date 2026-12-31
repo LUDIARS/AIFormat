@@ -109,6 +109,8 @@ Checks:
   - bugprone-dangling-handle
   #   (19+) const T& 引数をそのまま返して一時オブジェクトを指す。18 以前には無い。
   - bugprone-return-const-ref-from-parameter
+  # §C6.11 移した後の変数を読まない
+  - bugprone-use-after-move
 
   # ---------------------------------------------------------------- C8 API の形・命名・依存の衛生
   # §C8.1 命名 (規則は CheckOptions の readability-identifier-naming.*)

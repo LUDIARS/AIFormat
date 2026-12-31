@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "service": "example",
+  "regions": [
+    {
+      "name": "frame-scratch",
+      "domain": "rendering",
+      "files": [
+        "src/frame/arena.cpp"
+      ],
+      "lifetime": "batch",
+      "owner": "FrameArena",
+      "ends": "FrameArena::reset (フレームの始め)",
+      "identity": "none",
+      "hold": "batch",
+      "moves": [],
+      "mutability": "borrower",
+      "copy": "bits",
+      "threads": "owner",
+      "access": "frame",
+      "align": 16,
+      "budget": {
+        "limit": "4 MiB",
+        "setting": "arena_bytes"
+      },
+      "reason": "1 フレームの作業用。個別に消す手間を無くすため、まとめて終わらせる。書くのは借りた側だけ",
+      "gaps": []
+    },
+    {
+      "name": "actors",
+      "domain": "gameplay",
+      "files": [
+        "src/actor/pool.cpp"
+      ],
+      "lifetime": "pool",
+      "owner": "ActorPool",
+      "ends": "ActorPool::destroy",
+      "identity": "generation",
+      "hold": "checked",
+      "moves": [],
+      "mutability": "owner",
+      "copy": "none",
+      "threads": "owner",
+      "access": "frame",
+      "reason": "弾や AI が相手の番号を持ち続ける。相手が先に消えるのは普通の出来事なので、使う前に確かめる",
+      "gaps": []
+    },
+    {
+      "name": "tuning-tables",
+      "domain": "gameplay",
+      "files": [
+        "src/tuning/tables.cpp"
+      ],
+      "lifetime": "static",
+      "owner": "Tuning",
+      "ends": "プロセスの終わり",
+      "identity": "none",
+      "hold": "free",
+      "moves": [],
+      "mutability": "frozen",
+      "copy": "none",
+      "threads": "read-shared",
+      "access": "frame",
+      "reason": "起動時に読み、以後は変えない。どのスレッドからも同じ値が読める",
+      "gaps": []
+    },
+    {
+      "name": "decal-slots",
+      "domain": "rendering",
+      "files": [
+        "src/decal/slots.cpp"
+      ],
+      "lifetime": "pool",
+      "owner": "DecalSlots",
+      "ends": "DecalSlots::remove",
+      "identity": "index",
+      "hold": "checked",
+      "moves": [
+        "grow"
+      ],
+      "mutability": "owner",
+      "copy": "none",
+      "threads": "owner",
+      "access": "event",
+      "reason": "数が少なく、消すのは演出の終わりだけ",
+      "gaps": [
+        {
+          "what": "空いた番号を使い回すので、消した後の番号が次の物を指す",
+          "plan": "番号に世代を足す"
+        }
+      ]
+    }
+  ]
+}

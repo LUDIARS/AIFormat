@@ -47,6 +47,8 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`FORMAT_LKF_CARD.md`](./FORMAT_LKF_CARD.md) — LKF に入れる論文カードの原文（Markdown）の雛形と、取得役の書き方
 - [`skills/lkf-paper-card/`](./skills/lkf-paper-card/SKILL.md) — 論文カードを雛形どおりに作る手順と決め方 (Grok など外部の取得役に貼って渡す)
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
+- [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) — C++ のメモリの運用の宣言 (領域ごとの寿命、番号、持ち続けてよいか、変えられる人)。記入例は [`examples/memory-architecture/`](./examples/memory-architecture/memory.architecture.json)、形の検査は [`schemas/`](./schemas/memory-architecture.schema.json)
+- [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) — C++ の契約ファイル `_cnt.hpp` の書式 (試験・観測・動作前の検証で共用する)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)

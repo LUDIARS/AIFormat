@@ -458,11 +458,13 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 関係: RULE_CODE §16 の具体化
 - **§C3.12 Augur の扱い — 必須** (2026-12-25 に C++ の登録を許可): 受け入れ条件 (acceptance criterion) が動いているときに守られたかを**記録する**契約は、
   C++ の関数も `augur.contracts.json` に登録し、Augur の `contract-wrap` で差し込む。
-  - (1) **§C5.9 の Lorica の契約との分担**: プログラムが正しければ必ず成り立つ条件 (破れたら止める) は Lorica、受け入れ条件の観測 (破れても止めずに記録し、
-    `augur contracts report` で集計する) は Augur で書く。同じ条件を両方に書かない。型で表せる契約は、どちらより先に §C1 の concept と `static_assert` で表す。
+  - (1) **§C5.9 の Lorica の契約との分担** (2026-12-31 に改定): 条件は Lorica の契約で 1 回だけ書き、Augur はそれを観測する。止めるか記録するかは、
+    条件の書き方ではなく評価方式と使い道で決める。ファイルの形は [FORMAT_CONTRACT.md](../FORMAT_CONTRACT.md) に従う。
+    Augur がこの形を読めるようになるまでは、観測が要る受け入れ条件だけを今の形 (`<name>.contract.hpp` の `augur::predicates`) で登録し、
+    同じ条件を Lorica 側に書かない。型で表せる契約は、どちらより先に §C1 の concept と `static_assert` で表す。
   - (2) **差し込みは道具に任せる**: `augur inject apply --rule contract-wrap` が書いた行 (`augur-inject` の印が付く) と、`augur contracts runtime sync` が写した
     `contract_runtime.hpp` は手で直さない。直すときは Augur の雛形を直して写し直す。写しは Augur が正本を持つので、§C8.2 の「同じ役割のものを作らない」には当たらない。
-  - (3) **条件の関数**は `<name>.contract.hpp` に置き、副作用を書かない (観測するだけで、止めない・値を変えない)。
+  - (3) **今の形の条件の関数**は `<name>.contract.hpp` に置き、副作用を書かない (観測するだけで、止めない・値を変えない)。
   - (4) **差し込めない関数**: 本体の無い宣言、コンストラクタとデストラクタ、`constexpr` / `consteval`、coroutine、可変長引数とパラメータパック、名前の無い引数、
     後置の戻り値型が無い `auto`。これらは登録せず、中の処理を普通の関数に切り出して登録するか、gtest の契約テストで確かめる。
   - (5) **「Augur 契約済み」と報告してよいのは**、`augur inject check --strict` で差し込み済み、かつ `augur contracts report` でその契約が
@@ -675,7 +677,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   | 事後条件 (戻り値) | `return LORICA_POST_RETURN(expr, r, cond);` | `post(r: cond)` | `return` 文 |
   | 事後条件 (状態) | `LORICA_POST(cond)` | `post(cond)` | 条件に見せない局所変数より前 (スコープを正常に抜けるときに検査される) |
   | 途中の条件 | `LORICA_CONTRACT_ASSERT(cond)` | `contract_assert(cond)` | 本体の途中 |
-  | 外から被せる契約 | `LORICA_CONTRACT(callable).pre(...).post(...)` | 対応する形は無い | 被せる側のファイル (呼び出し側・テスト。`<lorica/contract_overlay.hpp>`) |
+  | 外から被せる契約 | `LORICA_CONTRACT(callable).pre(...).post(...)` | 対応する形は無い | `contracts/<対象>_cnt.hpp` ([FORMAT_CONTRACT.md](../FORMAT_CONTRACT.md)。`<lorica/contract_overlay.hpp>`) |
 
   - (1) **契約を前提に書き、DDD を守る** (2026-12-24 指示): ドメインの不変条件と関数の前提は、そのドメイン (§C8.7) の型と関数の契約として 1 箇所に書く。
     呼び出される側は契約が成り立つ前提で本体を書き、契約で表明した条件を本体や呼び出しの途中で検査し直さない
@@ -774,6 +776,24 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   - 根拠: 2026-12-24 のユーザ指示。
   - 担保: [gate — `-Wnull-dereference` (§C4.3)、Praesidium の native 解析 (`clang --analyze` の null 逆参照の検査)。memory — (1) と (4) の型と検査の置き場所はレビュー]
   - 関係: §C6.2 と RULE_CODE §19 の具体化
+- **§C6.10 メモリの運用を先に宣言する — 必須** (2026-12-31 指示): C++ のリポは、直下に `memory.architecture.json` を置き、外から指される物・使い回す物・
+  生成か破棄に決まりがある物を、領域ごとに宣言する。書式は [FORMAT_MEMORY_ARCHITECTURE.md](../FORMAT_MEMORY_ARCHITECTURE.md)。
+  - (1) 寿命は `scope` → `unique` → `shared` → `batch` → `pool` の順に検討し、上で済むなら下を使わない。追跡の負担が無視できない物は `explicit` とし、作る関数と消す関数を対にする。
+  - (2) フレームや非同期の処理をまたいで持つものは、ポインタではなく番号にする。使い回す番号には世代を付ける。
+  - (3) 領域を足す・寿命を変える PR では、同じ PR で宣言を直す。合っていない所は `gaps` に書く。
+  - (4) 追跡の実装は各リポが持つ。共通のライブラリを前提にしない。
+  - 根拠: 2026-12-31 のユーザ指示。`Ergo/include/ergo/math/pool.h` の `ObjectPool` は消した番号を使い回し、古い番号でも `alive()` が真になる。`Pictor` の `FrameAllocator` は `reset()` の後も古いポインタで読める。
+    どちらも塊の中の使い回しなので、ASan では検出できない (2026-12-31 に gcc 13 で確認)。
+  - 担保: [memory — 宣言と実装の一致はレビュー。形の検査は `schemas/memory-architecture.schema.json` で行えるが、各リポの gate は「未実装の担保」]
+  - 関係: §C6.1〜§C6.6 の前提
+- **§C6.11 変えない・狭くする・移す — 必須** (2026-12-31 指示): RULE_CODE §19 の const 既定を、C++ では次のように書く。**新しく書く行と変える行だけ**に適用し、既存の行を直すためだけの PR を求めない。
+  - (1) ローカル変数は `const` を既定とし、変えるものだけ外す。持ち主が外へ貸すときは `const T&` を既定とし、書き換えさせる口は別の関数に分ける。
+  - (2) 変数は、使う直前に、使う範囲の中で宣言する。
+  - (3) 所有権を渡すときは `std::move` を使う。渡した後の変数は、代入し直すまで使わない。
+  - (4) 大きい物と、資源を持つ物の写しは、呼び出し側に見えるようにする (コピーを `delete` し、`clone()` を用意する)。
+  - 根拠: 2026-12-31 のユーザ指示。C++ の `const` は、書かなければ付かず、ポインタの先は守らない。
+  - 担保: [gate — `bugprone-use-after-move` (§C9.3 の clang-tidy)。memory — (1)・(2)・(4) はレビュー。`const` の付け忘れの検査は「未実装の担保」]
+  - 関係: RULE_CODE §19 の具体化
 
 ## C7. リアルタイム処理と決定性
 
@@ -996,7 +1016,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 - **記憶** = 本書と cpp-conventions スキル。**規則表** = §C9.5 の `cpp-rules.mjs` を hook と `cpp-build-policy` の両方で適用 (変更集合の規則 §C2.12・§C3.5・§C3.8 は `cpp-build-policy` だけ。§C9.5 (1))。「—」は該当なし。
 - **REVIEW** 列の略号: CQ = `common/REVIEW_CODE_QUALITY.md` / VU = `common/REVIEW_VULNERABILITY.md` / VL = `local-app/REVIEW_VULNERABILITY_LOCAL.md` /
   DS = `common/REVIEW_DESIGN.md` / QA = `common/REVIEW_QUALITY.md` / H = harness 自体の検査 (REVIEW 行を持たない)。
-- memory だけで担保する規約は §C6.2 と §C4.11 (§C4.11 の gate は「未実装の担保」)。`check-rule-ids.mjs` が実装されるまでは §C2.11・§C9.1・§C9.2 も実質 memory だけ (「未実装の担保」)。
+- memory だけで担保する規約は §C6.2 と §C4.11 と §C6.10 (§C4.11 と §C6.10 の gate は「未実装の担保」)。`check-rule-ids.mjs` が実装されるまでは §C2.11・§C9.1・§C9.2 も実質 memory だけ (「未実装の担保」)。
 - Revisor への提案のうち Praesidium に入らなかったもの (§C1.8 の `LoadLibrary`、§C2.1 の追加関数、§C2.3 の optin.taint) と「未実装の担保」は担保に数えない。
   Praesidium に入った提案 (§C2.1 の `alloca` と幅の無い scanf、§C2.10 / §C3.6 の変更ヘッダの解析、§C6.4 の `cplusplus`) は担保に数える (「Revisor への提案」)。
   `[[clang::nonblocking]]` は推奨でゲート外。
@@ -1065,6 +1085,8 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C6.7 | 本文 | 規則表 (instance() を error で表示) | 規則表 | DS |
 | C6.8 | 本文 | 規則表 (trunc 直書き・remove_all) | 後方互換 fixture、失敗注入 CTest、規則表 | QA |
 | C6.9 | 本文 | — | -Wnull-dereference、Praesidium native | CQ |
+| C6.10 | 本文 | — | — (宣言の形の検査は未実装) | CQ |
+| C6.11 | 本文 | — | use-after-move | CQ |
 | C7.1 | 本文 | — | 確保回数 CTest | CQ |
 | C7.2 | 本文 (対象層の宣言) | 規則表 | 規則表 (ロジック層)、ゴールデン照合 | QA |
 | C7.3 | 本文 | 規則表 | 規則表 (ロジック層の `now()`) | QA |
@@ -1178,6 +1200,9 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
    それまでは未確認。
 9. 配布する構成の評価方式の検査 (§C5.9 (3)) — release の preset の target が `enforce` か `quick_enforce` であることを configure で確かめる。
    それまではレビューが担保する。
+10. メモリの宣言の検査 (§C6.10) — `memory.architecture.json` の形、領域の記録、関数をまたぐ借用を、各リポの登録テストで確かめる。
+    検査器は Augur に入れる計画で、2026-12-31 時点では試作だけがある。それまではレビューが担保する。
+11. `const` の付け忘れの検査 (§C6.11) — 変えた行だけを対象にする検査が要る。それまではレビューが担保する。
 
 ## 採らなかった論点
 
@@ -1186,7 +1211,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 - **浮動小数の比較は EXPECT_NEAR に限る**: 判定できず、FLOAT_EQ を ULP 比較へ変えると既存 194 件の意味が変わる。罠一覧 (§C3.1) に統合し、決定性は bit 一致 (§C3.11) で扱う。
 - **新規 .cpp を必ず Praesidium に登録する**: Praesidium が既に fail-closed で強制しており重複。
 - **ベンチを基準値と比べて PR の gate にする**: 共有ホストのゆらぎで不安定に落ちる。まずはゲートにしない参考レポートから。
-- **const 既定と misc-const-correctness**: RULE_CODE §19 と同内容で、check のノイズが既存ファイル全体の修正を強いる。
+- **misc-const-correctness を全体の gate にする**: check のノイズが既存ファイル全体の修正を強いる。const 既定は、新しく書く行と変える行だけを対象に §C6.11 で採った (2026-12-31)。
 - **ホットパスでの std::function 禁止**: 証拠の呼び出し頻度が低く実害が無い。要素単位の間接呼び出しは §C1.5 (ERGO_HOT 内のループ) で押さえる。
 - **praesidium.json 全体を自動生成し、全 TU のずれを gate で落とす**: compile_commands がプラットフォームや option で変わり不安定。Praesidium の fail-closed で足り、生成スクリプトは任意の道具に留める。変更 TU だけの照合は §C2.10 で行う。
 - **レイヤ順を CMake の依存グラフで gate にする**: Ergo には `ergo_<domain>` 間の依存が既に多数ある。order / allow の宣言は Ergo 側 spec/domains の課題。
@@ -1205,7 +1230,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   書いた時点に止めるのが最も安い。
 - Revisor の Praesidium は変更 TU と変更ヘッダを解析するが、インスタンス化されないテンプレートや taint は見ない。書く側の規則表・clang-tidy・sanitizer・fuzz でその外側を覆い、Praesidium の pass を過信しない。
 - ゲームのリプレイとサーバ照合は決定性が前提で、乱数・時計・浮動小数のどれか 1 つが漏れるとプラットフォームごとに結果が分かれる。決定性はテストで bit 一致を固定して初めて守れる。
-- AI は記憶した規約を忘れ、Codex にはフックが効かない。だから hook と gate が同じ規則表を使い、記憶だけの規約を §C6.2 と §C4.11 の 2 件に絞った (まだ実装していない担保は「未実装の担保」に分けて書く)。
+- AI は記憶した規約を忘れ、Codex にはフックが効かない。だから hook と gate が同じ規則表を使い、記憶だけの規約を §C6.2・§C4.11・§C6.10 の 3 件に絞った (まだ実装していない担保は「未実装の担保」に分けて書く)。
 
 ## 運用 (規約の所在と強制)
 
