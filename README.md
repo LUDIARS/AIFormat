@@ -49,7 +49,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`skills/memory-strategy-dialogue/`](./skills/memory-strategy-dialogue/SKILL.md) — メモリ戦略を対話で決め、`memory.architecture.json` にまとめる手順
 - [`skills/optimization-dialogue/`](./skills/optimization-dialogue/SKILL.md) — 最適化を、測定・仮説・変更・再測定の順に対話で進める手順
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
-- [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) — C++ のメモリの運用の宣言 (メモリ予算を最優先に、領域ごとの配置、CPU のキャッシュ、GPU の置き場所、共有の 3 パターン、秘匿、寿命、番号)。記入例は [`examples/memory-architecture/`](./examples/memory-architecture/memory.architecture.json)、形の検査は [`schemas/`](./schemas/memory-architecture.schema.json)
+- [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) — C++ のメモリの運用の宣言 (メモリ予算と安全・アクセスの条件、領域ごとの配置、CPU のキャッシュ、GPU の置き場所、共有の 3 パターン、秘匿、寿命、番号)。記入例は [`examples/memory-architecture/`](./examples/memory-architecture/memory.architecture.json)、形の検査は [`schemas/`](./schemas/memory-architecture.schema.json)
 - [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) — C++ の契約ファイル `_cnt.hpp` の書式 (試験・観測・動作前の検証で共用する)
 - [`FORMAT_PRECISION.md`](./FORMAT_PRECISION.md) — C++ で「精度が重要でない」値を型で宣言する書式。型の例は [`examples/precision/`](./examples/precision/loose.hpp)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
