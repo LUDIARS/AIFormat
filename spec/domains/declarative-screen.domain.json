@@ -1,0 +1,11 @@
+{
+  "name": "declarative-screen",
+  "description": "Web の画面を JSON の宣言で書く書式 (FORMAT_SCREEN) と、宣言・描く部品・偽のサービスの見本を所有する。各サービスの画面の宣言と実装、操作の一覧、画面の口の実装は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^FORMAT_SCREEN\\.md$" },
+    { "pathPattern": "(^|/)examples/screen/" }
+  ],
+  "specRefs": ["FORMAT_SCREEN.md", "examples/screen/README.md"]
+}

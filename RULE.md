@@ -22,7 +22,7 @@ Cernere は汎用認証プラットフォーム & データリレーサーバー
 | 認証方式 | パスキー (WebAuthn)。OAuth (GitHub / Google) はアカウントの連携だけに使う ([`FORMAT_AUTH.md`](./FORMAT_AUTH.md) §2.1) |
 | MFA | TOTP / SMS (AWS SNS) / Email (AWS SES) |
 | トークン | Cernere 自身の利用者 token は JWT（アクセス: 15分、リフレッシュ: 30日）。サービスが受け取るのは宛先つきの PASETO v4.public（15分） |
-| フロントエンド | React 19 + React Router 7 + TypeScript + Vite |
+| 画面 | [`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md)「画面 (Web)」 |
 
 ### 1.2 実装手順
 
@@ -247,7 +247,7 @@ LUDIARS はマイクロサービスアーキテクチャに従う。
 
 ### 4.2 技術選定
 
-- **Web サービス**のサーバーサイドは **C++** で実装する。フロントエンドは **TypeScript** で実装する
+- **Web サービス**のサーバーサイドは **C++** で実装する。画面は **JSON の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md))
 - **デスクトップアプリケーション**（ネイティブ機能を持つもの）は **Rust + Tauri** で実装する
 - 技術スタックの詳細は `RULE_TECH_STACK.md` を参照
 

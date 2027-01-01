@@ -38,7 +38,7 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
   変える点は、移行計画の文書 (例: Cernere `native/PORTING.md`) に違いとして書き、人間が決める。
 - 移している間は、移行前の版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
   `migrations/` はどちらの版からも同じ規則 (RULE.md §2) で適用する。
-- UI (Web フロントエンド) は移さない。下の「フロントエンド (Web)」のまま。
+- 画面 (Web) も移す。React と TypeScript をやめ、下の「画面 (Web)」の形にする (neco 2026-12-23、2027-01-01)。
 - C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) に従う。
 
 ## サーバーサイド C++ スタック
@@ -62,34 +62,38 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 - 依存は上の表と、サービスの移行計画に書いて固定した版に限る。ORM や Web フレームワークなどの
   ライブラリは足さない。
 
-## フロントエンド (Web)
+## 画面 (Web)
 
-LUDIARS ファミリーの Web サービスはすべて **SPA (Single Page Application)** 構成とする。
+Web の画面は、JSON の**画面の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)、neco 2027-01-01)。サービス自身の画面も、個人が
+作り替える画面 (カスタマイズドフロントエンド) も同じ書式とする。
 
 | 分類 | 技術 |
 |------|------|
-| フレームワーク | React 19 |
-| ルーティング | React Router 7 (BrowserRouter) |
-| 言語 | TypeScript |
-| ビルド | Vite |
-| リアルタイム通信 | WebSocket (常時接続セッション) |
-| 破壊的操作 | WS module_request 経由 (REST は読み取り専用) |
-| 本番配信 | Nginx (SPA fallback + API/WS リバースプロキシ) |
+| 画面の中身 | 画面の宣言 (`screens/<名前>.screen.json`) |
+| 描く部品、宣言で書けない部品 | 素の JavaScript と CSS。変換 (バンドル、トランスパイル) をせず、npm の部品に依存しない |
+| 通信 | HTTPS の JSON と WebSocket。口は [`FORMAT_SCREEN.md` §6](./FORMAT_SCREEN.md#6-画面の口) |
+| 操作の権限 | サーバが操作ごとに確かめる。画面は出し分けるだけで、守りにしない |
+| 配信 | C++ のサーバが、外枠の HTML、部品、宣言を同じオリジンから配る |
+
+- React、TypeScript、Vite、Tailwind CSS で書かれた画面は移す対象であり、新しく作らない。移し終わるまでは、今の画面を今の道具で直してよい。
+- TypeScript の画面を消すのは、置き換えた画面が本番で動いた後とする。
+- ログイン、印刷、ゲームやキャンバスの画面など、宣言の対象にしない物は
+  [`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-置き方と対象にしない物) に従う。
 
 ## Foundation (共通 UI デザインシステム)
 
-LUDIARS の全 Web フロントエンド (Ars, Schedula, Cernere 等) は **Foundation** デザインシステムに従う。
+LUDIARS の全 Web の画面 (Ars, Schedula, Cernere 等) は **Foundation** デザインシステムに従う。
 
 ### デザイントークン (CSS Custom Properties)
 
-全プロジェクトで以下の CSS 変数を共有する。`global.css` または `index.css` の `:root` で定義する。
+全プロジェクトで以下の CSS 変数を共有する。共通 CSS の `:root` で定義する。
 
 | カテゴリ | 変数 | 用途 |
 |---------|------|------|
 | 背景 | `--bg`, `--bg-surface`, `--bg-surface-2` | レイヤー階層 |
 | テキスト | `--text`, `--text-muted` | 本文 / 補助 |
 | ボーダー | `--border` | 区切り線 |
-| アクセント | `--accent`, `--accent-hover` | プライマリアクション |
+| アクセント | `--accent`, `--accent-hover`, `--on-accent` | プライマリアクションと、その上の文字 |
 | セマンティック | `--green`, `--orange`, `--red`, `--purple`, `--pink` | 状態表示 |
 | 角丸 | `--radius`, `--radius-sm` | コンポーネント |
 
@@ -97,8 +101,8 @@ LUDIARS の全 Web フロントエンド (Ars, Schedula, Cernere 等) は **Foun
 
 | 分類 | 技術 |
 |------|------|
-| CSS フレームワーク | Tailwind CSS 4 (`@tailwindcss/vite`) |
-| コンポーネント | インラインスタイル (`style={{ ... }}`) + Tailwind ユーティリティ |
+| CSS | 素の CSS。CSS フレームワークは使わない |
+| コンポーネント | 画面の宣言の部品。色と角丸は上の CSS 変数だけで決める |
 | テーマ | ダークテーマ基本。CSS 変数で制御 |
 
 ### モバイル対応 (スマホ縦画面)
@@ -116,7 +120,7 @@ LUDIARS の全 Web フロントエンド (Ars, Schedula, Cernere 等) は **Foun
 - **ドロワー / ボトムシート**: サイドバーの代替
 - **FAB (Floating Action Button)**: 主要アクション
 - **スワイプ / スクロール**: パネル切り替え
-- React Flow のノードキャンバスはピンチズーム・パンで操作
+- ノードキャンバスはピンチズーム・パンで操作
 
 ### ダブルタップによるページズーム
 
@@ -224,6 +228,6 @@ npm scripts は Windows (cmd.exe) と Linux/macOS (bash) の両方で動作す�
 
 | 分類 | 技術 |
 |------|------|
-| デスクトップ | Tauri (Rust + React) |
+| デスクトップ | Tauri (Rust)。画面は上の「画面 (Web)」と同じ。React の画面は移す対象 |
 | CLI ツール | Rust (clap) |
 | レンダリング | C++ (Vulkan / WebGL) |
