@@ -1,12 +1,11 @@
 // Domain: declarative-screen
-// 宣言的UI の検査のテスト。画面は開かない。declaration.js は <script> に写して使う物で export を持たないので、関数の中で読んで取り出す。
+// 宣言的UI の検査のテスト。画面は開かない。
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { checkFolder, fits, shape } from "./check.mjs";
+import { checkDeclarations, checkFolder, fits, holds, shape, text, value } from "./check.mjs";
 
 const here = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-const { checkDeclarations, text, value, holds } = new Function(`${here("declaration.js")}\nreturn { checkDeclarations, text, value, holds };`)();
 const FILES = readdirSync(new URL("ui/", import.meta.url)).map((name) => JSON.parse(here("ui/" + name)));
 const operations = FILES.find((one) => one.kind === "operations");
 // あるまとめと、シーンとパーツの全部の写し
