@@ -1,248 +1,9 @@
 // Domain: declarative-screen
-// 画面の宣言 (FORMAT_SCREEN.md、ludiars-screen/1) を描く部品の見本。依存は無い。そのまま写して使ってよい。
-//   const view = openScreens({ root, doc, link, own, home, parts });
+// 宣言的UI (FORMAT_SCREEN.md、ludiars-ui/1) のレンダラの見本。declaration.js の後に読み込む。依存は無い。そのまま写して使ってよい。
+//   const view = openUi({ root, declarations, link, own, home, draws, operations });
 // 守っている事: 値は文字としてだけ置く (HTML にしない)・式を実行しない・読み直しても入力中の文と開いた折りたたみを保つ・
-// 操作は requestId を付けて 1 回だけにする・人だけの操作は、サービス自身の画面でなければリンクに替える。
+// 操作は requestId を付けて 1 回だけにする・人だけの操作は、サービス自身の画面でなければリンクに替える・同じ物は 1 回だけ読む。
 "use strict";
-
-const SCREEN_FORMAT = "ludiars-screen/1";
-const MAX_READS = 12;
-
-// ---- 値 ----
-// 道の頭。$ の付かない道は、いまの 1 件を指す
-const ROOTS = ["$reads", "$state", "$input", "$result", "$up"];
-const walk = (value, path) => path.split(".").reduce((at, name) => (at !== null && typeof at === "object" && Object.hasOwn(at, name) ? at[name] : undefined), value);
-const blank = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
-function at(path, scope) {
-  const [head, ...rest] = path.split(".");
-  if (!head.startsWith("$")) return walk(scope.item, path);
-  return rest.length ? walk(scope[head], rest.join(".")) : scope[head];
-}
-const clock = (options) => (value) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat("ja-JP", options).format(date);
-};
-const DAY = { month: "numeric", day: "numeric" }, TIME = { hour: "numeric", minute: "2-digit" };
-function span(ms) {
-  const minutes = Math.max(0, Math.floor(ms / 60000));
-  return minutes < 1 ? "1 分未満" : minutes < 60 ? `${minutes} 分` : minutes < 2880 ? `${Math.floor(minutes / 60)} 時間` : `${Math.floor(minutes / 1440)} 日`;
-}
-const FILTERS = {
-  datetime: clock({ ...DAY, ...TIME }), date: clock({ ...DAY, weekday: "short" }), time: clock(TIME),
-  ago: (value) => span(Date.now() - new Date(value).getTime()),
-  seconds: (value) => Number(value) * 1000,
-  number: (value) => new Intl.NumberFormat("ja-JP").format(Number(value)),
-  count: (value) => (Array.isArray(value) ? value.length : 0),
-  join: (value, by = "、") => (Array.isArray(value) ? value.join(by) : String(value)),
-  json: (value) => JSON.stringify(value, null, 2),
-  truncate: (value, size = "40") => { const all = [...String(value)]; return all.length > Number(size) ? all.slice(0, Number(size)).join("") + "…" : String(value); },
-  or: (value) => value,
-  words: (value, table, scope) => scope.words[table]?.[value] ?? value,
-};
-// 空の値をそのまま渡す変換。ほかの変換は、空なら何もしない
-const TAKES_BLANK = new Set(["or", "count", "words"]);
-const HOLE = /\{([^{}]+)\}/g;
-function hole(text, scope) {
-  const [paths, ...filters] = text.split("|").map((part) => part.trim());
-  let value;
-  for (const path of paths.split("??")) {
-    value = at(path.trim(), scope);
-    if (!blank(value)) break;
-  }
-  for (const filter of filters) {
-    const cut = filter.indexOf(":"), name = cut < 0 ? filter : filter.slice(0, cut), more = cut < 0 ? undefined : filter.slice(cut + 1);
-    if (name === "or") { if (blank(value)) value = more ?? ""; continue; }
-    if (blank(value) && !TAKES_BLANK.has(name)) continue;
-    value = FILTERS[name](value, more, scope);
-  }
-  return value;
-}
-// 場合分け ([{ when, value }, …, "どれでもない時"]) を 1 つに決める
-const choose = (spec, scope) => (Array.isArray(spec) ? choose(spec.find((one) => typeof one === "string" || holds(one.when, scope))?.value ?? spec.find((one) => typeof one === "string") ?? "", scope) : spec);
-function text(spec, scope) {
-  const found = choose(spec, scope);
-  return String(found ?? "").replace(HOLE, (_, inside) => { const value = hole(inside, scope); return blank(value) ? "" : typeof value === "object" ? JSON.stringify(value) : String(value); });
-}
-// 全体が 1 つの {…} なら、数や配列のまま渡す
-function value(spec, scope) {
-  if (Array.isArray(spec)) return spec.map((one) => value(one, scope));
-  if (spec !== null && typeof spec === "object") return Object.fromEntries(Object.entries(spec).map(([name, one]) => [name, value(one, scope)]));
-  if (typeof spec !== "string") return spec;
-  const whole = /^\{([^{}]+)\}$/.exec(spec);
-  return whole ? hole(whole[1], scope) : text(spec, scope);
-}
-// 条件。配列は全部、any はどれか。picking (一覧の絞り込み) では、比べる相手が空なら絞らない
-function holds(when, scope, picking = false) {
-  if (when === undefined) return true;
-  if (Array.isArray(when)) return when.every((one) => holds(one, scope, picking));
-  if (when.any) return when.any.some((one) => holds(one, scope, picking));
-  const found = at(when.path, scope);
-  if ("empty" in when) return blank(found) === when.empty;
-  const against = value(when.is ?? when.not ?? when.in ?? when.notIn ?? when.has, scope);
-  if (picking && blank(against)) return true;
-  if ("is" in when) return found === against || String(found ?? "") === String(against ?? "");
-  if ("not" in when) return String(found ?? "") !== String(against ?? "");
-  if ("in" in when) return against.includes(found);
-  if ("notIn" in when) return !against.includes(found);
-  return String(found ?? "").toLowerCase().includes(String(against).toLowerCase());
-}
-
-// ---- 検査 ----
-// 描く前に全部を調べる。operations は { 操作名: "read" | "write" | "human" }。渡さなければ、操作があるかは見ない
-const TEXT = "text", BODY = "body", WHEN = "when";
-const PARTS = {
-  text: { value: TEXT, tone: "tone" },
-  stat: { label: TEXT, value: TEXT, tone: "tone" },
-  list: { from: "from", key: "path", where: WHEN, sort: "sort", group: "group", limit: "number", empty: TEXT, title: TEXT, badges: "badges", lines: "lines", body: BODY },
-  table: { from: "from", key: "path", where: WHEN, sort: "sort", limit: "number", empty: TEXT, columns: "rows" },
-  detail: { rows: "rows" },
-  steps: { from: "from", label: TEXT, at: TEXT },
-  section: { title: TEXT, body: BODY },
-  grid: { columns: "number", body: BODY },
-  row: { body: BODY },
-  fold: { title: TEXT, body: BODY },
-  filter: { state: "state", label: TEXT, as: "as", options: "options", optionsFrom: "optionsFrom", all: TEXT },
-  action: { label: TEXT, op: "act", input: "input", look: "look", confirm: TEXT, done: TEXT, show: BODY, screen: "screen" },
-  form: { title: TEXT, fields: "fields", submit: "submit" },
-  link: { label: TEXT, screen: "screen", to: TEXT },
-  custom: { part: "part", with: "input" },
-};
-const NEEDS = { text: ["value"], stat: ["label", "value"], list: ["from", "key", "title"], table: ["from", "key", "columns"], detail: ["rows"], steps: ["from", "label", "at"], section: ["body"], grid: ["columns", "body"], row: ["body"], fold: ["title", "body"], filter: ["state", "label"], action: ["label", "op"], form: ["fields", "submit"], link: ["label"], custom: ["part"] };
-const INPUTS = ["text", "textarea", "number", "select", "checks", "checkbox", "datetime", "date"];
-const TONES = ["plain", "soft", "good", "warn", "bad", "accent"], LOOKS = ["plain", "main", "danger"];
-const FIELD_KEYS = ["name", "label", "input", "required", "max", "value", "options", "optionsFrom", "hint", "when", "blank"];
-
-function checkScreens(doc, operations) {
-  const wrong = [];
-  const say = (where, what) => wrong.push(`${where}: ${what}`);
-  const only = (where, thing, names) => { for (const name of Object.keys(thing)) if (!names.includes(name)) say(where, `知らない項目 ${name}`); };
-  const words = doc.words ?? {};
-  let screen = { reads: {}, state: {} };
-  const path = (where, one) => {
-    const [head, name] = one.split(".");
-    if (!/^(\$?[A-Za-z0-9_-]+)(\.[A-Za-z0-9_-]+)*$/.test(one)) return say(where, `道の書き方が違う: ${one}`);
-    if (head.startsWith("$") && !ROOTS.includes(head)) say(where, `知らない頭 ${head}`);
-    if (head === "$reads" && name && !Object.hasOwn(screen.reads ?? {}, name)) say(where, `reads に無い ${name}`);
-    if (head === "$state" && name && !Object.hasOwn(screen.state ?? {}, name)) say(where, `state に無い ${name}`);
-  };
-  const template = (where, one) => {
-    if (typeof one !== "string") return;
-    for (const [, inside] of one.matchAll(HOLE)) {
-      const [paths, ...filters] = inside.split("|").map((part) => part.trim());
-      for (const part of paths.split("??")) path(where, part.trim());
-      for (const filter of filters) {
-        const [name, more] = filter.split(":");
-        if (!Object.hasOwn(FILTERS, name)) say(where, `知らない変換 ${name}`);
-        else if (name === "words" && !Object.hasOwn(words, more)) say(where, `words に無い ${more}`);
-      }
-    }
-    if (/[{}]/.test(one.replace(HOLE, ""))) say(where, "波かっこが閉じていない");
-  };
-  const texts = (where, one) => {
-    if (typeof one === "string") return template(where, one);
-    if (!Array.isArray(one)) return say(where, "文字か、場合分けの並びにする");
-    one.forEach((each, i) => { if (typeof each === "string") template(where, each); else { only(`${where}[${i}]`, each, ["when", "value", "tone"]); when(where, each.when); texts(where, each.value); } });
-  };
-  const when = (where, one) => {
-    if (one === undefined) return;
-    if (Array.isArray(one)) return one.forEach((each) => when(where, each));
-    if (one.any) return one.any.forEach((each) => when(where, each));
-    const how = ["is", "not", "in", "notIn", "has", "empty"].filter((name) => name in one);
-    only(where, one, ["path", "is", "not", "in", "notIn", "has", "empty"]);
-    if (typeof one.path !== "string") return say(where, "条件に path が無い");
-    path(where, one.path);
-    if (how.length !== 1) say(where, "条件の比べ方は 1 つだけ書く");
-    for (const name of how) [one[name]].flat().forEach((each) => template(where, each));
-  };
-  const deep = (where, one) => { if (typeof one === "string") template(where, one); else if (one !== null && typeof one === "object") Object.entries(one).forEach(([name, each]) => deep(`${where}.${name}`, each)); };
-  const from = (where, one) => [one].flat().forEach((each) => path(where, each));
-  const options = (where, one) => one.forEach((each) => { if (typeof each.value !== "string" || typeof each.label !== "string") say(where, "選択肢は value と label の文字"); });
-  const optionsFrom = (where, one) => { only(where, one, ["from", "value", "label"]); from(where, one.from); template(where, one.value); if (one.label) template(where, one.label); };
-  const act = (where, op, one) => {
-    const level = operations?.[op];
-    if (!operations) return;
-    if (!level) return say(where, `操作の一覧に無い ${op}`);
-    if (level === "read") say(where, `${op} は読む操作。reads に書く`);
-    if (level === "human" && !one.screen && !screen.own) say(where, `${op} は人だけの操作。サービスの画面の道 (screen) を書く`);
-  };
-  const CHECKS = {
-    text: texts, act: (where, one) => { if (!/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/.test(one)) say(where, "操作名は「対象.動作」"); }, number: (where, one) => { if (!Number.isInteger(one) || one < 1) say(where, "1 以上の整数にする"); }, path, from, when, input: deep,
-    tone: (where, one) => { if (!TONES.includes(one)) template(where, one); if (!TONES.includes(one) && !/\{/.test(one)) say(where, `知らない調子 ${one}`); },
-    look: (where, one) => { if (!LOOKS.includes(one)) say(where, `知らない見せ方 ${one}`); },
-    as: (where, one) => { if (!["buttons", "select", "text"].includes(one)) say(where, `知らない形 ${one}`); },
-    state: (where, one) => { if (!Object.hasOwn(screen.state ?? {}, one)) say(where, `state に無い ${one}`); },
-    screen: (where, one) => { template(where, one); if (!/^\/(?!\/)/.test(one)) say(where, "screen は / で始まる道"); },
-    part: (where, one) => { if (!/^[a-z][a-z0-9-]*$/.test(one)) say(where, "部品の名前は小文字と数字と -"); },
-    sort: (where, one) => one.forEach((each) => { only(where, each, ["by", "order", "down"]); path(where, each.by); }),
-    group: (where, one) => { only(where, one, ["by", "title", "order", "tone"]); template(where, one.by); texts(where, one.title); },
-    badges: (where, one) => one.forEach((each, i) => { only(`${where}[${i}]`, each, ["value", "tone", "when"]); texts(where, each.value); when(where, each.when); if (each.tone) CHECKS.tone(where, each.tone); }),
-    lines: (where, one) => one.forEach((each, i) => { if (typeof each === "string") return template(where, each); only(`${where}[${i}]`, each, ["value", "tone", "when"]); texts(where, each.value); when(where, each.when); if (each.tone) CHECKS.tone(where, each.tone); }),
-    rows: (where, one) => one.forEach((each, i) => { only(`${where}[${i}]`, each, ["label", "value", "when"]); texts(where, each.label); texts(where, each.value); when(where, each.when); }),
-    options, optionsFrom,
-    fields: (where, one) => {
-      const seen = new Set();
-      one.forEach((each, i) => {
-        const here = `${where}[${i}]`;
-        only(here, each, FIELD_KEYS);
-        if (!each.name || seen.has(each.name)) say(here, "name が無いか、重なっている");
-        seen.add(each.name);
-        if (!each.label) say(here, "label が無い");
-        if (!INPUTS.includes(each.input)) say(here, `知らない入力 ${each.input}`);
-        if (["select", "checks"].includes(each.input) && !each.options && !each.optionsFrom) say(here, "選択肢が無い");
-        if (each.options) options(here, each.options);
-        if (each.optionsFrom) optionsFrom(here, each.optionsFrom);
-        when(here, each.when); deep(here, each.value); texts(here, each.label ?? ""); texts(here, each.hint ?? "");
-      });
-    },
-    submit: (where, one) => part(where, { type: "action", ...one }),
-    body: (where, one) => body(where, one),
-  };
-  function part(where, one) {
-    const keys = PARTS[one?.type];
-    if (!keys) return say(where, `知らない部品 ${one?.type}`);
-    for (const name of NEEDS[one.type]) if (one[name] === undefined) say(where, `${one.type} に ${name} が無い`);
-    for (const [name, each] of Object.entries(one)) {
-      if (name === "type") continue;
-      if (name === "when") when(`${where}.when`, each);
-      else if (!keys[name]) say(where, `${one.type} に無い項目 ${name}`);
-      else CHECKS[keys[name]](`${where}.${name}`, each);
-    }
-    if (one.type === "action") act(where, one.op, one);
-    if (one.type === "link" && !one.screen === !one.to) say(where, "link は screen か to のどちらか 1 つ");
-    if (one.type === "filter" && one.as !== "text" && !one.options && !one.optionsFrom) say(where, "選択肢が無い");
-  }
-  function body(where, one) {
-    if (!Array.isArray(one)) return say(where, "部品の並びにする");
-    one.forEach((each, i) => part(`${where}[${i}]`, each));
-  }
-
-  only("宣言", doc, ["format", "service", "contract", "title", "words", "screens", "theme"]);
-  if (doc.format !== SCREEN_FORMAT) say("format", `${SCREEN_FORMAT} ではない`);
-  for (const name of ["service", "contract", "title"]) if (typeof doc[name] !== "string" || !doc[name]) say(name, "無い");
-  for (const [name, each] of Object.entries(doc.theme ?? {})) if (!/^(bg|bg-surface|bg-surface-2|text|text-muted|border|accent|accent-hover|on-accent|green|orange|red|radius|radius-sm)$/.test(name) || !/^(#[0-9a-fA-F]{3,8}|[0-9.]+(px|rem)|light-dark\(#[0-9a-fA-F]{3,8}, ?#[0-9a-fA-F]{3,8}\))$/.test(each)) say(`theme.${name}`, "名前か値が使えない");
-  const ids = new Set();
-  for (const one of Array.isArray(doc.screens) && doc.screens.length ? doc.screens : (say("screens", "1 つ以上要る"), [])) {
-    screen = one;
-    const where = `screens.${one.id}`;
-    only(where, one, ["id", "title", "about", "own", "reads", "state", "body"]);
-    if (!/^[a-z][a-z0-9-]*$/.test(one.id ?? "") || ids.has(one.id)) say(where, "id は小文字と数字と - で、重ねない");
-    ids.add(one.id);
-    if (!one.title) say(where, "title が無い");
-    const reads = Object.entries(one.reads ?? {});
-    if (reads.length > MAX_READS) say(where, `読み取りは ${MAX_READS} 件まで`);
-    for (const [key, read] of reads) {
-      const here = `${where}.reads.${key}`;
-      if (!/^[A-Za-z0-9_]+$/.test(key)) say(here, "名前は英数字と _");
-      only(here, read, ["op", "input", "follow"]);
-      if (operations && operations[read.op] !== "read") say(here, `読む操作の一覧に無い ${read.op}`);
-      if (read.follow) { only(`${here}.follow`, read.follow, ["items", "id", "send", "next", "continued", "more", "keep"]); for (const name of ["items", "id", "send", "next", "continued"]) if (!read.follow[name]) say(here, `follow に ${name} が無い`); }
-      deep(here, read.input ?? {});
-    }
-    for (const [name, first] of Object.entries(one.state ?? {})) if (typeof first !== "string") say(`${where}.state.${name}`, "初めの値は文字にする");
-    body(`${where}.body`, one.body);
-  }
-  return wrong;
-}
 
 // ---- 描く ----
 function el(tag, more, ...inside) {
@@ -250,6 +11,7 @@ function el(tag, more, ...inside) {
   for (const [name, one] of Object.entries(more ?? {})) {
     if (one === undefined || one === false || one === null) continue;
     if (name.startsWith("on")) out[name] = one;
+    else if (name === "style") out.style.cssText = one; // 属性で置くと、style-src 'self' の CSP が止める
     else if (name === "value" || name === "checked") out[name] = one;
     else out.setAttribute(name, one === true ? "" : one);
   }
@@ -261,9 +23,9 @@ const EVENTS = ["onclick", "oninput", "onchange", "onsubmit", "ontoggle"];
 function morph(was, now) {
   if (was.nodeType !== now.nodeType || was.nodeName !== now.nodeName || was.dataset?.k !== now.dataset?.k) return was.replaceWith(now);
   if (was.nodeType !== Node.ELEMENT_NODE) { if (was.data !== now.data) was.data = now.data; return; }
-  if (was.dataset.part && was.dataset.sig === now.dataset.sig) return;
+  if (was.dataset.draw && was.dataset.sig === now.dataset.sig) return;
   for (const { name } of [...was.attributes]) if (!now.hasAttribute(name)) was.removeAttribute(name);
-  for (const { name, value: one } of now.attributes) if (was.getAttribute(name) !== one) was.setAttribute(name, one);
+  for (const { name, value: one } of now.attributes) if (was.getAttribute(name) !== one) { if (name === "style") was.style.cssText = one; else was.setAttribute(name, one); }
   for (const name of EVENTS) was[name] = now[name];
   const keyed = new Map([...was.children].filter((one) => one.dataset.k).map((one) => [one.dataset.k, one]));
   let here = was.firstChild;
@@ -284,32 +46,35 @@ const SAID = {
   unreachable: "届いたか分かりません。同じ内容でもう一度押しても、2 度は行われません。", unknown: "行われたか分かりません。元の様子を確かめてください。", in_progress: "まだ行っている途中です。", not_connected: "つながっていません。つながってから、もう一度押してください。",
   grant_missing: "この画面には許されていません。", operation_not_listed: "この画面からは行えません。", too_fast: "続けて押し過ぎました。少し待ってください。",
   front_waiting: "管理者の承認を待っています。", front_stopped: "管理者がこの画面を止めています。", front_not_registered: "登録されていない画面です。", contract_not_supported: "サービスと画面の版が合いません。", unauthorized: "ログインが切れています。",
-  answer_too_large: "答えが大きすぎて読めません。",
+  too_many_reads: "この画面で読む物が多すぎます。", answer_too_large: "答えが大きすぎて読めません。",
 };
 
 // link は「つなぎ」: link({ onData, onState }) → { want(reads), act(op, input, requestId), sync(), start(), stop() }
-// own はサービス自身の画面か。home は、そのサービスの画面の https の頭 (own でない時のリンクに使う)
-function openScreens({ root, doc, link, own = false, home = "", parts = {}, operations }) {
-  const wrong = checkScreens(doc, operations);
-  if (wrong.length) { root.replaceChildren(el("div", { class: "ui" }, el("h1", {}, "画面の宣言に直す所があります"), el("ul", {}, wrong.map((one) => el("li", {}, one))))); return { wrong, stop() {} }; }
-  const said = { ...SAID, ...doc.words?.errors };
-  const data = {}, failed = {}, states = {}, memory = new Map();
-  for (const one of doc.screens) { states[one.id] = { ...one.state }; }
-  let screen = doc.screens.find((one) => "#" + one.id === location.hash) ?? doc.screens[0];
-  let hello = null, status = { state: "connecting" }, trees = null, port = null, hunting = false;
+// link は「つなぎ」: link({ onData, onState }) → { want(reads), act(op, input, requestId), sync(), start(), stop() }
+// own はサービス自身の画面か。home は、そのサービスの画面の https の頭 (own でない時のリンクに使う)。draws は custom で描く物
+function openUi({ root, declarations, link, own = false, home = "", draws = {}, operations }) {
+  const { wrong, missing } = checkDeclarations(declarations, operations);
+  if (wrong.length) { root.replaceChildren(el("div", { class: "ui" }, el("h1", {}, "宣言に直す所があります"), el("ul", {}, wrong.map((one) => el("li", {}, one))))); return { wrong, missing, stop() {} }; }
+  const { app, scene: scenes, part: parts } = sortDeclarations(declarations);
+  const said = { ...SAID, ...app.words?.errors };
+  const data = {}, failed = {}, memory = new Map(), follows = new Map(), ids = new Map();
+  const states = Object.fromEntries([...scenes.values()].map((one) => [one.name, { ...one.state }]));
+  const wordsOf = new Map([...parts.values()].map((one) => [one.name, Object.fromEntries(Object.entries(one.words ?? {}).map(([name, table]) => [name, { ...table, ...app.words?.[name] }]))]));
+  let scene = null, hello = null, status = { state: "connecting" }, trees = null, port = null, hunting = false, started = false, timer = null;
+  // いま出ているパーツが読む物。描くたびに集め直す
+  let wanted = new Map(), asked = "";
   const keep = (key, make) => { if (!memory.has(key)) memory.set(key, make()); return memory.get(key); };
-  const nameOf = (one, key) => one.id + "-" + key;
   const allowed = (op) => Boolean(hello) && [...(hello.writes ?? []), ...(own ? hello.humans ?? [] : [])].includes(op);
-  const scope = () => ({ item: {}, $up: {}, $reads: Object.fromEntries(Object.keys(screen.reads ?? {}).map((key) => [key, data[nameOf(screen, key)]])), $state: states[screen.id], $input: {}, $result: {}, words: doc.words ?? {} });
+  const sceneScope = () => ({ item: undefined, $state: states[scene.name], words: {}, name: scene.name });
   const safe = (to) => { if (/^\/(?!\/)/.test(to)) return own ? to : home ? home + to : ""; try { const url = new URL(to); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
   const away = (label, to) => { const href = safe(to); return href && el("a", { class: "ui-link", href, ...(href.startsWith("/") ? {} : { target: "_blank", rel: "noreferrer" }) }, label, !href.startsWith("/") && !(home && href.startsWith(home + "/")) && el("span", { class: "ui-soft" }, ` (${new URL(href).host})`)); };
 
-  // 読み取りの様子。元が $reads の部品だけが使う
-  function lack(from) {
-    const keys = [from].flat().filter((one) => one.startsWith("$reads.")).map((one) => one.split(".")[1]);
-    const bad = keys.find((key) => failed[nameOf(screen, key)]);
-    if (bad) { const error = failed[nameOf(screen, bad)]; return el("p", { class: "ui-note", "data-tone": "warn" }, `読めません: ${said[error] ?? error}`); }
-    return keys.some((key) => data[nameOf(screen, key)] === undefined) ? el("p", { class: "ui-soft" }, "読んでいます。") : null;
+  // 読み取りの様子。元が $reads の物だけが使う
+  const readsIn = (one) => [...JSON.stringify(one ?? "").matchAll(/\$reads\.([A-Za-z0-9_]+)/g)].map(([, key]) => key);
+  function lack(one, here) {
+    const found = readsIn(one).map((key) => here.readIds[key]), bad = found.find((id) => failed[id]);
+    if (bad) return el("p", { class: "ui-note", "data-tone": "warn" }, `読めません: ${said[failed[bad]] ?? failed[bad]}`);
+    return found.some((id) => data[id] === undefined) ? el("p", { class: "ui-soft" }, "読んでいます。") : null;
   }
   const rows = (one, here) => {
     let out = [one.from].flat().flatMap((path) => at(path, here) ?? []).filter((item) => holds(one.where, { ...here, $up: here.item, item }, true));
@@ -342,6 +107,7 @@ function openScreens({ root, doc, link, own = false, home = "", parts = {}, oper
     mine.busy = false;
     if (told.error) { mine.error = said[told.error] ?? (told.message || `できませんでした (${told.error})`); if (!["unreachable", "in_progress"].includes(told.error)) mine.same = null; draw(); return false; }
     Object.assign(mine, { same: null, done: text(one.done ?? "済みました。", { ...here, $result: told }), result: told });
+    tell({ ...here, $input: values, $result: told }, one.emit);
     draw();
     return true;
   }
@@ -405,6 +171,43 @@ function openScreens({ root, doc, link, own = false, home = "", parts = {}, oper
       one.title && el("h3", {}, text(one.title, here)), shown().map((field) => el("div", { "data-k": field.name }, box(field))), action(submit, inside(), key + "/submit", values, ready, sent));
   }
 
+  // ---- パーツと知らせ ----
+  // 同じ操作を同じ入力で読む物には、同じ名前を付けて 1 回にまとめる。空の入力は送らない
+  function want(read, here) {
+    const input = Object.fromEntries(Object.entries(value(read.input ?? {}, here)).filter(([, one]) => !blank(one)));
+    const same = JSON.stringify([read.op, input, read.follow ?? null]);
+    if (!ids.has(same)) ids.set(same, "r" + ids.size);
+    const id = ids.get(same);
+    if (read.follow) follows.set(id, read.follow);
+    if (!wanted.has(id) && wanted.size >= MAX_READS) { failed[id] = "too_many_reads"; return id; }
+    if (failed[id] === "too_many_reads") delete failed[id];
+    wanted.set(id, { op: read.op, input });
+    return id;
+  }
+  function go(name, given) {
+    const text = new URLSearchParams(Object.entries(given ?? {}).map(([key, one]) => [key, String(one ?? "")])).toString();
+    return `#${name}${text ? "?" + text : ""}`;
+  }
+  function tell(here, one) { if (one) here.emit?.(one.event, value(one.with ?? {}, here)); }
+  function place(one, here, key) {
+    const part = parts.get(app.swap?.[one.part] ?? one.part);
+    if (part.own && !own) return el("p", { class: "ui-note", "data-tone": "warn" }, "このパーツは、サービスの画面でだけ開けます。");
+    const waits = lack(one.with, here);
+    if (waits) return waits;
+    const given = value(one.with ?? {}, here), $props = Object.fromEntries(Object.entries(part.props ?? {}).map(([name, each]) => [name, given[name] === undefined ? each.default : given[name]]));
+    const mine = { item: undefined, $props, $state: keep(key + "@", () => ({ ...part.state })), words: wordsOf.get(part.name), name: part.name };
+    mine.readIds = Object.fromEntries(Object.entries(part.reads ?? {}).map(([name, read]) => [name, want(read, mine)]));
+    mine.$reads = Object.fromEntries(Object.entries(mine.readIds).map(([name, id]) => [name, data[id]]));
+    mine.emit = (event, fields) => {
+      const how = one.on?.[event], from = { ...here, $event: fields };
+      if (!how) return;
+      for (const [name, each] of Object.entries(how.set ?? {})) here.$state[name] = text(each, from);
+      tell(from, how.emit);
+      if (how.go) { const to = go(how.go, value(how.with ?? {}, from)); if (location.hash === to) turn(); else location.hash = to; } else draw();
+    };
+    return body(part.body, mine, key);
+  }
+
   const DRAW = {
     text: (one, here) => el("p", { class: "ui-text", "data-tone": tone(one.tone, here) }, text(one.value, here)),
     stat: (one, here) => el("p", { class: "ui-stat", "data-tone": tone(one.tone, here) }, el("b", {}, text(one.value, here)), el("span", {}, text(one.label, here))),
@@ -415,8 +218,8 @@ function openScreens({ root, doc, link, own = false, home = "", parts = {}, oper
     detail: (one, here) => el("dl", { class: "ui-detail" }, one.rows.filter((row) => holds(row.when, here)).map((row) => [el("dt", {}, text(row.label, here)), el("dd", {}, text(row.value, here) || "なし")])),
     steps: (one, here) => { const now = Number(text(one.at, here) || -1); return el("ol", { class: "ui-steps" }, (at(one.from, here) ?? []).map((item, i) => el("li", { class: i < now ? "past" : i === now ? "here" : undefined, "aria-current": i === now ? "step" : undefined }, text(one.label, { ...here, $up: here.item, item })))); },
     list: (one, here, key) => {
-      const missing = lack(one.from);
-      if (missing) return missing;
+      const waits = lack(one.from, here);
+      if (waits) return waits;
       const found = rows(one, here);
       if (!found.length) return el("p", { class: "ui-soft" }, text(one.empty ?? "ありません。", here));
       const card = (item) => {
@@ -429,66 +232,82 @@ function openScreens({ root, doc, link, own = false, home = "", parts = {}, oper
       return el("div", { class: "ui-groups" }, [...groups].filter(([, items]) => items.length).map(([name, items]) => el("section", { "data-k": name }, el("h3", { class: "ui-group" }, text(one.group.title, { ...here, $up: here.item, item: { ...items[0], group: name, size: items.length } })), el("ul", { class: "ui-list" }, items.map(card)))));
     },
     table: (one, here) => {
-      const missing = lack(one.from);
-      if (missing) return missing;
+      const waits = lack(one.from, here);
+      if (waits) return waits;
       const found = rows(one, here);
       if (!found.length) return el("p", { class: "ui-soft" }, text(one.empty ?? "ありません。", here));
       return el("div", { class: "ui-scroll", tabindex: "0", role: "region", "aria-label": "表" }, el("table", {}, el("thead", {}, el("tr", {}, one.columns.map((column) => el("th", { scope: "col" }, text(column.label, here))))), el("tbody", {}, found.map((item) => el("tr", { "data-k": String(walk(item, one.key)) }, one.columns.map((column) => el("td", {}, text(column.value, { ...here, $up: here.item, item }))))))));
     },
     filter: (one, here, key) => {
-      const now = states[screen.id][one.state], set = (each) => { states[screen.id][one.state] = each; draw(); };
+      const now = here.$state[one.state], set = (each) => { here.$state[one.state] = each; if (one.emit) tell(here, one.emit); else draw(); };
       if (one.as === "text") return el("label", { class: "ui-field" }, text(one.label, here), el("input", { type: "search", value: now, oninput: (event) => set(event.target.value) }));
       const all = [...(one.all ? [["", text(one.all, here)]] : []), ...choices(one, here)];
       if (one.as === "select") { const box = el("select", { onchange: (event) => set(event.target.value) }, all.map(([each, label]) => el("option", { value: each }, label))); box.value = now; return el("label", { class: "ui-field" }, text(one.label, here), box); }
       return el("div", { class: "ui-filter", role: "group", "aria-label": text(one.label, here) }, all.map(([each, label]) => el("button", { type: "button", class: "ui-button", "data-k": "=" + each, "aria-pressed": String(each === now), onclick: () => set(each) }, label)));
     },
     action, form,
-    link: (one, here) => away(text(one.label, here), text(one.screen ?? one.to, here)),
-    custom: (one, here) => { const given = value(one.with ?? {}, here), sig = JSON.stringify(given); return parts[one.part] ? el("div", { "data-part": one.part, "data-sig": sig }, parts[one.part](given, { el })) : el("p", { class: "ui-note", "data-tone": "warn" }, `部品 ${one.part} がありません。`); },
+    part: place,
+    link: (one, here) => {
+      const label = text(one.label, here);
+      if (one.go) return el("a", { class: "ui-link", href: go(one.go, value(one.with ?? {}, here)) }, label);
+      if (one.emit) return el("button", { type: "button", class: "ui-link", onclick: () => tell(here, one.emit) }, label);
+      return away(label, text(one.screen ?? one.to, here));
+    },
+    custom: (one, here) => { const given = value(one.with ?? {}, here), sig = JSON.stringify(given); return draws[one.draw] ? el("div", { "data-draw": one.draw, "data-sig": sig }, draws[one.draw](given, { el })) : el("p", { class: "ui-note", "data-tone": "warn" }, `${one.draw} を描く物がありません。`); },
   };
   function body(list, here, key) {
     return list.map((one, i) => { const made = holds(one.when, here) && DRAW[one.type](one, here, `${key}/${i}`); return made && el("div", { class: "ui-part", "data-type": one.type, "data-k": "#" + i }, made); });
   }
+  const MISSING = (one) => el("p", { class: "ui-soft", "data-k": "need-" + one.part }, `推奨のパーツ「${one.title}」(${one.part}) がありません。${one.why}`);
   const STATUS = { connecting: () => "つないでいます", live: () => `${FILTERS.time(status.at ?? Date.now())} に確かめました`, waiting: () => "切れています。自動でつなぎ直します", refused: () => said[status.error] ?? `サービスがこの画面を断りました (${status.error})` };
   function draw() {
-    const closed = screen.own && !own;
-    const now = el("div", { class: "ui", style: Object.entries(doc.theme ?? {}).map(([name, one]) => `--${name}:${one}`).join(";") || undefined },
-      el("header", { class: "ui-top" }, el("h1", {}, doc.title), el("p", { class: "ui-soft", role: "status", "data-tone": ["waiting", "refused"].includes(status.state) ? "bad" : undefined }, STATUS[status.state]())),
-      doc.screens.length > 1 && el("nav", { class: "ui-menu", "aria-label": "画面" }, doc.screens.map((one) => el("a", { href: "#" + one.id, "data-k": one.id, "aria-current": one === screen ? "page" : undefined }, one.title))),
-      el("main", { "data-k": screen.id }, screen.about && el("p", { class: "ui-soft" }, screen.about), closed ? el("p", { class: "ui-note", "data-tone": "warn" }, "この画面は、サービスの画面でだけ開けます。") : body(screen.body, scope(), screen.id)));
+    wanted = new Map();
+    const closed = scene.own && !own;
+    const now = el("div", { class: "ui", style: Object.entries(app.theme ?? {}).map(([name, one]) => `--${name}:${one}`).join(";") || undefined },
+      el("header", { class: "ui-top" }, el("h1", {}, app.title), el("p", { class: "ui-soft", role: "status", "data-tone": ["waiting", "refused"].includes(status.state) ? "bad" : undefined }, STATUS[status.state]())),
+      app.scenes.length > 1 && el("nav", { class: "ui-menu", "aria-label": "画面" }, app.scenes.map((name) => el("a", { href: "#" + name, "data-k": name, "aria-current": name === scene.name ? "page" : undefined }, scenes.get(name).title))),
+      el("main", { "data-k": scene.name }, !app.scenes.includes(scene.name) && el("h2", {}, scene.title), scene.about && el("p", { class: "ui-soft" }, scene.about),
+        closed ? el("p", { class: "ui-note", "data-tone": "warn" }, "この画面は、サービスの画面でだけ開けます。") : body(scene.body, sceneScope(), scene.name), missing.filter((one) => one.scene === scene.name).map(MISSING)));
     if (trees) morph(trees, now); else root.replaceChildren(trees = now);
     trees = root.firstChild;
+    const next = JSON.stringify([...wanted]);
+    if (next !== asked) { asked = next; port.want(reads()); if (started) { clearTimeout(timer); timer = setTimeout(() => void fill(), 200); } }
   }
 
   // ---- 読む ----
-  const reads = () => (screen.own && !own ? [] : Object.entries(screen.reads ?? {}).map(([key, read]) => { const name = nameOf(screen, key), after = read.follow && memory.get("after:" + name); return { key: name, op: read.op, ...(read.input || after ? { input: { ...value(read.input ?? {}, scope()), ...(after ? { [read.follow.send]: after } : {}) } } : {}) }; }));
-  function take(name, told) {
-    const one = doc.screens.find((each) => name.startsWith(each.id + "-") && Object.hasOwn(each.reads ?? {}, name.slice(each.id.length + 1)));
-    const follow = one?.reads[name.slice(one.id.length + 1)].follow;
-    if (!follow) { data[name] = told; return; }
+  const reads = () => [...wanted].map(([key, { op, input }]) => { const after = memory.get("after:" + key), all = { ...input, ...(after ? { [follows.get(key).send]: after } : {}) }; return { key, op, ...(Object.keys(all).length ? { input: all } : {}) }; });
+  // 新しく出たパーツの分を読む。前の読み取りの途中だった時は、終わってからもう 1 回だけ頼む
+  async function fill() {
+    const ready = () => [...wanted.keys()].every((key) => data[key] !== undefined || failed[key]);
+    for (let i = 0; i < 2 && !ready(); i += 1) await port.sync();
+  }
+  function take(id, told) {
+    const follow = follows.get(id);
+    if (!follow) { data[id] = told; return; }
     // 続きだけを受ける読み取り。続かない時 (前の分が消えた) は、持っている分を捨てる
-    const before = told[follow.continued] === false ? [] : data[name]?.[follow.items] ?? [], fresh = new Set(told[follow.items].map((item) => item[follow.id]));
-    data[name] = { ...told, [follow.items]: [...told[follow.items], ...before.filter((item) => !fresh.has(item[follow.id]))].slice(0, follow.keep ?? 500) };
-    memory.set("after:" + name, told[follow.next]);
+    const before = told[follow.continued] === false ? [] : data[id]?.[follow.items] ?? [], fresh = new Set(told[follow.items].map((item) => item[follow.id]));
+    data[id] = { ...told, [follow.items]: [...told[follow.items], ...before.filter((item) => !fresh.has(item[follow.id]))].slice(0, follow.keep ?? 500) };
+    memory.set("after:" + id, told[follow.next]);
     if (follow.more && told[follow.more]) hunting = true;
   }
-  async function turn(first = false) {
-    screen = doc.screens.find((one) => "#" + one.id === location.hash) ?? doc.screens[0];
-    port.want(reads());
+  function turn() {
+    const [name, given] = location.hash.slice(1).split("?");
+    scene = scenes.get(name) ?? scenes.get(app.scenes[0]);
+    if (given !== undefined && scene.name === name) {
+      const told = new URLSearchParams(given);
+      for (const key of Object.keys(scene.state ?? {})) states[name][key] = told.get(key) ?? scene.state[key];
+    }
     draw();
-    if (first) return port.start();
-    // 前の読み取りの途中で替えた時は、終わってからもう 1 回だけ頼む
-    const ready = () => reads().every(({ key }) => data[key] !== undefined || failed[key]);
-    if (!ready()) { await port.sync(); if (!ready()) await port.sync(); }
   }
   port = link({
-    onData: (name, told, one) => { if (told) { delete failed[name]; take(name, told); } else failed[name] = one?.error ?? "unknown"; },
-    onState: (told) => { status = told; if (told.hello) hello = told.hello; if (told.state === "live") for (const one of memory.values()) if (one.sent) Object.assign(one, { typed: {}, sent: false }); port.want(reads()); draw(); if (told.state === "live" && hunting) { hunting = false; setTimeout(() => void port.sync()); } },
+    onData: (id, told, one) => { if (told) { delete failed[id]; take(id, told); } else failed[id] = one?.error ?? "unknown"; },
+    onState: (told) => { status = told; if (told.hello) hello = told.hello; if (told.state === "live") for (const one of memory.values()) if (one.sent) Object.assign(one, { typed: {}, sent: false }); draw(); port.want(reads()); if (told.state === "live" && hunting) { hunting = false; setTimeout(() => void port.sync()); } },
   });
-  const onHash = () => void turn();
-  addEventListener("hashchange", onHash);
-  void turn(true);
-  return { wrong, draw, sync: () => port.sync(), stop() { removeEventListener("hashchange", onHash); port.stop(); } };
+  addEventListener("hashchange", turn);
+  turn();
+  started = true;
+  void port.start();
+  return { wrong, missing, draw, sync: () => port.sync(), stop() { removeEventListener("hashchange", turn); clearTimeout(timer); port.stop(); } };
 }
 
 // 契約が cc-front/1 と同じ形のサービスへつなぐ。front は、そのサービスが配る ccFront (通信だけの部品)

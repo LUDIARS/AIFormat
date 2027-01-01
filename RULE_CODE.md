@@ -194,7 +194,7 @@ C++ [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md)。
 ## 8. 型・公開 API
 
 - TypeScript を使う画面は `strict` 前提。公開関数 / モジュール境界の引数・戻り値は
-  型を明示する (推論任せにしない)。画面の宣言は、どの言語で描く時も、宣言の検査 ([`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-置き方と対象にしない物)) を通す。
+  型を明示する (推論任せにしない)。宣言的UI は、どの言語で描く時も、宣言の検査 ([`FORMAT_SCREEN.md` §8](./FORMAT_SCREEN.md#8-配り方と対象にしない物)) を通す。
 - `any` の濫用を避ける。やむを得ない箇所は局所化し理由を書く。
 - 不適切な暗黙の型変換に依存しない。
 - C++ は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C1 (Concept) / §C5 (失敗の型) を併用する。

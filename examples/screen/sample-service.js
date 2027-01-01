@@ -3,14 +3,8 @@
 // 本物につなぐ時は、これを消して linkByFront(ccFront, …) に替える。
 "use strict";
 
-// 操作の一覧。read = 読む、write = 個人の画面からも行える、human = サービス自身の画面で、人だけが行える
-const SAMPLE_OPERATIONS = {
-  "cards.list": "read", "events.list": "read", "sessions.list": "read", "loops.list": "read", "fronts.list": "read",
-  "cards.triage": "write",
-  "cards.answer": "human", "fronts.register": "human", "fronts.approve": "human", "fronts.stop": "human", "fronts.key": "human", "connections.disconnect": "human", "drafts.adopt": "human", "drafts.decline": "human",
-};
-
-function sampleService({ own = true } = {}) {
+// operations は操作の一覧 (ui/concordia.operations.json)。個人の画面 (own でない時) には、human の操作と fronts.list を出さない
+function sampleService({ own = true, operations }) {
   const now = Date.now(), H = 3600000, iso = (h) => new Date(now - h * H).toISOString();
   const card = (id, card_kind, summary, human_action, project, h, priority, answer, more) => ({ id, card_kind, summary, human_action, project, priority, answer, assignee: null, remind_at: now - h * H + 24 * H, link: null, state: "open", raised_at: now - h * H, ...more });
   const store = {
@@ -31,9 +25,10 @@ function sampleService({ own = true } = {}) {
   const run = (id, provider, project, status, h) => ({ id, provider, host: "sample-site", status, last_seen_at: Math.floor((now - h * H) / 1000), metadata: { project } });
   const runs = { active: [run("r1", "claude", "sample-engine", "active", 0.1), run("r2", "codex", "sample-game", "active", 0.02)], lost: [run("r3", "claude", "sample-tools", "lost", 2)], recent_ended: [run("r4", "codex", "sample-tools", "ended", 6)] };
   const loops = [{ id: "review", title: "PR の審査", lapUnit: "回め", back: "落ちたら、直して同じ PR で審査をやり直します。", steps: ["順番待ち", "審査中", "合格", "マージ"].map((label) => ({ label })), items: [{ key: "p1", label: "sample-engine #41", step: 1, condition: "human", who: "作った側", what: "直して、もう一度審査に出すのを待っています", lap: 3 }, { key: "p2", label: "sample-tools #38", step: 2, condition: "moving", who: "Revisor", what: "マージされるのを待っています", lap: 1 }] }];
+  let gap = 0; // これより前の続きは、もう無い
   const read = {
     "cards.list": () => ({ cards: store.cards, discarded_count: 0 }),
-    "events.list": ({ after }) => ({ events: store.events.filter((one) => !after || Number(one.id) > Number(after)).sort((a, b) => b.at - a.at), cursor: store.events.at(-1).id, more: false, continued: true, sources: [{ origin: "cards", state: "on" }, { origin: "excubitor", state: "on" }, { origin: "hooks", state: "off" }, { origin: "loops", state: own ? "on" : "not_granted" }] }),
+    "events.list": ({ after }) => ({ events: store.events.filter((one) => !after || Number(one.id) > Number(after) || Number(after) < gap).sort((a, b) => b.at - a.at), cursor: store.events.at(-1).id, more: false, continued: !(gap && after && Number(after) < gap), sources: [{ origin: "cards", state: "on" }, { origin: "excubitor", state: "on" }, { origin: "hooks", state: "off" }, { origin: "loops", state: own ? "on" : "not_granted" }] }),
     "sessions.list": () => runs, "loops.list": () => ({ loops }),
     "fronts.list": () => ({ me: "sample-user", grants: ["cards:read", "cards:write", "events:read", "loops:read"], fronts: store.fronts, connections: store.connections, drafts: store.drafts }),
   };
@@ -46,8 +41,8 @@ function sampleService({ own = true } = {}) {
     "connections.disconnect": ({ id }) => { store.connections = store.connections.filter((one) => one.id !== id); return { ok: true }; },
     "drafts.adopt": ({ id }) => Object.assign(find(store.drafts, id), { state: "adopted" }), "drafts.decline": ({ id }) => Object.assign(find(store.drafts, id), { state: "declined" }),
   };
-  const names = (level) => Object.keys(SAMPLE_OPERATIONS).filter((op) => SAMPLE_OPERATIONS[op] === level);
-  const hello = { reads: names("read"), writes: names("write"), ...(own ? { humans: names("human") } : {}) };
+  const names = (level) => Object.keys(operations.operations).filter((op) => operations.operations[op].level === level);
+  const hello = { reads: names("read").filter((op) => own || op !== "fronts.list"), writes: names("write"), ...(own ? { humans: names("human") } : {}) };
   const calls = [], done = new Map();
   let cut = false;
   const link = ({ onData, onState }) => {
@@ -61,7 +56,7 @@ function sampleService({ own = true } = {}) {
       calls.push(asked);
       if (cut) return onState({ state: "waiting", error: "unreachable" });
       for (const one of asked) {
-        if (one.op === "fronts.list" && !own) { onData(one.key, null, { error: "operation_not_listed" }); continue; }
+        if (!hello.reads.includes(one.op)) { onData(one.key, null, { error: "operation_not_listed" }); continue; }
         const told = structuredClone(read[one.op](one.input ?? {})), mark = JSON.stringify(told);
         if (known[one.key] !== mark) { known[one.key] = mark; onData(one.key, told); }
       }
@@ -79,5 +74,5 @@ function sampleService({ own = true } = {}) {
       },
     };
   };
-  return { link, calls, done, store, cut: (on) => { cut = on; }, add: (event) => store.events.push({ id: String(store.events.length + 1), at: Date.now(), exact: true, project: null, detail: {}, ...event }) };
+  return { link, calls, done, store, cut: (on) => { cut = on; }, breakOff: () => { const id = Number(store.events.at(-1).id) + 10; gap = id; store.events = [{ id: String(id), at: Date.now(), exact: true, kind: "card.raised", origin: "cards", project: null, subject: "c9", title: null, detail: {} }]; }, add: (event) => store.events.push({ id: String(store.events.length + 1), at: Date.now(), exact: true, project: null, detail: {}, ...event }) };
 }

@@ -1,0 +1,12 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "app",
+  "name": "my-morning",
+  "service": "concordia",
+  "contract": "cc-front/1",
+  "title": "朝の見回り",
+  "scenes": ["today", "cards"],
+  "swap": { "card-answer": "my-card-link" },
+  "theme": { "accent": "light-dark(#b3261e, #ff8a7a)", "on-accent": "light-dark(#ffffff, #2b0502)", "radius": "0px", "radius-sm": "0px" },
+  "words": { "priority": { "high": "すぐやる" } }
+}

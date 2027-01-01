@@ -1,0 +1,139 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "operations",
+  "name": "concordia",
+  "contract": "cc-front/1",
+  "operations": {
+    "cards.list": {
+      "level": "read",
+      "about": "判断カードと作業カードの一覧",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "state": { "type": "string", "enum": ["open", "closed", "all", "discarded"] } }
+      }
+    },
+    "cards.triage": {
+      "level": "write",
+      "about": "カードの優先度、担当、催促を決める",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "priority": { "type": "string", "enum": ["high", "normal", "low"] },
+          "assignee": { "type": "string", "minLength": 0, "maxLength": 100 },
+          "remind_at": { "type": "string", "minLength": 1, "maxLength": 40 }
+        }
+      }
+    },
+    "cards.answer": {
+      "level": "human",
+      "about": "判断カードに答える",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "answer"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 }, "answer": { "type": "string", "minLength": 1, "maxLength": 2000 } }
+      }
+    },
+    "events.list": {
+      "level": "read",
+      "about": "出来事の一覧。after に前の cursor を渡すと、その後の分だけ",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "after": { "type": "string", "minLength": 1, "maxLength": 60 }, "limit": { "type": "integer", "minimum": 1, "maximum": 200 } }
+      }
+    },
+    "sessions.list": { "level": "read", "about": "動いている、途絶えた、終わった走行", "input": { "type": "object", "additionalProperties": false, "properties": {} } },
+    "loops.list": {
+      "level": "read",
+      "about": "ワークフローのループの一覧",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "view": { "type": "string", "enum": ["items", "counts"] }, "workflow": { "type": "string", "minLength": 1, "maxLength": 40 } }
+      }
+    },
+    "fronts.list": { "level": "read", "about": "個人の画面の登録、接続、下書き", "input": { "type": "object", "additionalProperties": false, "properties": {} } },
+    "fronts.register": {
+      "level": "human",
+      "about": "個人の画面を登録する。承認待ちになる",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "grants"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "kind": { "type": "string", "enum": ["artifact", "site", "relay"] },
+          "origin": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "redirect": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "grants": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+          "shared": { "type": "boolean" }
+        }
+      }
+    },
+    "fronts.approve": {
+      "level": "human",
+      "about": "登録された画面を承認する",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    },
+    "fronts.stop": {
+      "level": "human",
+      "about": "画面を止め、接続を全部切る",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    },
+    "fronts.key": {
+      "level": "human",
+      "about": "サーバ側のある画面の鍵を作り直す",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    },
+    "connections.disconnect": {
+      "level": "human",
+      "about": "接続を 1 つ切る",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    },
+    "drafts.adopt": {
+      "level": "human",
+      "about": "下書きを、新しい版として保存する",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    },
+    "drafts.decline": {
+      "level": "human",
+      "about": "下書きを見送る",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      }
+    }
+  }
+}

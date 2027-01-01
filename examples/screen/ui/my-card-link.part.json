@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "my-card-link",
+  "title": "答えは Cc の画面でする",
+  "about": "card-answer の代わりに置く、自分のパーツ",
+  "props": { "card": { "type": "object" } },
+  "body": [{ "type": "link", "when": { "path": "$props.card.answer.kind", "not": "none" }, "label": "Cc で答える", "screen": "/control?card={$props.card.id}" }]
+}

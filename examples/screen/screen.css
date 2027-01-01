@@ -1,4 +1,4 @@
-/* 画面の宣言を描く部品の見た目。色と丸みは Foundation の変数 (RULE_TECH_STACK.md) だけで決める。個人の画面は、変数か .ui-* を上書きして変える。 */
+/* 宣言的UI のレンダラの見た目。色と丸みは Foundation の変数 (RULE_TECH_STACK.md) だけで決める。個人の画面は、変数か .ui-* を上書きして変える。 */
 :root {
   color-scheme: dark;
   --bg: light-dark(#f6f7fa, #0b0d12); --bg-surface: light-dark(#ffffff, #14171f); --bg-surface-2: light-dark(#e9ecf4, #1c2030);
@@ -23,7 +23,7 @@ body { margin: 0; }
 .ui-menu { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); margin: 8px 0 20px; }
 .ui-menu a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--text); text-decoration: none; border-bottom: 3px solid transparent; }
 .ui-menu a[aria-current] { color: var(--accent); border-color: var(--accent); font-weight: 700; }
-.ui main { display: grid; gap: 14px; }
+.ui main, .ui .ui-part[data-type="part"] { display: grid; gap: 14px; } .ui .ui-item .ui-part[data-type="part"] { gap: 6px; }
 .ui-soft, .ui [data-tone="soft"] { color: var(--text-muted); } .ui-soft { font-size: .875rem; font-weight: 400; }
 .ui [data-tone="good"] { color: var(--green); } .ui [data-tone="warn"] { color: var(--orange); } .ui [data-tone="bad"] { color: var(--red); } .ui [data-tone="accent"] { color: var(--accent); }
 .ui-text { white-space: pre-wrap; } .ui-line { font-size: .9rem; }
@@ -49,7 +49,7 @@ body { margin: 0; }
 .ui-checks { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0; padding: 8px 14px; } .ui-checks legend { font-weight: 700; padding: 0 4px; }
 .ui-check { display: flex; gap: 10px; align-items: center; min-height: 44px; } .ui-check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
 .ui-fold summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); } .ui-fold summary::before { content: "▸"; margin-inline-end: 8px; } .ui-fold[open] > summary::before { content: "▾"; } .ui-fold > .ui-part { margin-bottom: 10px; }
-.ui-link { display: inline-flex; align-items: center; flex-wrap: wrap; min-height: 44px; color: var(--accent); }
+.ui-link { display: inline-flex; align-items: center; flex-wrap: wrap; min-height: 44px; color: var(--accent); } button.ui-link { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .ui-detail { display: grid; grid-template-columns: minmax(6em, auto) minmax(0, 1fr); gap: 6px 16px; } .ui-detail dt { color: var(--text-muted); }
 .ui-steps { display: flex; gap: 4px; } .ui-steps li { flex: 1; font-size: .8125rem; line-height: 1.35; color: var(--text-muted); padding-top: 12px; position: relative; } .ui-steps li::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; border-radius: 3px; background: var(--border); }
 .ui-steps .past::before { background: var(--accent); } .ui-steps .here { color: var(--text); font-weight: 700; } .ui-steps .here::before { background: var(--orange); }
