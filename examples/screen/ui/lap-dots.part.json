@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "lap-dots",
+  "title": "ループの周の数を点で見る",
+  "reads": { "loops": { "op": "loops.list" } },
+  "body": [{ "type": "custom", "draw": "lap-dots", "with": { "loops": "{$reads.loops.loops}" } }]
+}

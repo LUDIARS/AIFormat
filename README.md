@@ -48,7 +48,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`skills/lkf-paper-card/`](./skills/lkf-paper-card/SKILL.md) — 論文カードを雛形どおりに作る手順と決め方 (Grok など外部の取得役に貼って渡す)
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
-- [`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md) — 画面の宣言 (サービス自身の画面と、個人が作り替えるカスタマイズドフロントエンドの共通の書式)。見本は [`examples/screen/`](./examples/screen/README.md)
+- [`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md) — 宣言的UI (画面をシーンとパーツの JSON で書く。サービス自身の画面と、個人が作り替えるカスタマイズドフロントエンドの共通の書式)。見本と検査は [`examples/screen/`](./examples/screen/README.md)
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)
 - [`FORMAT_HANDBOOK.md`](./FORMAT_HANDBOOK.md) — 利用者向け説明の原稿・画面対応・公開更新の共通契約

@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "urgent-cards",
+  "title": "急ぎの用件だけ",
+  "reads": { "cards": { "op": "cards.list", "input": { "state": "open" } } },
+  "emits": { "open": ["id"] },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.cards.cards",
+      "key": "id",
+      "where": { "path": "priority", "is": "high" },
+      "empty": "急ぎの用件はありません。",
+      "title": "{human_action??summary}",
+      "lines": ["{raised_at|ago}前から"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

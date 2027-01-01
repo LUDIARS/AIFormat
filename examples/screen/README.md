@@ -1,35 +1,51 @@
-# 画面の宣言の見本
+# 宣言的UI の見本と検査
 
-[画面の宣言フォーマット](../../FORMAT_SCREEN.md)の記入例と、それを描く部品の見本である。相手のサービスは作り物で、どこにもつながらない。
+[宣言的UI](../../FORMAT_SCREEN.md)の記入例、検査、レンダラの見本である。相手のサービスは作り物で、どこにもつながらない。
 
 | ファイル | 中身 |
 |---|---|
-| [`cc-control.screen.json`](./cc-control.screen.json) | Concordia の 5 つの画面 (判断カード、イベントログ、セッション、ループ、個人の画面の承認) の宣言 |
-| [`my-morning.screen.json`](./my-morning.screen.json) | 個人が作り替えた画面。急ぎの用件とループだけを出し、色と、自分の部品を 1 つ使う |
-| [`screen.js`](./screen.js) / [`screen.css`](./screen.css) | 宣言を調べて描く部品と見た目。依存の無い素の JavaScript で書いた。そのまま写しても、好きな言語で作り直してもよい |
+| [`declarative-ui.schema.json`](./declarative-ui.schema.json) | 宣言 1 つずつの形 (JSON Schema)。エディタや、ほかの言語の検査からも使える |
+| [`check.mjs`](./check.mjs) | フォルダごとの検査。`node check.mjs ui --own`。npm の部品は要らない |
+| [`declaration.js`](./declaration.js) | 値の印の読み方と、宣言どうし、操作の一覧との食い違いの検査。ブラウザと `check.mjs` が同じ物を使う |
+| [`screen.js`](./screen.js) / [`screen.css`](./screen.css) | レンダラと見た目。依存の無い素の JavaScript で書いた。そのまま写しても、好きな言語で作り直してもよい |
+| [`ui/`](./ui/) | 宣言。下の表 |
 | [`sample-service.js`](./sample-service.js) | 偽のサービス。本物につなぐ時は `linkByFront` に替える |
 | `index.html` / `sample-page.js` | 上をつないだページ |
-| [`screen.test.mjs`](./screen.test.mjs) | 宣言の検査のテスト。`node --test examples/screen/screen.test.mjs` |
+| [`screen.test.mjs`](./screen.test.mjs) | 検査のテスト。`node --test examples/screen/screen.test.mjs` |
+
+| 宣言 | 中身 |
+|---|---|
+| [`control.app.json`](./ui/control.app.json) | Concordia 自身の画面のまとめ。シーンは判断カード、イベントログ、セッション、ループ、個人の画面の承認 |
+| [`cards.scene.json`](./ui/cards.scene.json) | 必須パーツと、知らせを受けて別のシーンへ移る例 |
+| [`card-list.part.json`](./ui/card-list.part.json) | 読む物、絞り込み、値を受けて知らせを返すパーツの例。中に `card-answer` を置いている |
+| [`my-morning.app.json`](./ui/my-morning.app.json) | 個人が作り替えた画面。自分のシーンを足し、`card-answer` を自分のパーツに差し替え、色と言葉を変えた |
+| [`concordia.operations.json`](./ui/concordia.operations.json) | 操作の一覧の例 (見本が使う分だけ) |
 
 このフォルダを静的に配り、`index.html` を開くと動く。上のリンクで、サービス自身の画面、同じ宣言を個人の画面で開いた時、個人が作り替えた画面を
 切り替えられる。
 
+## 書き始め方
+
+1. `ui/` から近いシーンとパーツを写し、`operations` は自分のサービスの物に替える。
+2. `node check.mjs <自分のフォルダ>` を通す。サービス自身の画面なら `--own` を付ける。
+3. 見た目は `index.html` と同じつなぎ方で確かめる。
+
 ## 本物との違い
 
-項目の名前は Concordia main (`db0edb02`) の答えに合わせた。次は、まだ Concordia に無い。
+項目の名前は Concordia main (`db0edb02`) の答えに合わせた。次は、その時の Concordia に無い。
 
-- `cards.list` の `answer` (答えられるかと、答え方)。今は画面が、カードの出所の名前から決めている。
+- `cards.list` の `answer` (答えられるかと、答え方)。画面が、カードの出所の名前から決めている。
 - `fronts.*`、`connections.*`、`drafts.*` の操作名。口は `/v1/admin/fronts` にあるが、操作の一覧に載っていない。
-- サービス自身の画面のための画面の口。今ある口は、個人の画面のためだけにある。
+- サービス自身の画面のための画面の口。ある口は、個人の画面のためだけにある。
 
 ## 本物につなぐ
 
-通信だけの部品 (Concordia では `native/examples/custom_frontend/cc-front.js`) と一緒に読み込む。
+通信だけの物 (Concordia では `native/examples/custom_frontend/cc-front.js`) と一緒に読み込む。
 
 ```js
-openScreens({
+openUi({
   root: document.getElementById("root"),
-  doc: JSON.parse(document.getElementById("doc").textContent),
+  declarations: JSON.parse(document.getElementById("declarations").textContent),
   own: false,
   home: "https://cc.example.com",
   link: linkByFront(ccFront, { app: "front_…", page: "1", carry }),

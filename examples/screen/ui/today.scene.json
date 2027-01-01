@@ -1,0 +1,20 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "today",
+  "title": "今日",
+  "body": [
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "section",
+          "title": "急ぎの用件",
+          "body": [{ "type": "part", "part": "urgent-cards", "on": { "open": { "go": "card", "with": { "id": "{$event.id}" } } } }]
+        },
+        { "type": "section", "title": "ループ", "body": [{ "type": "part", "part": "lap-dots" }] }
+      ]
+    }
+  ]
+}

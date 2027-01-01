@@ -16,10 +16,10 @@ description: "AIFormat の共通規約とプロジェクト固有の指示に基
 
 ## チェック項目
 
-### 1. 画面の宣言 (Web サービス)
-- [画面の宣言](../../../FORMAT_SCREEN.md)の検査を通るか。`human` の操作に `screen` と、要る所の `confirm` があるか
+### 1. 宣言的UI (Web サービス)
+- [宣言的UI](../../../FORMAT_SCREEN.md)の検査を通るか。`human` の操作に `screen` と、要る所の `confirm` があるか
 - 画面が、権限や状態を自分で推し量っていないか
-- 描く部品が、[どの言語でも守る物](../../../FORMAT_SCREEN.md#描く部品が守る物)を守っているか。言語やフレームワークの選び方は指摘しない
+- レンダラが、[どの言語でも守る物](../../../FORMAT_SCREEN.md#レンダラが守る物)を守っているか。言語やフレームワークの選び方は指摘しない
 
 TypeScript を使う画面では、次も見る。
 - `any` 型の使用を検出（`catch (e: any)`, `useState<any>`, `request<any>` 等）
