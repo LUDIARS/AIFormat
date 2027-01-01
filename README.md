@@ -46,6 +46,8 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`FORMAT_LKF.md`](./FORMAT_LKF.md) — 知識カード、原文、有向辺の交換形式（LKF 0.1）
 - [`FORMAT_LKF_CARD.md`](./FORMAT_LKF_CARD.md) — LKF に入れる論文カードの原文（Markdown）の雛形と、取得役の書き方
 - [`skills/lkf-paper-card/`](./skills/lkf-paper-card/SKILL.md) — 論文カードを雛形どおりに作る手順と決め方 (Grok など外部の取得役に貼って渡す)
+- [`skills/memory-strategy-dialogue/`](./skills/memory-strategy-dialogue/SKILL.md) — メモリ戦略を対話で決め、`memory.architecture.json` にまとめる手順
+- [`skills/optimization-dialogue/`](./skills/optimization-dialogue/SKILL.md) — 最適化を、測定・仮説・変更・再測定の順に対話で進める手順
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
 - [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) — C++ のメモリの運用の宣言 (メモリ予算と安全・アクセスの条件、領域ごとの配置、CPU のキャッシュ、GPU の置き場所、共有の 3 パターン、秘匿、寿命、番号)。記入例は [`examples/memory-architecture/`](./examples/memory-architecture/memory.architecture.json)、形の検査は [`schemas/`](./schemas/memory-architecture.schema.json)
 - [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) — C++ の契約ファイル `_cnt.hpp` の書式 (試験・観測・動作前の検証で共用する)
