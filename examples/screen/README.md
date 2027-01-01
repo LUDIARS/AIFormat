@@ -32,15 +32,16 @@
 
 ## 本物との違い
 
-項目の名前は Concordia main (`db0edb02`) の答えに合わせた。次は、その時の Concordia に無い。
+Concordia main (`f19b9791`) に、`control` のシーンとパーツがそのまま入り、`/ui` で動く。設定 `CONCORDIA_DECLARATIVE_UI=1` の時だけ開く。
+置き場は `native/ui/`、口と設定は `spec/feature/declarative-ui.md` にある。見本は次の所が違う。
 
-- `cards.list` の `answer` (答えられるかと、答え方)。画面が、カードの出所の名前から決めている。
-- `fronts.*`、`connections.*`、`drafts.*` の操作名。口は `/v1/admin/fronts` にあるが、操作の一覧に載っていない。
-- サービス自身の画面のための画面の口。ある口は、個人の画面のためだけにある。
+- 操作の一覧は、見本が使う分だけ。Concordia の物は、操作の表から作った全部が載る。
+- 見本では、答えたカードがすぐ一覧から消える。Concordia では、答えを元の所が受け取って片づけるまで残る。
+- `my-morning` とそのシーン・パーツは見本にだけある。個人の画面から Concordia につないだ確かめは、まだしていない。
 
 ## 本物につなぐ
 
-通信だけの物 (Concordia では `native/examples/custom_frontend/cc-front.js`) と一緒に読み込む。
+通信だけの物 (Concordia では `native/examples/custom_frontend/cc-front.js`) と一緒に読み込む。サービス自身の画面のつなぎ方は、Concordia の `native/ui/web/page.js` にある。
 
 ```js
 openUi({

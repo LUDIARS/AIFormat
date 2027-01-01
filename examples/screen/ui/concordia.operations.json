@@ -6,26 +6,64 @@
   "operations": {
     "cards.list": {
       "level": "read",
-      "about": "判断カードと作業カードの一覧",
+      "about": "管制カード (人の判断と作業) の一覧",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "properties": { "state": { "type": "string", "enum": ["open", "closed", "all", "discarded"] } }
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "all",
+              "discarded"
+            ]
+          }
+        }
       }
     },
     "cards.triage": {
       "level": "write",
-      "about": "カードの優先度、担当、催促を決める",
+      "about": "カードの優先度・担当・催促を決める",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
         "properties": {
-          "id": { "type": "string", "minLength": 1, "maxLength": 200 },
-          "priority": { "type": "string", "enum": ["high", "normal", "low"] },
-          "assignee": { "type": "string", "minLength": 0, "maxLength": 100 },
-          "remind_at": { "type": "string", "minLength": 1, "maxLength": 40 }
-        }
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal",
+              "low"
+            ]
+          },
+          "assignee": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "remind_at": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "reminder_text": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "cards.answer": {
@@ -34,45 +72,134 @@
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "answer"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 }, "answer": { "type": "string", "minLength": 1, "maxLength": 2000 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "answer"
+        ]
       }
     },
     "events.list": {
       "level": "read",
-      "about": "出来事の一覧。after に前の cursor を渡すと、その後の分だけ",
+      "about": "出来事の一覧 (走行の始まりと終わり・PR のマージ・サービスの停止と復帰・カード・ループの段・AI の制止)。after に前の cursor を渡すと、その後の分だけ",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "properties": { "after": { "type": "string", "minLength": 1, "maxLength": 60 }, "limit": { "type": "integer", "minimum": 1, "maximum": 200 } }
+        "properties": {
+          "after": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        }
       }
     },
-    "sessions.list": { "level": "read", "about": "動いている、途絶えた、終わった走行", "input": { "type": "object", "additionalProperties": false, "properties": {} } },
+    "sessions.list": {
+      "level": "read",
+      "about": "動いている・途絶えた・終わった走行",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
     "loops.list": {
       "level": "read",
-      "about": "ワークフローのループの一覧",
+      "about": "ワークフローのループの一覧。今の段・何周めか・だれの番か。counts は段ごとの件数だけ",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "properties": { "view": { "type": "string", "enum": ["items", "counts"] }, "workflow": { "type": "string", "minLength": 1, "maxLength": 40 } }
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "items",
+              "counts"
+            ]
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
       }
     },
-    "fronts.list": { "level": "read", "about": "個人の画面の登録、接続、下書き", "input": { "type": "object", "additionalProperties": false, "properties": {} } },
+    "fronts.list": {
+      "level": "read",
+      "about": "個人の画面の登録・接続・下書きと、資格を持つ人",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
     "fronts.register": {
       "level": "human",
       "about": "個人の画面を登録する。承認待ちになる",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "kind", "grants"],
         "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
-          "kind": { "type": "string", "enum": ["artifact", "site", "relay"] },
-          "origin": { "type": "string", "minLength": 1, "maxLength": 300 },
-          "redirect": { "type": "string", "minLength": 1, "maxLength": 600 },
-          "grants": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
-          "shared": { "type": "boolean" }
-        }
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artifact",
+              "site",
+              "relay"
+            ]
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "origin": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "redirect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "ほかの owner と admin も使えるようにする"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "grants"
+        ]
       }
     },
     "fronts.approve": {
@@ -81,8 +208,16 @@
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "fronts.stop": {
@@ -91,38 +226,70 @@
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "fronts.key": {
       "level": "human",
-      "about": "サーバ側のある画面の鍵を作り直す",
+      "about": "サーバ側のある画面の鍵を作り直す。平文はこの答えにだけ出る",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "connections.disconnect": {
       "level": "human",
-      "about": "接続を 1 つ切る",
+      "about": "個人の画面の接続を 1 つ切る",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "drafts.adopt": {
       "level": "human",
-      "about": "下書きを、新しい版として保存する",
+      "about": "個人の画面から出たワークフローの下書きを、新しい版として保存する",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     "drafts.decline": {
@@ -131,8 +298,16 @@
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     }
   }
