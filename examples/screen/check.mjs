@@ -3,12 +3,16 @@
 //   node check.mjs <宣言のフォルダ> [--own]
 // 1 つずつの形は JSON Schema、宣言どうしと操作の一覧との食い違いは declaration.js で見る。
 // --own はサービス自身の画面のための見方で、必須パーツが欠けていても落とす。付けなければ知らせるだけにする。
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const here = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-const { checkDeclarations } = new Function(`${here("declaration.js")}\nreturn { checkDeclarations };`)();
+// declaration.js は画面の <script> に写す物で、export を持たない。写しに export を足して読む
+const copy = mkdtempSync(join(tmpdir(), "declarative-ui-"));
+writeFileSync(join(copy, "declaration.mjs"), `${here("declaration.js")}\nexport { checkDeclarations, text, value, holds };\n`);
+export const { checkDeclarations, text, value, holds } = await import(pathToFileURL(join(copy, "declaration.mjs")).href).finally(() => rmSync(copy, { recursive: true, force: true }));
 export const SCHEMA = JSON.parse(here("declarative-ui.schema.json"));
 
 // この書式の JSON Schema が使う語だけの検査。npm の部品を入れないために持つ
