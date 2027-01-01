@@ -6,7 +6,8 @@ description: "LUDIARS の Web の画面を宣言 (JSON) で書く手順。画面
 # 画面の宣言スキル
 
 作業前に正本の[画面の宣言フォーマット](../../../FORMAT_SCREEN.md)と[技術スタック規約](../../../RULE_TECH_STACK.md)「画面 (Web)」を読む。
-以下と食い違う場合は正本を優先する。React、TypeScript、Vite で新しい画面を作らない。
+以下と食い違う場合は正本を優先する。React、TypeScript、Vite で新しい Web の画面を作らない。
+Tauri のデスクトップアプリの画面には使わない。
 
 ## 進め方
 

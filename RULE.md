@@ -247,7 +247,7 @@ LUDIARS はマイクロサービスアーキテクチャに従う。
 
 ### 4.2 技術選定
 
-- **Web サービス**のサーバーサイドは **C++** で実装する。画面は **JSON の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md))
+- **Web サービス**のサーバーサイドは **C++** で実装する。Web サービスの画面は **JSON の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md))
 - **デスクトップアプリケーション**（ネイティブ機能を持つもの）は **Rust + Tauri** で実装する
 - 技術スタックの詳細は `RULE_TECH_STACK.md` を参照
 

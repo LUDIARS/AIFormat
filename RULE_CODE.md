@@ -193,8 +193,8 @@ C++ [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md)。
 
 ## 8. 型・公開 API
 
-- 移す前の TypeScript の画面を直すときは `strict` 前提。公開関数 / モジュール境界の引数・戻り値は
-  型を明示する (推論任せにしない)。新しい画面は型の代わりに、宣言の検査 ([`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-置き方と対象にしない物)) を通す。
+- TypeScript の画面 (移す前の Web と、Tauri のデスクトップ) は `strict` 前提。公開関数 / モジュール境界の引数・戻り値は
+  型を明示する (推論任せにしない)。新しい Web の画面は型の代わりに、宣言の検査 ([`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-置き方と対象にしない物)) を通す。
 - `any` の濫用を避ける。やむを得ない箇所は局所化し理由を書く。
 - 不適切な暗黙の型変換に依存しない。
 - C++ は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C1 (Concept) / §C5 (失敗の型) を併用する。
@@ -205,7 +205,7 @@ C++ [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md)。
 
 - **信頼境界を越える入力** (HTTP リクエスト / WS メッセージ / ファイル /
   環境変数 / IPC / サブプロセス出力) は、内部ロジックに渡す前に **スキーマ検証**
-  する。移す前の TypeScript の画面は Zod を使い、C++ は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C2.3 / §C5.2 に従う。
+  する。TypeScript の画面 (移す前の Web と、Tauri のデスクトップ) は Zod を既定とし、C++ は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) §C2.3 / §C5.2 に従う。
   検証済みの **型付き値だけ** を内部へ流す (`any` / 生 JSON のまま奥へ運ばない)。
 - **必須前提** (実行ファイル / トークン / capability / 権限 / 接続先) も入口で
   検証する。silent に握って後続で謎の挙動 (「動いているのに何も起きない」) に

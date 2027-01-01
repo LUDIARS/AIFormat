@@ -38,7 +38,7 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
   変える点は、移行計画の文書 (例: Cernere `native/PORTING.md`) に違いとして書き、人間が決める。
 - 移している間は、移行前の版と C++ 版を同じ DB / Redis に並べて動かし、経路ごとに切り替える。
   `migrations/` はどちらの版からも同じ規則 (RULE.md §2) で適用する。
-- 画面 (Web) も移す。React と TypeScript をやめ、下の「画面 (Web)」の形にする (neco 2026-12-23、2027-01-01)。
+- Web サービスの画面も移す。React と TypeScript をやめ、下の「画面 (Web)」の形にする (neco 2026-12-23、2027-01-01)。
 - C++ のコードとビルド定義は [`RULE_CODE_CPP.md`](./cpp/RULE_CODE_CPP.md) に従う。
 
 ## サーバーサイド C++ スタック
@@ -64,8 +64,10 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 
 ## 画面 (Web)
 
-Web の画面は、JSON の**画面の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)、neco 2027-01-01)。サービス自身の画面も、個人が
+Web サービスの画面は、JSON の**画面の宣言**で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)、neco 2027-01-01)。サービス自身の画面も、個人が
 作り替える画面 (カスタマイズドフロントエンド) も同じ書式とする。
+
+この章は、Tauri のデスクトップアプリには掛からない (neco 2027-01-01)。デスクトップの画面は、下の「クライアントアプリ」のとおり React のままとする。
 
 | 分類 | 技術 |
 |------|------|
@@ -75,8 +77,8 @@ Web の画面は、JSON の**画面の宣言**で書く ([`FORMAT_SCREEN.md`](./
 | 操作の権限 | サーバが操作ごとに確かめる。画面は出し分けるだけで、守りにしない |
 | 配信 | C++ のサーバが、外枠の HTML、部品、宣言を同じオリジンから配る |
 
-- React、TypeScript、Vite、Tailwind CSS で書かれた画面は移す対象であり、新しく作らない。移し終わるまでは、今の画面を今の道具で直してよい。
-- TypeScript の画面を消すのは、置き換えた画面が本番で動いた後とする。
+- React、TypeScript、Vite、Tailwind CSS で書かれた Web サービスの画面は移す対象であり、新しく作らない。移し終わるまでは、今の画面を今の道具で直してよい。
+- Web サービスの TypeScript の画面を消すのは、置き換えた画面が本番で動いた後とする。
 - ログイン、印刷、ゲームやキャンバスの画面など、宣言の対象にしない物は
   [`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-置き方と対象にしない物) に従う。
 
@@ -104,6 +106,9 @@ LUDIARS の全 Web の画面 (Ars, Schedula, Cernere 等) は **Foundation** デ
 | CSS | 素の CSS。CSS フレームワークは使わない |
 | コンポーネント | 画面の宣言の部品。色と角丸は上の CSS 変数だけで決める |
 | テーマ | ダークテーマ基本。CSS 変数で制御 |
+
+Tauri のデスクトップアプリの画面と、移す前の React の画面は、Tailwind CSS 4 (`@tailwindcss/vite`) とインラインスタイル
+(`style={{ ... }}`) のままでよい。
 
 ### モバイル対応 (スマホ縦画面)
 
@@ -228,6 +233,6 @@ npm scripts は Windows (cmd.exe) と Linux/macOS (bash) の両方で動作す�
 
 | 分類 | 技術 |
 |------|------|
-| デスクトップ | Tauri (Rust)。画面は上の「画面 (Web)」と同じ。React の画面は移す対象 |
+| デスクトップ | Tauri (Rust + React) |
 | CLI ツール | Rust (clap) |
 | レンダリング | C++ (Vulkan / WebGL) |
