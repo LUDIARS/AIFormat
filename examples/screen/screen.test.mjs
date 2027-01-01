@@ -27,6 +27,20 @@ test("全体が 1 つの印なら、型を保って渡す", () => {
   assert.deepEqual(value({ id: "{n}", all: "{list}", note: "n={n}", card: "{$item}", of: "{$props.p}" }, scope({ n: 5, list: [1] }, { $props: { p: { a: 1 } } })), { id: 5, all: [1], note: "n=5", card: { n: 5, list: [1] }, of: { a: 1 } });
 });
 
+test("num は、文字の数を数にして渡す。数でない文字はそのまま渡す", () => {
+  const given = (limit) => value({ limit: "{$state.limit|num}" }, scope({}, { $state: { limit } })).limit;
+  assert.deepEqual([given("50"), given("0"), given("x"), given("")], [50, 0, "x", ""]);
+});
+
+test("パーツの初めの値に $props を使え、空にできる入力に null を渡せる", () => {
+  const list = bundle(), shapes = structuredClone(operations), list_part = find(list, "part", "card-list");
+  list_part.state.project = "{$props.project}";
+  shapes.operations["cards.triage"].input.properties.minutes = { type: ["integer", "null"], enum: [30, 60, null] };
+  find(list, "part", "card-answer").body.push({ type: "action", label: "消す", op: "cards.triage", input: { id: "{$props.card.id}", minutes: null } });
+  assert.deepEqual(checkDeclarations(list, shapes).wrong, []);
+  assert.deepEqual([...shape(list_part), ...shape(shapes)], []);
+});
+
 test("絞り込みでは、選んでいない条件は絞らない", () => {
   const when = { path: "kind", is: "{$state.kind}" };
   assert.equal(holds(when, scope({ kind: "a" }, { $state: { kind: "" } }), true), true);
@@ -54,6 +68,7 @@ const broken = [
   ["知らない要素", (list) => part(list).body.push({ type: "html", value: "<b>" }), /知らない要素 html/, true],
   ["知らない項目", (list) => { part(list).body[0].onclick = "x"; }, /無い項目 onclick/, true],
   ["宣言の知らない項目", (list) => { scene(list).script = "x"; }, /知らない項目 script/, true],
+  ["パーツの初めの値に、$props でない印", (list) => { part(list).state.kind = "{$reads.cards.total}"; }, /\$props だけ/],
   ["版が違う", (list) => { app(list).format = "ludiars-screen/1"; }, /format/, true],
   ["知らない種類", (list) => { scene(list).kind = "page"; }, /知らない kind/, true],
   ["色でない値", (list) => { app(list).theme = { bg: "url(https://example.com)" }; }, /theme\.bg/, true],

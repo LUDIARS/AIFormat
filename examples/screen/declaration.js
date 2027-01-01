@@ -31,6 +31,7 @@ const FILTERS = {
   datetime: clock({ ...DAY, ...TIME }), date: clock({ ...DAY, weekday: "short" }), time: clock(TIME),
   ago: (value) => span(Date.now() - new Date(value).getTime()),
   seconds: (value) => Number(value) * 1000,
+  num: (value) => (Number.isFinite(Number(value)) ? Number(value) : value),
   number: (value) => new Intl.NumberFormat("ja-JP").format(Number(value)),
   count: (value) => (Array.isArray(value) ? value.length : 0),
   join: (value, by = "、") => (Array.isArray(value) ? value.join(by) : String(value)),
@@ -212,6 +213,7 @@ function checkAll(list, operations) {
       const field = shape.properties?.[name];
       if (!field) { say(where, `${op} の入力に無い ${name}`); continue; }
       if (one === undefined || isHole(one) || (one !== null && typeof one === "object")) continue;
+      if (one === null && [field.type].flat().includes("null")) continue;
       if (field.enum && !field.enum.includes(one)) say(where, `${op} の ${name} に入れられない値 ${one}`);
     }
     for (const name of shape.required ?? []) if (!sure.includes(name)) say(where, `${op} の入力 ${name} が足りない`);
@@ -386,6 +388,10 @@ function checkAll(list, operations) {
       only(`${where}.props.${name}`, each, ["type", "default", "about"]);
       if (!WORD.test(name) || !Object.hasOwn(PROP_TYPES, each.type)) say(`${where}.props.${name}`, "名前は英数字と _、type は text number flag object list");
       else if (Object.hasOwn(each, "default") && !PROP_TYPES[each.type](each.default)) say(`${where}.props.${name}`, `default が ${each.type} ではない`);
+    }
+    for (const [name, first] of Object.entries(one.state ?? {})) {
+      template(`${where}.state.${name}`, first);
+      if ([...String(first).matchAll(HOLE)].some(([, inner]) => inner.split("|")[0].split("??").some((each) => !each.trim().startsWith("$props.")))) say(`${where}.state.${name}`, "初めの値に使える印は $props だけ");
     }
     for (const [name, each] of Object.entries(one.emits ?? {})) if (!WORD.test(name) || !Array.isArray(each) || each.some((field) => !WORD.test(field))) say(`${where}.emits.${name}`, "知らせの名前と、項目の名前の並びにする");
     for (const [key, read] of Object.entries(one.reads ?? {})) {
