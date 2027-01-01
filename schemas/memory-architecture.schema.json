@@ -889,6 +889,32 @@
                 }
               }
             ]
+          },
+          "precision": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what",
+              "why"
+            ],
+            "properties": {
+              "what": {
+                "type": "string",
+                "minLength": 1
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              },
+              "max_error": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_age_frames": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         },
         "allOf": [
