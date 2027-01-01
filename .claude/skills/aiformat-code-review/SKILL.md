@@ -19,9 +19,9 @@ description: "AIFormat の共通規約とプロジェクト固有の指示に基
 ### 1. 画面の宣言 (Web サービス)
 - [画面の宣言](../../../FORMAT_SCREEN.md)の検査を通るか。`human` の操作に `screen` と、要る所の `confirm` があるか
 - 画面が、権限や状態を自分で推し量っていないか
-- 新しい Web の画面を React や TypeScript で作っていないか
+- 描く部品が、[どの言語でも守る物](../../../FORMAT_SCREEN.md#描く部品が守る物)を守っているか。言語やフレームワークの選び方は指摘しない
 
-TypeScript の画面 (移す前の Web と、Tauri のデスクトップ) では、次を見る。
+TypeScript を使う画面では、次も見る。
 - `any` 型の使用を検出（`catch (e: any)`, `useState<any>`, `request<any>` 等）
 - 修正: `unknown` + 型ナローイング、または具体型の定義
 
@@ -32,7 +32,7 @@ TypeScript の画面 (移す前の Web と、Tauri のデスクトップ) では
 ### 3. 画面とバックエンドの整合性
 - 宣言の `op`、入力、答えの項目が、操作の一覧と一致しているか
 - WS コマンドのフィールド名がバックエンドハンドラと一致しているか
-- TypeScript の画面 (移す前の Web と、Tauri のデスクトップ) で、API レスポンス型が正しく定義されているか
+- TypeScript を使う画面で、API レスポンス型が正しく定義されているか
 
 ### 4. npm scripts クロスプラットフォーム
 - `package.json` の scripts に bash 専用構文がないか

@@ -6,7 +6,7 @@
 |---|---|
 | [`cc-control.screen.json`](./cc-control.screen.json) | Concordia の 5 つの画面 (判断カード、イベントログ、セッション、ループ、個人の画面の承認) の宣言 |
 | [`my-morning.screen.json`](./my-morning.screen.json) | 個人が作り替えた画面。急ぎの用件とループだけを出し、色と、自分の部品を 1 つ使う |
-| [`screen.js`](./screen.js) / [`screen.css`](./screen.css) | 宣言を調べて描く部品と見た目。依存は無く、そのまま写して使える |
+| [`screen.js`](./screen.js) / [`screen.css`](./screen.css) | 宣言を調べて描く部品と見た目。依存の無い素の JavaScript で書いた。そのまま写しても、好きな言語で作り直してもよい |
 | [`sample-service.js`](./sample-service.js) | 偽のサービス。本物につなぐ時は `linkByFront` に替える |
 | `index.html` / `sample-page.js` | 上をつないだページ |
 | [`screen.test.mjs`](./screen.test.mjs) | 宣言の検査のテスト。`node --test examples/screen/screen.test.mjs` |
