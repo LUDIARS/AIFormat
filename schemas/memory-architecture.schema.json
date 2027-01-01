@@ -890,6 +890,29 @@
               }
             ]
           },
+          "coupled": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what",
+              "from",
+              "breaks"
+            ],
+            "properties": {
+              "what": {
+                "type": "string",
+                "minLength": 1
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "breaks": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
           "precision": {
             "type": "object",
             "additionalProperties": false,

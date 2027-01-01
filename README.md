@@ -51,7 +51,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
 - [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) — C++ のメモリの運用の宣言 (メモリ予算と安全・アクセスの条件、領域ごとの配置、CPU のキャッシュ、GPU の置き場所、共有の 3 パターン、秘匿、寿命、番号)。記入例は [`examples/memory-architecture/`](./examples/memory-architecture/memory.architecture.json)、形の検査は [`schemas/`](./schemas/memory-architecture.schema.json)
 - [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) — C++ の契約ファイル `_cnt.hpp` の書式 (試験・観測・動作前の検証で共用する)
-- [`FORMAT_PRECISION.md`](./FORMAT_PRECISION.md) — C++ で「精度が重要でない」値を型で宣言する書式。型の例は [`examples/precision/`](./examples/precision/loose.hpp)
+- [`FORMAT_PRECISION.md`](./FORMAT_PRECISION.md) — C++ で「精度が重要でない」値を型で宣言する書式。相関と観測、収束先の採用も定める。型の例は [`examples/precision/`](./examples/precision/loose.hpp)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)
