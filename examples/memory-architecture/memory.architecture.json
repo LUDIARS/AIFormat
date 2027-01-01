@@ -6,24 +6,25 @@
       {
         "name": "mobile",
         "limits": {
-          "cpu": 67108864,
-          "gpu": 134217728
+          "total": 536870912
         },
         "basis": "designed",
-        "reason": "RAM 2 GB の端末で、OS とゲーム本体の残りから割り当てた"
+        "reason": "統合メモリの製品の既定値。起動時に主記憶の 1/4 と比べる",
+        "ram_fraction": 0.25
       },
       {
         "name": "desktop",
         "limits": {
           "cpu": 268435456,
-          "gpu": 536870912
+          "gpu": 536870912,
+          "total": 805306368
         },
         "basis": "designed",
-        "reason": "VRAM 4 GB の環境で、ほかの描画と分け合う"
+        "reason": "専用 VRAM を使う製品向けの独自上限。主記憶 256 MiB と GPU 512 MiB の両方にも収める"
       }
     ],
-    "usage": "MemoryReport::snapshot が、領域ごとの使用量と最大値を返す",
-    "over": "テクスチャの詳しさを下げ、次にデカールを減らす。フレームの作業用は減らさない",
+    "usage": "MemoryReport::snapshot で各確保を一度ずつ集計し、使用量、確保量と同時点の合計の最大値を分けて記録する",
+    "over": "詳細度を下げて先読みを抑え、最後の使用が完了したデカールを減らす。作業用は維持し、安全に収まらなければ確保を断る",
     "gaps": []
   },
   "platform": {
@@ -32,7 +33,7 @@
       "arm64 (NEON)"
     ],
     "cache": "行 64 B、L1D 32 KiB、L2 512 KiB を最小の想定とする。L3 は当てにしない",
-    "simd": "幅 8 (AVX2) と 4 (NEON)。無い環境ではスカラで同じ結果を出す",
+    "simd": "32 ビット浮動小数点を AVX2 環境で 8 要素、Neon で 4 要素ずつ処理する。非対応時はスカラ処理に切り替える",
     "basis": "designed"
   },
   "regions": [
@@ -44,12 +45,12 @@
       ],
       "lifetime": "batch",
       "owner": "FrameArena",
-      "ends": "FrameArena::reset (フレームの始め)",
+      "ends": "全借用の終了後、次のフレームの先頭で FrameArena::reset",
       "identity": "none",
       "hold": "batch",
       "moves": [],
       "mutability": "borrower",
-      "copy": "bits",
+      "copy": "none",
       "access": "frame",
       "align": 16,
       "budget": {
@@ -61,7 +62,7 @@
         "setting": "arena_bytes",
         "full": "refuse",
         "usage": "FrameArena::used",
-        "fragmentation": "起きない。まとめて巻き戻す"
+        "fragmentation": "個別解放を行わず、並びのための空きも取り分に含める"
       },
       "placement": {
         "residency": "on-memory",
@@ -70,8 +71,7 @@
       },
       "layout": {
         "form": "opaque",
-        "order": "sequential",
-        "simd": "先頭を 16 B にそろえる。中の並びは使う側が決める"
+        "order": "sequential"
       },
       "cache": {
         "set": "1 回に使うのは 256 KiB まで",
@@ -118,7 +118,7 @@
         },
         "setting": "max_actors",
         "full": "refuse",
-        "usage": "ActorPool::size",
+        "usage": "占有数と全スロットの確保バイト数を区別し、世代と管理情報を含めて計上する",
         "fragmentation": "起きない。1 個の大きさが同じ"
       },
       "placement": {
@@ -128,13 +128,13 @@
       "layout": {
         "form": "soa",
         "order": "sequential",
-        "simd": "位置と速度は幅 8 で回し、端数はスカラで処理する",
+        "simd": "32 ビット浮動小数点の各列を未整列ロードで AVX2 環境では 8 要素、Neon では 4 要素ずつ処理する。端数と非対応環境はスカラ処理",
         "hot": "位置・速度・番号。名前と見た目は別の列"
       },
       "cache": {
-        "set": "1 回に 1024 体。位置と速度で 24 KiB",
+        "set": "位置と速度を各 3 成分とし、1024 体 × 6 成分 × 4 B = 24 KiB。番号などの列は別途数える",
         "level": "l1",
-        "false_sharing": "分担の境目を 16 体の倍数にし、同じ行を 2 つのスレッドが書かない",
+        "false_sharing": "ゲームスレッドだけが触る。複数の書き手への分担はない",
         "basis": "designed"
       },
       "secrecy": "none",
@@ -147,7 +147,7 @@
           "how": "ゲームのスレッドだけが触る"
         }
       ],
-      "reason": "弾や AI が相手の番号を持ち続ける。相手が先に消えるのは普通の出来事なので、使う前に確かめる",
+      "reason": "フレームをまたぐ番号は世代と照合し、不一致は「居ない」と返す。使用中の破棄を禁止し、世代の上限に達した枠は再利用しない",
       "gaps": []
     },
     {
@@ -158,7 +158,7 @@
       ],
       "lifetime": "static",
       "owner": "Tuning",
-      "ends": "プロセスの終わり",
+      "ends": "読み手が全員終了した後",
       "identity": "none",
       "hold": "free",
       "moves": [],
@@ -171,7 +171,6 @@
           "mobile": 1048576,
           "desktop": 1048576
         },
-        "setting": null,
         "full": "abort",
         "usage": "起動時の大きさを MemoryReport に記録する"
       },
@@ -191,7 +190,7 @@
         "basis": "designed"
       },
       "secrecy": {
-        "against": "メモリを書き換えて数値を変える利用者",
+        "against": "配布データを差し替える相手。信頼した公開鍵で読み込み時に署名を検証する。検証後のメモリ改変は保証範囲外",
         "means": [
           "authenticate"
         ],
@@ -209,8 +208,11 @@
           "publish": "起動時に作り終えてから、ほかのスレッドを始める"
         }
       ],
-      "reason": "起動時に読み、以後は変えない。どのスレッドからも同じ値が読める",
-      "gaps": []
+      "reason": "検証後の表は読み取り専用ページに置き、全読み手の終了後に解放する。想定外の書き込みを検出する",
+      "gaps": [],
+      "barrier": {
+        "reclaim": "終了時に新しい読み手を止め、全読み手の join を終えてから破棄する"
+      }
     },
     {
       "name": "decal-slots",
@@ -220,8 +222,8 @@
       ],
       "lifetime": "pool",
       "owner": "DecalSlots",
-      "ends": "DecalSlots::remove",
-      "identity": "index",
+      "ends": "DecalSlots::remove で番号を失効させ、参照中の提出がすべて完了した後に破棄",
+      "identity": "generation",
       "hold": "checked",
       "moves": [
         "grow"
@@ -245,43 +247,89 @@
         "why": "同時に見える数より、置ける数のほうが多い",
         "stream": {
           "unit": "デカール 1 枚",
-          "load": "見える範囲に入る前に、別スレッドで読む",
-          "evict": "見えていない物を、使っていない時間が長い順に消す"
+          "load": "読み込みスレッドが decal-upload に展開し、描画スレッドが転送を提出する",
+          "evict": "見えておらず参照も完了した物を、使っていない時間が長い順に消す"
         }
       },
       "gpu": {
         "heap": "device-local",
         "flow": "cpu-to-gpu",
-        "path": "staging に書き、転送のキューで写す",
-        "stride": "画像。圧縮した形式のまま送る",
+        "path": "転送元 decal-upload から転送キューで最適タイリングの画像へ写す。画像はモバイルでは統合ヒープ、デスクトップでは専用 VRAM から確保し、直接マップしない",
+        "stride": "圧縮画像。形式のブロック寸法とブロックのバイト数に合わせて転送範囲を決める",
         "alias": "しない"
       },
       "sharing": [
         {
-          "what": "読み込みの完了の印",
-          "kind": "atomic",
-          "order": "読み込みのスレッドが release で書き、描画のスレッドが acquire で読む"
-        },
-        {
-          "what": "置き場の中身",
+          "what": "画像の管理情報",
           "kind": "mutable",
-          "by": "handoff",
-          "how": "完了の印を境に、読み込みのスレッドから描画のスレッドへ渡す"
+          "by": "thread",
+          "how": "描画スレッドだけが更新し、失効した番号は拒否する"
         }
       ],
       "barrier": {
-        "gpu": "写した後、シェーダが読む前にバリアを置く",
-        "reclaim": "GPU が読み終えたフレームの後に、置き場を返す"
+        "gpu": "転送書き込みからシェーダの読み取りまで、画像のレイアウトを遷移しキュー間をセマフォで同期する。排他共有でキューファミリが異なる場合は所有権も移す",
+        "reclaim": "参照の新規受付を止め、対象画像を使う各キューの最後の提出に対応するタイムライン値をすべて確認してから解放する"
       },
       "secrecy": "none",
       "faults": [],
-      "reason": "数が少なく、消すのは演出の終わりだけ",
-      "gaps": [
+      "reason": "見えない物を入れ替えるため、番号と世代を照合する。最後の利用まで保持し、世代が周回する枠は再利用しない",
+      "gaps": []
+    },
+    {
+      "name": "decal-upload",
+      "domain": "rendering",
+      "files": [
+        "src/decal/slots.cpp"
+      ],
+      "lifetime": "batch",
+      "owner": "DecalUpload",
+      "ends": "転送完了の確認後に一括返却",
+      "identity": "none",
+      "hold": "batch",
+      "mutability": "owner",
+      "copy": "none",
+      "access": "load",
+      "budget": {
+        "space": "shared",
+        "bytes": {
+          "mobile": 2097152,
+          "desktop": 4194304
+        },
+        "full": "refuse",
+        "usage": "転送待ちと並びのための空きを含めて転送用バッファの全確保量を記録する"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "固定サイズの転送元を確保して、返却後に繰り返し使う"
+      },
+      "gpu": {
+        "heap": "upload",
+        "flow": "cpu-to-gpu",
+        "path": "ホストから見える主記憶をマップする。モバイルは統合ヒープ、デスクトップは主記憶の取り分にも含める。非コヒーレントな場合は提出前に flush する",
+        "stride": "圧縮ブロック単位で詰め、転送と非コヒーレントな範囲の並びを守る",
+        "alias": "しない"
+      },
+      "sharing": [
         {
-          "what": "空いた番号を使い回すので、消した後の番号が次の物を指す",
-          "plan": "番号に世代を足す"
+          "what": "転送元のバイト列",
+          "kind": "mutable",
+          "by": "handoff",
+          "how": "読み込み側が書き終えてから描画側へ渡し、返却を確認してから次の書き込みを始める"
+        },
+        {
+          "what": "バッチ番号付きの公開と返却の印",
+          "kind": "atomic",
+          "order": "各方向で送る側が release で書き、受け取る側が acquire で該当バッチの値を確認する。古い印を再利用しない"
         }
-      ]
+      ],
+      "barrier": {
+        "gpu": "描画側が受領後、必要なら nonCoherentAtomSize と終端の制約に従って flush し、転送キューに提出する",
+        "reclaim": "転送元を最後に読む提出のフェンス完了後、描画側が読み込み側に返却を通知する"
+      },
+      "secrecy": "none",
+      "faults": [],
+      "reason": "画像と転送元が共存する間の容量と、両者の返却時点を別々に扱う",
+      "gaps": []
     }
   ]
 }
