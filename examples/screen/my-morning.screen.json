@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-screen/1",
+  "service": "concordia",
+  "contract": "cc-front/1",
+  "title": "朝の見回り",
+  "theme": { "accent": "light-dark(#b3261e, #ff8a7a)", "on-accent": "light-dark(#ffffff, #2b0502)", "radius": "0px", "radius-sm": "0px" },
+  "words": { "condition": { "human": "自分の番", "late": "遅れている", "moving": "進んでいる" } },
+  "screens": [
+    {
+      "id": "morning",
+      "title": "今日",
+      "reads": { "cards": { "op": "cards.list", "input": { "state": "open" } }, "loops": { "op": "loops.list" } },
+      "body": [
+        {
+          "type": "grid",
+          "columns": 2,
+          "body": [
+            {
+              "type": "section",
+              "title": "急ぎの用件",
+              "body": [
+                {
+                  "type": "list",
+                  "from": "$reads.cards.cards",
+                  "key": "id",
+                  "where": { "path": "priority", "is": "high" },
+                  "empty": "急ぎの用件はありません。",
+                  "title": "{human_action??summary}",
+                  "lines": ["{raised_at|ago}前から"],
+                  "body": [{ "type": "action", "label": "答える", "op": "cards.answer", "screen": "/control?card={id}" }]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "ループ",
+              "body": [{ "type": "custom", "part": "lap-dots", "with": { "loops": "{$reads.loops.loops}" } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
