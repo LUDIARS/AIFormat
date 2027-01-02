@@ -65,7 +65,7 @@ TypeScript の実装が残っているサービスは C++ へ移す対象であ�
 
 ## 画面 (Web)
 
-Web サービスの画面は、**宣言的UI** (シーンとパーツに分けた JSON) で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)、neco 2027-01-01)。
+Web サービスの画面は、**[MONAD](./FORMAT_MONAD.md)** の宣言 (シーンとパーツに分けた JSON) で書く ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)、neco 2027-01-01)。
 サービス自身の画面も、個人が作り替える画面 (カスタマイズドフロントエンド) も同じ書式とする。
 
 **宣言を描くレンダラと、宣言で書けない部分を作る言語、フレームワーク、ビルドの道具は自由とする** (neco 2027-01-01「フロントの実装は自由言語」)。
@@ -75,7 +75,7 @@ React と TypeScript も使ってよい。
 
 | 分類 | 技術 |
 |------|------|
-| 画面の中身 | 宣言的UI (`ui/` の `*.app.json` `*.scene.json` `*.part.json`) |
+| 画面の中身 | MONAD の宣言 (`ui/` の `*.app.json` `*.scene.json` `*.part.json`) |
 | レンダラ、宣言で書けない部分 | 言語も道具も自由。守る物は [`FORMAT_SCREEN.md` §8](./FORMAT_SCREEN.md#レンダラが守る物) |
 | 通信 | HTTPS の JSON と WebSocket。口は [`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-画面の口) |
 | 操作の権限 | サーバが操作ごとに確かめる。画面は出し分けるだけで、守りにしない |
@@ -108,7 +108,7 @@ LUDIARS の全 Web の画面 (Ars, Schedula, Cernere 等) は **Foundation** デ
 | 分類 | 技術 |
 |------|------|
 | CSS | 書き方とフレームワークは自由 |
-| コンポーネント | 宣言的UI のパーツと要素。色と角丸は上の CSS 変数で決める |
+| コンポーネント | MONAD の画面のパーツと要素。色と角丸は上の CSS 変数で決める |
 | テーマ | ダークテーマ基本。CSS 変数で制御 |
 
 Tauri のデスクトップアプリの画面は、Tailwind CSS 4 (`@tailwindcss/vite`) とインラインスタイル (`style={{ ... }}`) を使う。

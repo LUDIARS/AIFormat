@@ -1,5 +1,5 @@
 // Domain: declarative-screen
-// 宣言的UI の検査のテスト。画面は開かない。
+// MONAD の画面の検査のテスト。画面は開かない。
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";

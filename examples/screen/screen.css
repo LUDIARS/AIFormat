@@ -1,4 +1,4 @@
-/* 宣言的UI のレンダラの見た目。色と丸みは Foundation の変数 (RULE_TECH_STACK.md) だけで決める。個人の画面は、変数か .ui-* を上書きして変える。 */
+/* MONAD の画面のレンダラの見た目。色と丸みは Foundation の変数 (RULE_TECH_STACK.md) だけで決める。個人の画面は、変数か .ui-* を上書きして変える。 */
 /* :where は重さが 0 なので、サービスが自分の :root で決めた色は、読み込む順によらずそちらが効く */
 :where(:root) {
   color-scheme: dark;

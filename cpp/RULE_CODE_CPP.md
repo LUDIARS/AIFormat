@@ -159,7 +159,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   | coroutine の自作の型・`co_yield`・`std::generator` | 不採用 | フレームの寿命と例外の扱いをリポごとに作ることになる |
   | 浮動小数の `std::from_chars` | 不採用 | Xcode 16 / NDK r27 の libc++ に無い。§C2.2 の共通ヘルパを使う |
   | 浮動小数の `std::format` | 不採用 | Apple の deployment target で使えない。整数・文字列の `std::format` は採用 (推奨止まり、§C2.1) |
-  | `std::expected` (C++23) | 条件付き | 直接使ってよいのは、**そのリポをビルド・検査する組の全部で `__cpp_lib_expected` が定義されるリポだけ**。1 つでも無ければ §C5.1 の自前の `Expected` を使う。組ごとの結果は下の表 |
+  | `std::expected` (C++23) | 条件付き | 直接使ってよいのは、**そのリポをビルド・検査する組の全部で `__cpp_lib_expected` が定義されるリポだけ**。1 つでも無ければ §C5.1 の自前の `Expected` を使う。組ごとの結果は下の表。段のつなぎ方は §C5.10 |
   | その他の C++23 機能 | 未確認 | 4 toolchain で確認後、この表へ行を足す PR を先に出す |
   | 契約 (`pre` / `post` / `contract_assert`、C++26 の P2900) | 不採用 (Lorica で代替) | clang と MSVC のどちらでもコンパイルできない (2026-12 時点で実装があるのは GCC 16 の実験的な実装だけ)。§C5.9 の Lorica の契約で書き、想定コンパイラ (§C4.11) の両方が `__cpp_contracts` を持った時点で置き換える |
   | `[[assume]]` (C++23) | 不採用 | 条件が偽なら UB になり、契約 (§C5.9) と逆向きに働く。最適化のヒントが要る箇所は計測してから個別に Issue で決める |
@@ -708,6 +708,43 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
     gate — `lorica_set_contract_semantic` が未知の評価方式と、1 つの target への 2 つ目の評価方式を configure で止める (Lorica の LR-CONTRACT-11)。
     memory — (1) の契約に書く条件、(3) の配布する構成の評価方式、(4) のハンドラ (REVIEW_CODE_QUALITY)]
   - 関係: §C1 (型の契約) の補完。RULE_CODE §9 の具体化
+- **§C5.10 失敗しうる処理は、関数型のリレーでつなぐ — 必須** (2027-01-02 指示): 前の関数の結果を名前のある変数で受け、失敗ならその場で返し、
+  成功した値を次の関数の引数に渡す。この形を**関数型のリレー**と呼び、既定とする。`Expected` の `and_then`・`transform`・`or_else`・`transform_error` を
+  連ねる書き方は乱用しない。`std::optional` の同じ名前の関数は §C1.7 の表に無いので使わない。
+
+  ```cpp
+  const auto header = read_header(bytes);
+  if (!header) return std::unexpected(header.error());
+  const auto body = find_body(bytes, *header);
+  if (!body) return std::unexpected(body.error());
+  return decode(*header, *body);
+  ```
+
+  - (1) **連ねない所**。どれか 1 つに当てはまれば、リレーで書く。
+    - レジスタに載らない値か、写しや移動に処理が要る値 (大きい構造体、コンテナ、資源の持ち主) を運ぶ。
+    - `ERGO_HOT` (§C7.1) の関数と、毎フレームのループの中。
+    - 3 つ以上つなぐ。または、後の段が前の段の値も使うので、ラムダの入れ子や参照のキャプチャが要る。
+    - 段の中で、資源を確保する、持ち主を替える、ビューや参照を返す。
+  - (2) **連ねてよい所**: (1) のどれにも当たらない、小さい値の 1〜2 段。この場合はリレーと同じ程度の命令になり、書き方の好みでよい。
+  - (3) **段の書き方**: 要る物を全部引数で受け、結果を戻り値で返す。外の状態を読み書きせず、キャプチャに頼らない。
+    大きい値は持ち主の変数を 1 つに決め、読む段には `const T&` か `std::span` で貸し (§C6.2)、変える段には `T&` で貸してその場で変える。
+    段ごとに新しい値を作って返すのは、値がレジスタに載る時だけにする。
+  - (4) **レジスタに載せる**: 毎フレーム通る内側の段は、失敗しうる確かめをループの前で済ませ、成功した値だけを受けて返す `noexcept` の小さい関数にし、
+    本体を呼ぶ側から見える所に置く。本体が見えない関数の戻り値は、次の大きさまでがレジスタに載る。
+
+    | 対象 | 載る物 (trivially copyable な型) |
+    |---|---|
+    | x86-64 の Linux、AArch64 の Linux・Android・Apple | 16 バイトまで |
+    | x64 の Windows | 1・2・4・8 バイトで、コンストラクタなどを持たない構造体。**`std::expected` はコンストラクタを持つので、大きさによらず載らない** |
+    | Arm64 の Windows | 16 バイトまでで、コンストラクタなどを持たない構造体。`std::expected` は載らない |
+
+    そのため内側の段では、`Expected` を、本体の見えない関数の戻り値にしない。公開 API の失敗は、今までどおり `Expected` で返す (§C5.1)。
+  - 根拠: 2027-01-02 のユーザ指示。連ねる書き方は、段ごとに別の `Expected` を作って値を移すので、値の持ち主、置き場所、写す所が呼び出しの中に隠れ、
+    メモリの持ち主と寿命を先に決めておく設計 (メモリアーキテクチャ) と照らし合わせられない。一時の値を指すビューを段が返すと、式の終わりで指す先が消える。
+    リレーは持ち主に名前が付く。256 バイトの値を 5 段で運ぶ例では、スタックが約 2 倍になった (GCC と clang、`-O2`)。`int` を運ぶ例では同じだった。
+    見本と結果は [`examples/relay/`](./examples/relay/README.md)。
+  - 担保: [memory — 本文とレビュー (REVIEW_CODE_QUALITY)]
+  - 関係: §C5.1 と §C6.2 の補完。(4) は §C7.1 の前提
 
 ## C6. 所有権・寿命・並行・永続化
 
@@ -996,7 +1033,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 - **記憶** = 本書と cpp-conventions スキル。**規則表** = §C9.5 の `cpp-rules.mjs` を hook と `cpp-build-policy` の両方で適用 (変更集合の規則 §C2.12・§C3.5・§C3.8 は `cpp-build-policy` だけ。§C9.5 (1))。「—」は該当なし。
 - **REVIEW** 列の略号: CQ = `common/REVIEW_CODE_QUALITY.md` / VU = `common/REVIEW_VULNERABILITY.md` / VL = `local-app/REVIEW_VULNERABILITY_LOCAL.md` /
   DS = `common/REVIEW_DESIGN.md` / QA = `common/REVIEW_QUALITY.md` / H = harness 自体の検査 (REVIEW 行を持たない)。
-- memory だけで担保する規約は §C6.2 と §C4.11 (§C4.11 の gate は「未実装の担保」)。`check-rule-ids.mjs` が実装されるまでは §C2.11・§C9.1・§C9.2 も実質 memory だけ (「未実装の担保」)。
+- memory だけで担保する規約は §C5.10 と §C6.2 と §C4.11 (§C4.11 の gate は「未実装の担保」)。`check-rule-ids.mjs` が実装されるまでは §C2.11・§C9.1・§C9.2 も実質 memory だけ (「未実装の担保」)。
 - Revisor への提案のうち Praesidium に入らなかったもの (§C1.8 の `LoadLibrary`、§C2.1 の追加関数、§C2.3 の optin.taint) と「未実装の担保」は担保に数えない。
   Praesidium に入った提案 (§C2.1 の `alloca` と幅の無い scanf、§C2.10 / §C3.6 の変更ヘッダの解析、§C6.4 の `cplusplus`) は担保に数える (「Revisor への提案」)。
   `[[clang::nonblocking]]` は推奨でゲート外。
@@ -1056,6 +1093,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
 | C5.7 | 本文 | — | 契約テスト CTest | CQ |
 | C5.8 | 本文 | — | asan-ubsan preset | VU |
 | C5.9 | 本文 | 規則表 (`contract_assert`・契約マクロの副作用) | 規則表、`lorica_set_contract_semantic` の configure 検査 (Lorica) | CQ |
+| C5.10 | 本文 | — | — | CQ |
 | C6.1 | 本文 | 規則表 (`new Impl`・`delete impl_`) | make-unique / make-shared、規則表 | CQ |
 | C6.2 | 本文 | — | — | CQ |
 | C6.3 | 本文 | — | 失敗注入 CTest、unix.Malloc | CQ |
@@ -1205,7 +1243,7 @@ C++ は、コンパイルが通っても未定義動作・ODR 違反・プラッ
   書いた時点に止めるのが最も安い。
 - Revisor の Praesidium は変更 TU と変更ヘッダを解析するが、インスタンス化されないテンプレートや taint は見ない。書く側の規則表・clang-tidy・sanitizer・fuzz でその外側を覆い、Praesidium の pass を過信しない。
 - ゲームのリプレイとサーバ照合は決定性が前提で、乱数・時計・浮動小数のどれか 1 つが漏れるとプラットフォームごとに結果が分かれる。決定性はテストで bit 一致を固定して初めて守れる。
-- AI は記憶した規約を忘れ、Codex にはフックが効かない。だから hook と gate が同じ規則表を使い、記憶だけの規約を §C6.2 と §C4.11 の 2 件に絞った (まだ実装していない担保は「未実装の担保」に分けて書く)。
+- AI は記憶した規約を忘れ、Codex にはフックが効かない。だから hook と gate が同じ規則表を使い、記憶だけの規約を §C5.10・§C6.2・§C4.11 の 3 件に絞った (まだ実装していない担保は「未実装の担保」に分けて書く)。
 
 ## 運用 (規約の所在と強制)
 
