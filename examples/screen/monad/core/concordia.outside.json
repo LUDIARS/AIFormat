@@ -1,8 +1,0 @@
-{
-  "format": "ludiars-monad/1",
-  "kind": "outside",
-  "name": "concordia",
-  "doors": {
-    "GET /healthz": "動いているかを、置いた所だけが見る。利用者も相手のサービスも使わない"
-  }
-}

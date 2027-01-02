@@ -7,7 +7,7 @@
   [FORMAT_SPEC.md §5](./FORMAT_SPEC.md#5-interface--api外部連携) が正本である。本書は、それを **API ごとにどう並べるか** を定める。
 - 仕事を単位に分けて返す仕組みは [ステートフルプロセスチェーン](./protocol/stateful-process-chain.md) が正本である。
   本書の `waitMs`、`timeoutMs`、`retainMs`、`durable`、`cancel` は、同書と同じ意味で使う。
-- API がアクセスする相手 (何があり、どの状態か) は [MONAD](./FORMAT_MONAD.md) の宣言が持つ。本書の定義は、その IN と OUT と答え方である。
+- API で来た頼みを受けて値を変えるのは、その値を持つ [MONAD](./FORMAT_MONAD.md) である。本書の定義は、頼みの IN と OUT と答え方である。
 - 記入例は [`examples/api-definition/scene-structure.md`](./examples/api-definition/scene-structure.md) にある。
 
 ## 1. 置き場所

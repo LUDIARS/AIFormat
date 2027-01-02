@@ -48,7 +48,7 @@ LUDIARS 全リポジトリ共通の設計ルール・レビューフォーマッ
 - [`skills/lkf-paper-card/`](./skills/lkf-paper-card/SKILL.md) — 論文カードを雛形どおりに作る手順と決め方 (Grok など外部の取得役に貼って渡す)
 - [`FORMAT_API.md`](./FORMAT_API.md) — API 定義書 (API の一覧、一つの API ごとの項目、チェーンの形、規定時間、エラー)。記入例は [`examples/api-definition/`](./examples/api-definition/scene-structure.md)
 - [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) — 認証記法
-- [`FORMAT_MONAD.md`](./FORMAT_MONAD.md) — MONAD (外からアクセスできる最小のインタフェース構造。実体か様相を持つ)。画面と、画面の無いデータオブジェクトと機能に共通の定義、SFPC との分担、画面の無い物の宣言の書式、置き場所 (`monad/`)。検査は [`examples/monad/`](./examples/monad/)
+- [`FORMAT_MONAD.md`](./FORMAT_MONAD.md) — MONAD (自分の値だけを自分で書く、窓の無い最小の行動単位)。画面に限らない定義、値の書き手を 1 人にする決まり、速さの条件、SFPC との分担、置き場所 (`monad/`)、まだ割り切れない所
 - [`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md) — MONAD の画面 (画面をシーンとパーツの JSON で書く。サービス自身の画面と、個人が作り替えるカスタマイズドフロントエンドの共通の書式)。見本と検査は [`examples/screen/`](./examples/screen/README.md)
 - [`FORMAT_UX.md`](./FORMAT_UX.md) — プロダクトの問題と価値を定義し、Anatomia / Praeforma が共通参照する UX 定義書
 - [`FORMAT_CC_HARNESS.md`](./FORMAT_CC_HARNESS.md) — Cc ハーネスの設定・受入条件・実観測 (実装の正本は Concordia)

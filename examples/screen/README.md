@@ -10,7 +10,6 @@
 | [`screen.js`](./screen.js) / [`screen.css`](./screen.css) | レンダラと見た目。依存の無い素の JavaScript で書いた。そのまま写しても、好きな言語で作り直してもよい |
 | [`monad/screens/`](./monad/screens/) | 画面の宣言。下の表 |
 | [`monad/interface/`](./monad/interface/) | [操作の一覧](./monad/interface/concordia.operations.json)の例 (見本が使う分だけ) |
-| [`monad/core/`](./monad/core/) | 同じ操作が属す、画面の無い MONAD の宣言。検査は [`examples/monad/`](../monad/README.md) |
 | [`sample-service.js`](./sample-service.js) | 偽のサービス。本物につなぐ時は `linkByFront` に替える |
 | `index.html` / `sample-page.js` | 上をつないだページ |
 | [`screen.test.mjs`](./screen.test.mjs) | 検査のテスト。`node --test examples/screen/screen.test.mjs` |

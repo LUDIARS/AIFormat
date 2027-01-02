@@ -16,7 +16,7 @@ status: planned
 [サービス間 transport](service-transport.md)、画面や子プロセスとの間の運び方は [チェーンの運び方](chain-carriage.md)、API ごとの書き方は
 [FORMAT_API.md](../FORMAT_API.md) に置く。
 
-本書が持つのは、頼んだ仕事がどう進むかである。外から見て何があり、いまどの状態かは [MONAD](../FORMAT_MONAD.md) が持つ。分担は同書 §3 にある。
+本書が持つのは、頼んだ仕事がどう進むかである。だれが何を持ち、いまどの状態かは [MONAD](../FORMAT_MONAD.md) が持つ。分担は同書 §5 にある。
 
 使うのは C++ 版のサービスとし、TypeScript 版には入れない。今の口は、新しい口に相手が全部移るまで残す。
 
