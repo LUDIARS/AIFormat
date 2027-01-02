@@ -1,0 +1,11 @@
+{
+  "name": "monad",
+  "description": "MONAD (外からアクセスできる最小のインタフェース構造、FORMAT_MONAD) の定義、SFPC との分担、画面の無い MONAD の宣言の書式と、その JSON Schema と検査を所有する。画面の書式と見本の宣言は declarative-screen、仕事の進み方は service-protocol が所有する。各サービスの宣言と実装は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^FORMAT_MONAD\\.md$" },
+    { "pathPattern": "(^|/)examples/monad/" }
+  ],
+  "specRefs": ["FORMAT_MONAD.md", "examples/monad/README.md"]
+}

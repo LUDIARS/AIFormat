@@ -1,9 +1,10 @@
 // Domain: declarative-screen
 // MONAD の画面の検査を、フォルダごとに行う。見つかった所を 1 行ずつ出し、直す所があれば 1 で終わる。
 //   node check.mjs <宣言のフォルダ> [--own]
+// 宣言のフォルダは、サービスの monad/ (screens/ と interface/ を読む) か、宣言と操作の一覧を 1 つに置いたフォルダ。
 // 1 つずつの形は JSON Schema、宣言どうしと操作の一覧との食い違いは declaration.js で見る。
 // --own はサービス自身の画面のための見方で、必須パーツが欠けていても落とす。付けなければ知らせるだけにする。
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,28 +19,28 @@ export const SCHEMA = JSON.parse(here("declarative-ui.schema.json"));
 // この書式の JSON Schema が使う語だけの検査。npm の部品を入れないために持つ
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const typeOf = (one) => (one === null ? "null" : Array.isArray(one) ? "array" : typeof one);
-export function fits(rule, one, at = "") {
+export function fits(rule, one, at = "", schema = SCHEMA) {
   const wrong = [], say = (what) => wrong.push(`${at || "全体"}: ${what}`);
-  if (rule.$ref) wrong.push(...fits(SCHEMA.$defs[rule.$ref.split("/").pop()], one, at));
+  if (rule.$ref) wrong.push(...fits(schema.$defs[rule.$ref.split("/").pop()], one, at, schema));
   const type = typeOf(one);
   if (rule.type && ![rule.type].flat().some((name) => name === type || (name === "integer" && Number.isInteger(one)))) return [`${at || "全体"}: ${[rule.type].flat().join(" か ")} にする`];
   if ("const" in rule && !same(rule.const, one)) say(`${JSON.stringify(rule.const)} にする`);
   if (rule.enum && !rule.enum.some((each) => same(each, one))) say(`${rule.enum.join("、")} のどれかにする`);
   if (type === "string" && ((rule.pattern && !new RegExp(rule.pattern, "u").test(one)) || one.length < (rule.minLength ?? 0))) say(`書き方が違う: ${one}`);
   if (type === "number" && one < (rule.minimum ?? -Infinity)) say(`${rule.minimum} 以上にする`);
-  if (type === "array") { if (one.length < (rule.minItems ?? 0)) say(`${rule.minItems} 件以上にする`); if (rule.items) one.forEach((each, i) => wrong.push(...fits(rule.items, each, `${at}[${i}]`))); }
+  if (type === "array") { if (one.length < (rule.minItems ?? 0)) say(`${rule.minItems} 件以上にする`); if (rule.items) one.forEach((each, i) => wrong.push(...fits(rule.items, each, `${at}[${i}]`, schema))); }
   if (type === "object") {
     for (const name of rule.required ?? []) if (!Object.hasOwn(one, name)) say(`${name} が無い`);
     for (const [name, each] of Object.entries(one)) {
       const inner = [...(rule.properties && Object.hasOwn(rule.properties, name) ? [rule.properties[name]] : []), ...Object.entries(rule.patternProperties ?? {}).filter(([pattern]) => new RegExp(pattern, "u").test(name)).map(([, next]) => next)];
       if (!inner.length && rule.additionalProperties === false) say(`知らない項目 ${name}`);
       else if (!inner.length && rule.additionalProperties) inner.push(rule.additionalProperties);
-      for (const next of inner) wrong.push(...fits(next, each, `${at}.${name}`));
+      for (const next of inner) wrong.push(...fits(next, each, `${at}.${name}`, schema));
     }
   }
   for (const [word, good] of [["anyOf", (count) => count > 0], ["oneOf", (count) => count === 1]]) {
     if (!rule[word]) continue;
-    const tried = rule[word].map((next) => fits(next, one, at));
+    const tried = rule[word].map((next) => fits(next, one, at, schema));
     // 直す所がいちばん少ない候補だけを出す
     if (!good(tried.filter((found) => !found.length).length)) { const near = tried.filter((found) => found.length).sort((a, b) => a.length - b.length)[0]; wrong.push(...(near ?? [`${at || "全体"}: どれか 1 つだけにする`])); }
   }
@@ -48,11 +49,12 @@ export function fits(rule, one, at = "") {
 // kind と type で候補を 1 つに決めてから見る (anyOf の全部の候補の文句を出さない)
 export const shape = (one) => (["app", "scene", "part", "operations"].includes(one?.kind) ? fits({ $ref: "#/$defs/" + one.kind }, one) : ["全体: kind は app scene part operations のどれか"]);
 
+const listed = (folder) => readdirSync(folder).filter((name) => /\.(app|scene|part|operations)\.json$/.test(name)).sort().map((file) => [folder, file]);
 export function checkFolder(folder) {
-  const wrong = [], missing = [], read = [];
-  for (const file of readdirSync(folder).filter((name) => /\.(app|scene|part|operations)\.json$/.test(name)).sort()) {
+  const wrong = [], missing = [], read = [], inside = ["screens", "interface"].map((name) => join(folder, name));
+  for (const [place, file] of existsSync(inside[0]) ? inside.filter(existsSync).flatMap(listed) : listed(folder)) {
     try {
-      const text = readFileSync(join(folder, file), "utf8"), one = JSON.parse(text);
+      const text = readFileSync(join(place, file), "utf8"), one = JSON.parse(text);
       if (text.charCodeAt(0) === 0xfeff) wrong.push(`${file}: BOM を付けない`);
       if (file !== `${one.name}.${one.kind}.json`) wrong.push(`${file}: ファイル名を ${one.name}.${one.kind}.json にする`);
       wrong.push(...shape(one).map((line) => `${file} ${line}`));

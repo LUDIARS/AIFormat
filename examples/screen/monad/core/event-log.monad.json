@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-monad/1",
+  "kind": "monad",
+  "name": "event-log",
+  "title": "イベントログ",
+  "about": "各サービスで起きた事の記録。足されるだけで、書き換わらない。",
+  "substance": {
+    "seen": "events.list",
+    "at": "events",
+    "key": "id"
+  },
+  "operations": {
+    "events.list": {}
+  }
+}

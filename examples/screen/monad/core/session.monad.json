@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-monad/1",
+  "kind": "monad",
+  "name": "session",
+  "title": "セッション",
+  "about": "AI の 1 回の走行。",
+  "substance": {
+    "seen": "sessions.list",
+    "at": "active",
+    "key": "id"
+  },
+  "modality": {
+    "at": "status",
+    "states": {
+      "active": "動いている",
+      "lost": "知らせが途絶えた",
+      "ended": "終わった"
+    },
+    "moves": [
+      {
+        "from": [
+          "lost"
+        ],
+        "to": "active",
+        "why": "走行から知らせが届いた"
+      },
+      {
+        "from": [
+          "active"
+        ],
+        "to": "lost",
+        "why": "決めた時間、知らせが無い"
+      },
+      {
+        "from": [
+          "active",
+          "lost"
+        ],
+        "to": "ended",
+        "why": "走行が終わりを知らせた"
+      }
+    ]
+  },
+  "operations": {
+    "sessions.list": {}
+  }
+}

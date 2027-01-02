@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-monad/1",
+  "kind": "monad",
+  "name": "front",
+  "title": "個人の画面",
+  "about": "承認を受けて Cc につなぐ、個人が作った画面の登録。",
+  "substance": {
+    "seen": "fronts.list",
+    "at": "fronts",
+    "key": "id"
+  },
+  "modality": {
+    "at": "state",
+    "states": {
+      "waiting": "承認を待っている",
+      "approved": "つないでよい",
+      "stopped": "止めた"
+    },
+    "moves": [
+      {
+        "to": "waiting",
+        "by": "fronts.register"
+      },
+      {
+        "from": [
+          "waiting",
+          "stopped"
+        ],
+        "to": "approved",
+        "by": "fronts.approve"
+      },
+      {
+        "from": [
+          "waiting",
+          "approved"
+        ],
+        "to": "stopped",
+        "by": "fronts.stop"
+      }
+    ]
+  },
+  "operations": {
+    "fronts.list": {},
+    "fronts.register": {},
+    "fronts.approve": {},
+    "fronts.stop": {},
+    "fronts.key": {}
+  }
+}

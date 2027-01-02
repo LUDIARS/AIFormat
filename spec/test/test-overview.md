@@ -22,6 +22,7 @@ C++ の道具は GoogleTest と CTest、Node.js で残しているものは Node
 | Node.js | `cpp/rules/` の規則表 | `cpp/rules/` | 各規則が規約どおりに検出し、抑制と設定の検証が働くこと |
 | Node.js | `scripts/repository-reset/` | `scripts/repository-reset/` | manifest の入力契約、履歴 bundle、GitHub 操作の順序、公開引き継ぎ ([台帳と所見](./repository-reset-validation.md)) |
 | Node.js | `examples/screen/` の MONAD の画面 | `examples/screen/` | 見本の宣言に直す所が無いこと、誤った宣言を場所つきで断ること、JSON Schema と検査が食い違わないこと、必須パーツの知らせ、値の印と条件の読み方。画面は開かない |
+| Node.js | `examples/monad/` の画面の無い MONAD | `examples/monad/` | 見本の宣言に直す所が無いこと、変数 1 つだけの実体、どの MONAD にも属さない操作、答えの形と違う状態や key、移り方の無い状態を、名指しで断ること |
 
 テストは本番の GitHub と外部サービスへ接続しない。ローカルの git と代替の実行関数を使う。
 

@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-monad/1",
+  "kind": "monad",
+  "name": "card",
+  "title": "判断カード",
+  "about": "人の判断か作業を待っている事の 1 件。",
+  "substance": {
+    "seen": "cards.list",
+    "at": "cards",
+    "key": "id"
+  },
+  "modality": {
+    "at": "state",
+    "states": {
+      "open": "返事を待っている",
+      "closed": "答えが出た",
+      "discarded": "待つ意味が無くなった"
+    },
+    "moves": [
+      {
+        "to": "open",
+        "why": "仕事が人の判断を待った"
+      },
+      {
+        "from": [
+          "open"
+        ],
+        "to": "closed",
+        "by": "cards.answer"
+      },
+      {
+        "from": [
+          "open"
+        ],
+        "to": "discarded",
+        "why": "もとの仕事が消えた"
+      }
+    ]
+  },
+  "operations": {
+    "cards.list": {},
+    "cards.triage": {},
+    "cards.answer": {}
+  },
+  "notices": {
+    "card.raised": "新しいカードが出た",
+    "card.closed": "カードに答えが出た"
+  }
+}

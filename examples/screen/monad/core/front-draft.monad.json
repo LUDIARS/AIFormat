@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-monad/1",
+  "kind": "monad",
+  "name": "front-draft",
+  "title": "ワークフローの下書き",
+  "about": "個人の画面から出て、採るかどうかを待つワークフローの案。",
+  "substance": {
+    "seen": "fronts.list",
+    "at": "drafts",
+    "key": "id"
+  },
+  "modality": {
+    "at": "state",
+    "states": {
+      "open": "決めるのを待っている",
+      "adopted": "新しい版として保存した",
+      "declined": "見送った"
+    },
+    "moves": [
+      {
+        "to": "open",
+        "why": "個人の画面が下書きを出した"
+      },
+      {
+        "from": [
+          "open"
+        ],
+        "to": "adopted",
+        "by": "drafts.adopt"
+      },
+      {
+        "from": [
+          "open"
+        ],
+        "to": "declined",
+        "by": "drafts.decline"
+      }
+    ]
+  },
+  "operations": {
+    "drafts.adopt": {},
+    "drafts.decline": {}
+  }
+}
