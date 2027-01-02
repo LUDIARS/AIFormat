@@ -1,5 +1,5 @@
 // Domain: declarative-screen
-// 宣言的UI (FORMAT_SCREEN.md、ludiars-ui/1) のレンダラの見本。declaration.js の後に読み込む。依存は無い。そのまま写して使ってよい。
+// MONAD の画面 (FORMAT_SCREEN.md、ludiars-ui/1) のレンダラの見本。declaration.js の後に読み込む。依存は無い。そのまま写して使ってよい。
 //   const view = openUi({ root, declarations, link, own, home, draws, operations });
 // 守っている事: 値は文字としてだけ置く (HTML にしない)・式を実行しない・読み直しても入力中の文と開いた折りたたみを保つ・
 // 操作は requestId を付けて 1 回だけにする・人だけの操作は、サービス自身の画面でなければリンクに替える・同じ物は 1 回だけ読む。

@@ -16,8 +16,8 @@ description: "AIFormat の共通規約とプロジェクト固有の指示に基
 
 ## チェック項目
 
-### 1. 宣言的UI (Web サービス)
-- [宣言的UI](../../../FORMAT_SCREEN.md)の検査を通るか。`human` の操作に `screen` と、要る所の `confirm` があるか
+### 1. MONAD の画面 (Web サービス)
+- [MONAD の画面](../../../FORMAT_SCREEN.md)の検査を通るか。`human` の操作に `screen` と、要る所の `confirm` があるか
 - 画面が、権限や状態を自分で推し量っていないか
 - レンダラが、[どの言語でも守る物](../../../FORMAT_SCREEN.md#レンダラが守る物)を守っているか。言語やフレームワークの選び方は指摘しない
 

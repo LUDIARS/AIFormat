@@ -17,6 +17,7 @@ LUDIARS の C++ リポ (Ergo / Pictor / Ludellus-Native / AdventureCube / KuzuSu
 | `rules/lib/` | 規則表の実装 (字句処理・設定 `cpp-rules.json` の検証・実行・git diff の収集・CLI)。C/C++ の字句処理と拡張子表は Revisor の同期コピー (下の「Revisor からの同期」) | §C9.5 / §C9.6 |
 | `rules/cpp-rules.test.mjs` | 規則表のテスト (`node --test cpp/rules/cpp-rules.test.mjs`)。各リポへは同期しない | §C9.5 |
 | `../tools/tests/cxx_baseline/` | baseline のテスト (`cxx_baseline_test.cmake`。`cmake -P` で動き、Node を使わない)。小さな CMake プロジェクトを g++ / clang++ で configure し、警告・エラー化・hardening が付く target を compile_commands.json で確かめる (コンパイラが無い組は skip)。`tools/` の CTest にも `cxx_baseline` のラベルで登録してある。各リポへは同期しない | §C2.9 / §C4.3 / §C4.10 |
+| [`examples/relay/`](./examples/relay/README.md) | 失敗しうる処理のつなぎ方の見本と、生成コードの比較。各リポへは同期しない | §C5.10 |
 
 ## 固定版
 

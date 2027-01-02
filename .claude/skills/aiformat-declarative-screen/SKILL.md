@@ -1,11 +1,11 @@
 ---
 name: aiformat-declarative-screen
-description: "LUDIARS の Web の画面を宣言的UI (シーンとパーツの JSON) で書く手順。画面を新しく作る・書き直す・個人用に作り替える (カスタマイズドフロントエンド) ときに適用。"
+description: "LUDIARS の Web の画面を MONAD の書式 (シーンとパーツの JSON。前の名前は宣言的UI) で書く手順。画面を新しく作る・書き直す・個人用に作り替える (カスタマイズドフロントエンド) ときに適用。"
 ---
 
-# 宣言的UI スキル
+# MONAD の画面のスキル
 
-作業前に正本の[宣言的UI](../../../FORMAT_SCREEN.md)と[技術スタック規約](../../../RULE_TECH_STACK.md)「画面 (Web)」を読む。
+作業前に、考え方の [MONAD](../../../FORMAT_MONAD.md)、正本の[画面の書式](../../../FORMAT_SCREEN.md)、[技術スタック規約](../../../RULE_TECH_STACK.md)「画面 (Web)」を読む。
 以下と食い違う場合は正本を優先する。レンダラを作る言語と道具は自由で、
 [どの言語でも守る物](../../../FORMAT_SCREEN.md#レンダラが守る物)だけを守る。
 Tauri のデスクトップアプリの画面には使わない。

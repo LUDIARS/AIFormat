@@ -1,5 +1,5 @@
 // Domain: declarative-screen
-// 宣言的UI (FORMAT_SCREEN.md、ludiars-ui/1) の値の読み方と、宣言の検査。画面は開かないので、ブラウザでもテストでも同じ物を使う。依存は無い。
+// MONAD の画面 (FORMAT_SCREEN.md、ludiars-ui/1) の値の読み方と、宣言の検査。画面は開かないので、ブラウザでもテストでも同じ物を使う。依存は無い。
 //   const { wrong, missing } = checkDeclarations([まとめ, シーン…, パーツ…], 操作の一覧);
 // wrong が空でなければ描かない。missing は、シーンに欠けている必須パーツ。描くのは止めない。
 "use strict";

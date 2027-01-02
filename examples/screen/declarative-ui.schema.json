@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/LUDIARS/AIFormat/blob/main/examples/screen/declarative-ui.schema.json",
-  "title": "宣言的UI (ludiars-ui/1)",
+  "title": "MONAD の画面 (ludiars-ui/1)",
   "description": "1 つのファイルの形。正本は FORMAT_SCREEN.md。宣言どうしと操作の一覧との食い違いは check.mjs が見る。",
   "oneOf": [{ "$ref": "#/$defs/app" }, { "$ref": "#/$defs/scene" }, { "$ref": "#/$defs/part" }, { "$ref": "#/$defs/operations" }],
   "$defs": {

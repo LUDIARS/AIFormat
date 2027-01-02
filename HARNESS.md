@@ -166,7 +166,7 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
 
 ### 2.5 技術スタック
 
-- Web サービスは、サーバーサイドが **C++**、画面が**宣言的UI** ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)。レンダラの言語は自由)。ネイティブ機能を持つデスクトップは
+- Web サービスは、サーバーサイドが **C++**、画面が **MONAD** の宣言 ([`FORMAT_SCREEN.md`](./FORMAT_SCREEN.md)。考え方は [`FORMAT_MONAD.md`](./FORMAT_MONAD.md)。レンダラの言語は自由)。ネイティブ機能を持つデスクトップは
   **Rust + Tauri**。既定どおりなら「既定に従う」で良く、外す場合は理由を
   `spec/` に書く([`RULE.md`](./RULE.md) §4.2 / [`RULE_TECH_STACK.md`](./RULE_TECH_STACK.md))。
 

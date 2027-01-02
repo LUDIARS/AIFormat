@@ -52,6 +52,7 @@
 - [ ] non-null 断言の濫用が無いか・const 既定か・引数の隠れた破壊的変更が無いか (RULE_CODE §19)
 - [ ] TODO/FIXME が Issue 化されているか・コメントアウト旧コードが残っていないか (RULE_CODE §20)
 - [ ] C++ の変更では [`RULE_CODE_CPP.md`](../cpp/RULE_CODE_CPP.md) の担保マトリクスに従い、clang-format / clang-tidy / 規則表 / Praesidium の結果を確認したか (RULE_CODE_CPP §C9)
+- [ ] C++ の失敗しうる処理を関数型のリレーでつなぎ、大きい値・毎フレームのループ・3 段以上・ビューを返す段で `and_then` などを連ねていないか。内側の段の値がレジスタに載るか (RULE_CODE_CPP §C5.10)
 - [ ] C++ の値の契約は Lorica の契約 (`LORICA_PRE` / `LORICA_POST` / `LORICA_POST_RETURN` / `LORICA_CONTRACT_ASSERT`) で書き、契約で表明した条件を本体で検査し直していないか。契約にしてはならないもの (外部由来の入力の拒否・設定不備の検出) を契約にしていないか。配布する構成の評価方式が `enforce` か `quick_enforce` か。ハンドラを差し替えるなら起動直後か (RULE_CODE_CPP §C5.9)
 - [ ] C++ の coroutine は Boost.Asio の非同期 I/O だけに使い、`co_spawn` の最上位で例外を受け (`asio::detached` は中で全部 catch したものだけ)、切り離した coroutine の引数・`this`・ラムダのキャプチャが終わりまで生きていて、ロックを持ったまま `co_await` していないか (RULE_CODE_CPP §C1.7)
 - [ ] C++ のコードが clang と MSVC の両方でビルドできる書き方か。どちらで確かめたかが検証結果に書かれているか (RULE_CODE_CPP §C4.11)
