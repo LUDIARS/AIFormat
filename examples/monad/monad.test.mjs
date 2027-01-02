@@ -14,6 +14,11 @@ const after = (change) => { const monads = structuredClone(FILES), operations = 
 const refuses = (name, words, change) => test(name, () => { const { wrong } = after(change); assert.ok(wrong.some((line) => line.includes(words)), wrong.join("\n") || "何も断らない"); });
 
 test("見本に直す所が無い", () => { const { wrong, unseen } = checkFolder(SAMPLE); assert.deepEqual([wrong, unseen], [[], []]); });
+test("中身を持つ 1 項目と、名前の決まらない組は、構造とみなす", () => {
+  const counted = (output) => after((list, ops) => { ops["loops.list"].output = output; delete list.find(({ name }) => name === "loop").substance.at; delete list.find(({ name }) => name === "loop").substance.key; }).wrong;
+  const text = { type: "string" };
+  for (const output of [{ type: "object", additionalProperties: text }, { type: "object", properties: { rows: { type: "array", items: text } } }, { type: "object", properties: { one: { type: "object", properties: { a: text, b: text } } } }]) assert.deepEqual(counted(output), []);
+});
 test("操作から MONAD を割り出せる", () => assert.equal(after(() => {}).owner.get("fronts.approve"), "front"));
 test("FORMAT_MONAD.md の例が、書式に合う", () => {
   const text = readFileSync(new URL("../../FORMAT_MONAD.md", import.meta.url), "utf8"), example = JSON.parse(text.match(/```json\n([\s\S]*?)```/)[1]);

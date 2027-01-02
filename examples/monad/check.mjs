@@ -15,8 +15,9 @@ const one = (shape) => (isList(shape) ? one(shape.items) : shape);
 // 答えの形の中を、道でたどる。並びは 1 件の形に置き換える。無ければ undefined
 const walk = (shape, path) => (path ? path.split(".") : []).reduce((at, name) => one(at?.properties?.[name]), one(shape));
 const isOpen = (shape) => shape && !shape.type && !shape.properties; // 形を決めていない所
+const isHeld = (shape) => Boolean(shape.properties || shape.additionalProperties || isList(shape)); // 中身を持つ組、名前の決まらない組、並び
 // 変数 1 つだけの物か。中身を持つ組と並びは、1 項目でも構造とみなす
-const isLone = (shape) => { const fields = Object.values(shape?.properties ?? {}); return !fields.length || (fields.length === 1 && !fields[0].properties && !isList(fields[0])); };
+export const isLone = (shape) => { const fields = Object.values(shape?.properties ?? {}); return !shape?.additionalProperties && (!fields.length || (fields.length === 1 && !isHeld(fields[0]))); };
 
 // monads は宣言の並び、operations は操作の一覧の operations。答えの形 (output) の無い操作は確かめられないので unseen に出す
 export function checkMonads(monads, operations) {
