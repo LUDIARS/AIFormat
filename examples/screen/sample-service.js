@@ -3,7 +3,7 @@
 // 本物につなぐ時は、これを消して linkByFront(ccFront, …) に替える。
 "use strict";
 
-// operations は操作の一覧 (ui/concordia.operations.json)。個人の画面 (own でない時) には、human の操作と fronts.list を出さない
+// operations は操作の一覧 (monad/interface/concordia.operations.json)。個人の画面 (own でない時) には、human の操作と fronts.list を出さない
 function sampleService({ own = true, operations }) {
   const now = Date.now(), H = 3600000, iso = (h) => new Date(now - h * H).toISOString();
   const card = (id, card_kind, summary, human_action, project, h, priority, answer, more) => ({ id, card_kind, summary, human_action, project, priority, answer, assignee: null, remind_at: now - h * H + 24 * H, link: null, state: "open", raised_at: now - h * H, ...more });

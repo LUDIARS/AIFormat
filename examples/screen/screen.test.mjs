@@ -6,14 +6,14 @@ import test from "node:test";
 import { checkDeclarations, checkFolder, fits, holds, shape, text, value } from "./check.mjs";
 
 const here = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-const FILES = readdirSync(new URL("ui/", import.meta.url)).map((name) => JSON.parse(here("ui/" + name)));
+const FILES = ["monad/screens/", "monad/interface/"].flatMap((folder) => readdirSync(new URL(folder, import.meta.url)).map((name) => JSON.parse(here(folder + name))));
 const operations = FILES.find((one) => one.kind === "operations");
 // あるまとめと、シーンとパーツの全部の写し
 const bundle = (app = "control") => structuredClone(FILES.filter((one) => one.kind === "scene" || one.kind === "part" || one.name === app));
 const find = (list, kind, name) => list.find((one) => one.kind === kind && (!name || one.name === name));
 const scope = (item, more = {}) => ({ item, $up: {}, $props: {}, $reads: {}, $state: {}, $input: {}, $result: {}, words: { kind: { a: "あ" } }, ...more });
 
-test("見本の宣言に直す所が無く、必須パーツもそろっている", () => assert.deepEqual(checkFolder(new URL("ui/", import.meta.url).pathname), { wrong: [], missing: [] }));
+test("見本の宣言に直す所が無く、必須パーツもそろっている", () => assert.deepEqual(checkFolder(new URL("monad/", import.meta.url).pathname), { wrong: [], missing: [] }));
 
 test("値の印は、道・変換・代わりの道を読む", () => {
   assert.equal(text("{name|or:なし}、{a.b}", scope({ a: { b: 3 } })), "なし、3");

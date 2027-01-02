@@ -75,7 +75,7 @@ React と TypeScript も使ってよい。
 
 | 分類 | 技術 |
 |------|------|
-| 画面の中身 | MONAD の宣言 (`ui/` の `*.app.json` `*.scene.json` `*.part.json`) |
+| 画面の中身 | MONAD の宣言 (`monad/screens/` の `*.app.json` `*.scene.json` `*.part.json`) |
 | レンダラ、宣言で書けない部分 | 言語も道具も自由。守る物は [`FORMAT_SCREEN.md` §8](./FORMAT_SCREEN.md#レンダラが守る物) |
 | 通信 | HTTPS の JSON と WebSocket。口は [`FORMAT_SCREEN.md` §7](./FORMAT_SCREEN.md#7-画面の口) |
 | 操作の権限 | サーバが操作ごとに確かめる。画面は出し分けるだけで、守りにしない |

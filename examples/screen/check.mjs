@@ -1,9 +1,10 @@
 // Domain: declarative-screen
 // MONAD の画面の検査を、フォルダごとに行う。見つかった所を 1 行ずつ出し、直す所があれば 1 で終わる。
 //   node check.mjs <宣言のフォルダ> [--own]
+// 宣言のフォルダは、サービスの monad/ (screens/ と interface/ を読む) か、宣言と操作の一覧を 1 つに置いたフォルダ。
 // 1 つずつの形は JSON Schema、宣言どうしと操作の一覧との食い違いは declaration.js で見る。
 // --own はサービス自身の画面のための見方で、必須パーツが欠けていても落とす。付けなければ知らせるだけにする。
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -48,11 +49,12 @@ export function fits(rule, one, at = "") {
 // kind と type で候補を 1 つに決めてから見る (anyOf の全部の候補の文句を出さない)
 export const shape = (one) => (["app", "scene", "part", "operations"].includes(one?.kind) ? fits({ $ref: "#/$defs/" + one.kind }, one) : ["全体: kind は app scene part operations のどれか"]);
 
+const listed = (folder) => readdirSync(folder).filter((name) => /\.(app|scene|part|operations)\.json$/.test(name)).sort().map((file) => [folder, file]);
 export function checkFolder(folder) {
-  const wrong = [], missing = [], read = [];
-  for (const file of readdirSync(folder).filter((name) => /\.(app|scene|part|operations)\.json$/.test(name)).sort()) {
+  const wrong = [], missing = [], read = [], inside = ["screens", "interface"].map((name) => join(folder, name));
+  for (const [place, file] of existsSync(inside[0]) ? inside.filter(existsSync).flatMap(listed) : listed(folder)) {
     try {
-      const text = readFileSync(join(folder, file), "utf8"), one = JSON.parse(text);
+      const text = readFileSync(join(place, file), "utf8"), one = JSON.parse(text);
       if (text.charCodeAt(0) === 0xfeff) wrong.push(`${file}: BOM を付けない`);
       if (file !== `${one.name}.${one.kind}.json`) wrong.push(`${file}: ファイル名を ${one.name}.${one.kind}.json にする`);
       wrong.push(...shape(one).map((line) => `${file} ${line}`));

@@ -1,11 +1,11 @@
 {
   "name": "declarative-screen",
-  "description": "MONAD (単位を外に置いた宣言で組み立てる作り方、FORMAT_MONAD) の考え方と、その画面の書式 (Web の画面をシーンとパーツの JSON で書く、FORMAT_SCREEN) と、その JSON Schema、検査、宣言・レンダラ・偽のサービスの見本を所有する。各サービスの宣言と実装、操作の一覧、画面の口の実装は所有しない。",
+  "description": "MONAD の画面の書式 (Web の画面をシーンとパーツの JSON で書く、FORMAT_SCREEN) と、その JSON Schema、検査、宣言・レンダラ・偽のサービスの見本を所有する。MONAD の定義と、画面の無い物の書式は monad が所有する。各サービスの宣言と実装、操作の一覧、画面の口の実装は所有しない。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
-    { "pathPattern": "^FORMAT_(MONAD|SCREEN)\\.md$" },
+    { "pathPattern": "^FORMAT_SCREEN\\.md$" },
     { "pathPattern": "(^|/)examples/screen/" }
   ],
-  "specRefs": ["FORMAT_MONAD.md", "FORMAT_SCREEN.md", "examples/screen/README.md"]
+  "specRefs": ["FORMAT_SCREEN.md", "examples/screen/README.md"]
 }

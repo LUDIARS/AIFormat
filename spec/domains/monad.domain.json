@@ -1,0 +1,10 @@
+{
+  "name": "monad",
+  "description": "MONAD (自分の値だけを自分で書く、窓の無い最小の行動単位、FORMAT_MONAD) の定義、値の書き手を 1 人にする決まり、速さの条件、SFPC との分担、画面の無い物の宣言に書く事を所有する。画面の書式と見本の宣言は declarative-screen、仕事の進み方は service-protocol が所有する。各サービスの宣言と実装は所有しない。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    { "pathPattern": "^FORMAT_MONAD\\.md$" }
+  ],
+  "specRefs": ["FORMAT_MONAD.md"]
+}
