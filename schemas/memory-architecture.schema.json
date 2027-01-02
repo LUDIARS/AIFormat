@@ -1,0 +1,1555 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LUDIARS/AIFormat/schemas/memory-architecture.schema.json",
+  "title": "memory.architecture.json",
+  "description": "FORMAT_MEMORY_ARCHITECTURE.md の形。値の組み合わせの決まりも含む",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "service",
+    "budget",
+    "platform",
+    "regions"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "service": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tiers",
+        "usage",
+        "over",
+        "gaps"
+      ],
+      "properties": {
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "limits",
+              "basis",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "cpu": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  },
+                  "gpu": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  },
+                  "shared": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  },
+                  "total": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  }
+                },
+                "minProperties": 1
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "measured",
+                  "designed",
+                  "undecided"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ram_fraction": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "if": {
+              "required": [
+                "ram_fraction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "limits": {
+                  "required": [
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "usage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "over": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what",
+              "plan"
+            ],
+            "properties": {
+              "what": {
+                "type": "string",
+                "minLength": 1
+              },
+              "plan": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpus",
+        "cache",
+        "simd",
+        "basis"
+      ],
+      "properties": {
+        "cpus": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cache": {
+          "type": "string",
+          "minLength": 1
+        },
+        "simd": {
+          "type": "string",
+          "minLength": 1
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "measured",
+            "designed",
+            "unmeasured"
+          ]
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "domain",
+          "files",
+          "lifetime",
+          "owner",
+          "ends",
+          "identity",
+          "hold",
+          "mutability",
+          "copy",
+          "access",
+          "sharing",
+          "budget",
+          "placement",
+          "secrecy",
+          "faults",
+          "reason",
+          "gaps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^(?![/\\\\])(?!.*\\.\\.).+$"
+            }
+          },
+          "lifetime": {
+            "type": "string",
+            "enum": [
+              "scope",
+              "unique",
+              "shared",
+              "batch",
+              "pool",
+              "registered",
+              "static",
+              "explicit"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ends": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identity": {
+            "type": "string",
+            "enum": [
+              "none",
+              "unique",
+              "generation",
+              "index"
+            ]
+          },
+          "hold": {
+            "type": "string",
+            "enum": [
+              "call",
+              "batch",
+              "checked",
+              "free"
+            ]
+          },
+          "moves": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "grow",
+                "remove"
+              ]
+            }
+          },
+          "mutability": {
+            "type": "string",
+            "enum": [
+              "frozen",
+              "owner",
+              "borrower"
+            ]
+          },
+          "copy": {
+            "type": "string",
+            "enum": [
+              "none",
+              "clone",
+              "bits"
+            ]
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "frame",
+              "event",
+              "load"
+            ]
+          },
+          "align": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              4,
+              8,
+              16,
+              32,
+              64,
+              128,
+              256,
+              512,
+              1024,
+              2048,
+              4096,
+              8192,
+              16384,
+              32768,
+              65536,
+              131072,
+              262144,
+              524288,
+              1048576,
+              2097152
+            ]
+          },
+          "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "space",
+              "bytes",
+              "full",
+              "usage"
+            ],
+            "properties": {
+              "space": {
+                "type": "string",
+                "enum": [
+                  "cpu",
+                  "gpu",
+                  "shared"
+                ]
+              },
+              "bytes": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "setting": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "full": {
+                "type": "string",
+                "enum": [
+                  "refuse",
+                  "evict",
+                  "grow",
+                  "abort"
+                ]
+              },
+              "usage": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "fragmentation": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "if": {
+              "properties": {
+                "full": {
+                  "const": "grow"
+                }
+              },
+              "required": [
+                "full"
+              ]
+            },
+            "then": {
+              "properties": {
+                "bytes": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "placement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "residency",
+              "why"
+            ],
+            "properties": {
+              "residency": {
+                "type": "string",
+                "enum": [
+                  "on-memory",
+                  "streaming"
+                ]
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stream": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "unit",
+                  "load",
+                  "evict"
+                ],
+                "properties": {
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "load": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "evict": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "pages": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "if": {
+              "properties": {
+                "residency": {
+                  "const": "streaming"
+                }
+              },
+              "required": [
+                "residency"
+              ]
+            },
+            "then": {
+              "required": [
+                "stream"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "stream"
+                ]
+              }
+            }
+          },
+          "layout": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form",
+              "order"
+            ],
+            "properties": {
+              "form": {
+                "type": "string",
+                "enum": [
+                  "soa",
+                  "aos",
+                  "aosoa",
+                  "single",
+                  "opaque"
+                ]
+              },
+              "order": {
+                "type": "string",
+                "enum": [
+                  "sequential",
+                  "strided",
+                  "random",
+                  "mixed"
+                ]
+              },
+              "simd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hot": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "cache": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "set",
+              "basis"
+            ],
+            "properties": {
+              "set": {
+                "type": "string",
+                "minLength": 1
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "l1",
+                  "l2",
+                  "l3",
+                  "none"
+                ]
+              },
+              "false_sharing": {
+                "type": "string",
+                "minLength": 1
+              },
+              "writes": {
+                "type": "string",
+                "minLength": 1
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "measured",
+                  "designed",
+                  "unmeasured"
+                ]
+              },
+              "measured": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "if": {
+              "properties": {
+                "basis": {
+                  "const": "measured"
+                }
+              },
+              "required": [
+                "basis"
+              ]
+            },
+            "then": {
+              "required": [
+                "measured"
+              ]
+            }
+          },
+          "sharing": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "what",
+                    "kind"
+                  ],
+                  "properties": {
+                    "what": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "const": "immutable"
+                    },
+                    "publish": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "what",
+                    "kind",
+                    "by",
+                    "how"
+                  ],
+                  "properties": {
+                    "what": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "const": "mutable"
+                    },
+                    "by": {
+                      "type": "string",
+                      "enum": [
+                        "thread",
+                        "lock",
+                        "handoff"
+                      ]
+                    },
+                    "how": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "what",
+                    "kind",
+                    "order"
+                  ],
+                  "properties": {
+                    "what": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "const": "atomic"
+                    },
+                    "order": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "barrier": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reclaim"
+            ],
+            "properties": {
+              "gpu": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reclaim": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "secrecy": {
+            "oneOf": [
+              {
+                "const": "none"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "against",
+                  "means",
+                  "plaintext",
+                  "erase"
+                ],
+                "properties": {
+                  "against": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "means": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "obfuscate",
+                        "encrypt",
+                        "authenticate",
+                        "lock-pages"
+                      ]
+                    }
+                  },
+                  "plaintext": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "erase": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "means": {
+                      "contains": {
+                        "enum": [
+                          "encrypt",
+                          "authenticate"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "means"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "key"
+                  ]
+                }
+              }
+            ]
+          },
+          "faults": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "poison",
+                "guard-page",
+                "asan",
+                "canary"
+              ]
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "what",
+                "plan"
+              ],
+              "properties": {
+                "what": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "plan": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8
+          },
+          "gpu": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "heap",
+              "flow",
+              "path",
+              "stride",
+              "alias"
+            ],
+            "properties": {
+              "heap": {
+                "type": "string",
+                "enum": [
+                  "device-local",
+                  "upload",
+                  "device-upload",
+                  "readback",
+                  "transient",
+                  "undecided"
+                ]
+              },
+              "flow": {
+                "type": "string",
+                "enum": [
+                  "cpu-to-gpu",
+                  "gpu-only",
+                  "gpu-to-cpu"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stride": {
+                "type": "string",
+                "minLength": 1
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mirror": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "const": "transient"
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "gpu-only"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "const": "readback"
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "gpu-to-cpu"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "heap": {
+                      "enum": [
+                        "upload",
+                        "device-upload"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "flow": {
+                      "const": "cpu-to-gpu"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "identity": {
+                  "enum": [
+                    "index"
+                  ]
+                }
+              },
+              "required": [
+                "identity"
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "hold": {
+                  "enum": [
+                    "batch"
+                  ]
+                }
+              },
+              "required": [
+                "hold"
+              ]
+            },
+            "then": {
+              "properties": {
+                "lifetime": {
+                  "enum": [
+                    "batch"
+                  ]
+                }
+              },
+              "required": [
+                "lifetime"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "hold": {
+                  "enum": [
+                    "free"
+                  ]
+                }
+              },
+              "required": [
+                "hold"
+              ]
+            },
+            "then": {
+              "properties": {
+                "lifetime": {
+                  "enum": [
+                    "static",
+                    "shared"
+                  ]
+                }
+              },
+              "required": [
+                "lifetime"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "hold": {
+                  "enum": [
+                    "checked"
+                  ]
+                }
+              },
+              "required": [
+                "hold"
+              ]
+            },
+            "then": {
+              "allOf": [
+                {
+                  "properties": {
+                    "lifetime": {
+                      "enum": [
+                        "pool",
+                        "registered",
+                        "explicit"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "lifetime"
+                  ]
+                },
+                {
+                  "properties": {
+                    "identity": {
+                      "enum": [
+                        "unique",
+                        "generation",
+                        "index"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "identity"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "lifetime": {
+                  "enum": [
+                    "pool"
+                  ]
+                }
+              },
+              "required": [
+                "lifetime"
+              ]
+            },
+            "then": {
+              "properties": {
+                "identity": {
+                  "enum": [
+                    "unique",
+                    "generation",
+                    "index"
+                  ]
+                }
+              },
+              "required": [
+                "identity"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "lifetime": {
+                  "enum": [
+                    "scope",
+                    "unique",
+                    "shared",
+                    "batch"
+                  ]
+                }
+              },
+              "required": [
+                "lifetime"
+              ]
+            },
+            "then": {
+              "properties": {
+                "identity": {
+                  "enum": [
+                    "none"
+                  ]
+                }
+              },
+              "required": [
+                "identity"
+              ]
+            }
+          },
+          {
+            "if": {
+              "allOf": [
+                {
+                  "properties": {
+                    "lifetime": {
+                      "enum": [
+                        "shared"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "lifetime"
+                  ]
+                },
+                {
+                  "not": {
+                    "properties": {
+                      "mutability": {
+                        "enum": [
+                          "frozen"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mutability"
+                    ]
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "allOf": [
+                {
+                  "properties": {
+                    "lifetime": {
+                      "enum": [
+                        "static"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "lifetime"
+                  ]
+                },
+                {
+                  "not": {
+                    "properties": {
+                      "mutability": {
+                        "enum": [
+                          "frozen"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mutability"
+                    ]
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "access": {
+                  "enum": [
+                    "frame"
+                  ]
+                }
+              },
+              "required": [
+                "access"
+              ]
+            },
+            "then": {
+              "required": [
+                "layout"
+              ]
+            }
+          },
+          {
+            "if": {
+              "allOf": [
+                {
+                  "properties": {
+                    "access": {
+                      "enum": [
+                        "frame"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "access"
+                  ]
+                },
+                {
+                  "properties": {
+                    "budget": {
+                      "properties": {
+                        "space": {
+                          "enum": [
+                            "cpu"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "space"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "budget"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "required": [
+                "cache"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "sharing": {
+                  "contains": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "kind": {
+                            "const": "atomic"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "by": {
+                            "enum": [
+                              "lock",
+                              "handoff"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "publish"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "sharing"
+              ]
+            },
+            "then": {
+              "required": [
+                "barrier"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mutability": {
+                  "enum": [
+                    "frozen"
+                  ]
+                }
+              },
+              "required": [
+                "mutability"
+              ]
+            },
+            "then": {
+              "properties": {
+                "sharing": {
+                  "items": {
+                    "properties": {
+                      "kind": {
+                        "const": "immutable"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "sharing": {
+                  "contains": {
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "mutable",
+                          "atomic"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "budget": {
+                  "properties": {
+                    "space": {
+                      "enum": [
+                        "gpu",
+                        "shared"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "space"
+                  ]
+                }
+              },
+              "required": [
+                "budget"
+              ]
+            },
+            "then": {
+              "required": [
+                "barrier",
+                "gpu"
+              ],
+              "properties": {
+                "barrier": {
+                  "required": [
+                    "gpu"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "gpu"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "gpu": {
+                  "properties": {
+                    "heap": {
+                      "const": "undecided"
+                    }
+                  },
+                  "required": [
+                    "heap"
+                  ]
+                }
+              },
+              "required": [
+                "gpu"
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "budget": {
+                  "properties": {
+                    "full": {
+                      "const": "evict"
+                    }
+                  },
+                  "required": [
+                    "full"
+                  ]
+                }
+              },
+              "required": [
+                "budget"
+              ]
+            },
+            "then": {
+              "properties": {
+                "placement": {
+                  "properties": {
+                    "residency": {
+                      "const": "streaming"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "secrecy": {
+                  "type": "object",
+                  "properties": {
+                    "means": {
+                      "maxItems": 0
+                    }
+                  },
+                  "required": [
+                    "means"
+                  ]
+                }
+              },
+              "required": [
+                "secrecy"
+              ]
+            },
+            "then": {
+              "properties": {
+                "gaps": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "properties": {
+                    "limits": {
+                      "type": "object",
+                      "not": {
+                        "additionalProperties": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "gaps": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "regions": {
+            "contains": {
+              "properties": {
+                "budget": {
+                  "properties": {
+                    "bytes": {
+                      "type": "object",
+                      "not": {
+                        "additionalProperties": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "bytes"
+                  ]
+                }
+              },
+              "required": [
+                "budget"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "gaps": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "tiers": {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "not": {
+                        "properties": {
+                          "limits": {
+                            "required": [
+                              "total"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "basis": {
+                          "const": "undecided"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "budget": {
+            "properties": {
+              "gaps": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

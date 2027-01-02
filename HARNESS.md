@@ -343,6 +343,8 @@ Ccによるプロジェクト別DDD・テスト受入条件、フック観測、
 | AI 開発物・セキュリティ対応 | [`RULE_AI_SECURITY.md`](./RULE_AI_SECURITY.md) |
 | spec 記法(9 分類) | [`FORMAT_SPEC.md`](./FORMAT_SPEC.md) |
 | API 定義書 | [`FORMAT_API.md`](./FORMAT_API.md) |
+| C++ のメモリの運用の宣言 | [`FORMAT_MEMORY_ARCHITECTURE.md`](./FORMAT_MEMORY_ARCHITECTURE.md) |
+| C++ の契約ファイル | [`FORMAT_CONTRACT.md`](./FORMAT_CONTRACT.md) |
 | 認証記法 | [`FORMAT_AUTH.md`](./FORMAT_AUTH.md) |
 | レビュー(見るとき) | [`REVIEW.md`](./REVIEW.md) |
 

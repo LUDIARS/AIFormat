@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "service": "example",
+  "budget": {
+    "tiers": [
+      {
+        "name": "mobile",
+        "limits": {
+          "total": 536870912
+        },
+        "basis": "designed",
+        "reason": "統合メモリの製品の既定値。起動時に主記憶の 1/4 と比べる",
+        "ram_fraction": 0.25
+      },
+      {
+        "name": "desktop",
+        "limits": {
+          "cpu": 268435456,
+          "gpu": 536870912,
+          "total": 805306368
+        },
+        "basis": "designed",
+        "reason": "専用 VRAM を使う製品向けの独自上限。主記憶 256 MiB と GPU 512 MiB の両方にも収める"
+      }
+    ],
+    "usage": "MemoryReport::snapshot で各確保を一度ずつ集計し、使用量、確保量と同時点の合計の最大値を分けて記録する",
+    "over": "詳細度を下げて先読みを抑え、最後の使用が完了したデカールを減らす。作業用は維持し、安全に収まらなければ確保を断る",
+    "gaps": []
+  },
+  "platform": {
+    "cpus": [
+      "x86-64 (AVX2)",
+      "arm64 (NEON)"
+    ],
+    "cache": "行 64 B、L1D 32 KiB、L2 512 KiB を最小の想定とする。L3 は当てにしない",
+    "simd": "32 ビット浮動小数点を AVX2 環境で 8 要素、Neon で 4 要素ずつ処理する。非対応時はスカラ処理に切り替える",
+    "basis": "designed"
+  },
+  "regions": [
+    {
+      "name": "frame-scratch",
+      "domain": "rendering",
+      "files": [
+        "src/frame/arena.cpp"
+      ],
+      "lifetime": "batch",
+      "owner": "FrameArena",
+      "ends": "全借用の終了後、次のフレームの先頭で FrameArena::reset",
+      "identity": "none",
+      "hold": "batch",
+      "moves": [],
+      "mutability": "borrower",
+      "copy": "none",
+      "access": "frame",
+      "align": 16,
+      "budget": {
+        "space": "cpu",
+        "bytes": {
+          "mobile": 4194304,
+          "desktop": 16777216
+        },
+        "setting": "arena_bytes",
+        "full": "refuse",
+        "usage": "FrameArena::used",
+        "fragmentation": "個別解放を行わず、並びのための空きも取り分に含める"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "毎フレーム書き直すので、読み直す元が無い",
+        "pages": "起動時に全部触り、初回のページフォルトをフレームの外で済ませる"
+      },
+      "layout": {
+        "form": "opaque",
+        "order": "sequential"
+      },
+      "cache": {
+        "set": "1 回に使うのは 256 KiB まで",
+        "level": "l2",
+        "false_sharing": "1 つのスレッドだけが使う",
+        "basis": "designed"
+      },
+      "secrecy": "none",
+      "faults": [
+        "poison",
+        "asan"
+      ],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "mutable",
+          "by": "thread",
+          "how": "ゲームのスレッドだけが触る"
+        }
+      ],
+      "reason": "1 フレームの作業用。個別に消す手間を無くすため、まとめて終わらせる。書くのは借りた側だけ",
+      "gaps": []
+    },
+    {
+      "name": "actors",
+      "domain": "gameplay",
+      "files": [
+        "src/actor/pool.cpp"
+      ],
+      "lifetime": "pool",
+      "owner": "ActorPool",
+      "ends": "ActorPool::destroy",
+      "identity": "generation",
+      "hold": "checked",
+      "moves": [],
+      "mutability": "owner",
+      "copy": "none",
+      "access": "frame",
+      "budget": {
+        "space": "cpu",
+        "bytes": {
+          "mobile": 2097152,
+          "desktop": 8388608
+        },
+        "setting": "max_actors",
+        "full": "refuse",
+        "usage": "占有数と全スロットの確保バイト数を区別し、世代と管理情報を含めて計上する",
+        "fragmentation": "起きない。1 個の大きさが同じ"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "毎フレーム全部を更新する"
+      },
+      "layout": {
+        "form": "soa",
+        "order": "sequential",
+        "simd": "32 ビット浮動小数点の各列を未整列ロードで AVX2 環境では 8 要素、Neon では 4 要素ずつ処理する。端数と非対応環境はスカラ処理",
+        "hot": "位置・速度・番号。名前と見た目は別の列"
+      },
+      "cache": {
+        "set": "位置と速度を各 3 成分とし、1024 体 × 6 成分 × 4 B = 24 KiB。番号などの列は別途数える",
+        "level": "l1",
+        "false_sharing": "ゲームスレッドだけが触る。複数の書き手への分担はない",
+        "basis": "designed"
+      },
+      "secrecy": "none",
+      "faults": [],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "mutable",
+          "by": "thread",
+          "how": "ゲームのスレッドだけが触る"
+        }
+      ],
+      "reason": "フレームをまたぐ番号は世代と照合し、不一致は「居ない」と返す。使用中の破棄を禁止し、世代の上限に達した枠は再利用しない",
+      "gaps": []
+    },
+    {
+      "name": "tuning-tables",
+      "domain": "gameplay",
+      "files": [
+        "src/tuning/tables.cpp"
+      ],
+      "lifetime": "static",
+      "owner": "Tuning",
+      "ends": "読み手が全員終了した後",
+      "identity": "none",
+      "hold": "free",
+      "moves": [],
+      "mutability": "frozen",
+      "copy": "none",
+      "access": "frame",
+      "budget": {
+        "space": "cpu",
+        "bytes": {
+          "mobile": 1048576,
+          "desktop": 1048576
+        },
+        "full": "abort",
+        "usage": "起動時の大きさを MemoryReport に記録する"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "小さく、いつでも読む"
+      },
+      "layout": {
+        "form": "soa",
+        "order": "random",
+        "simd": "使わない"
+      },
+      "cache": {
+        "set": "よく引く表は 8 KiB",
+        "level": "l1",
+        "false_sharing": "読むだけなので起きない",
+        "basis": "designed"
+      },
+      "secrecy": {
+        "against": "配布データを差し替える相手。信頼した公開鍵で読み込み時に署名を検証する。検証後のメモリ改変は保証範囲外",
+        "means": [
+          "authenticate"
+        ],
+        "plaintext": "起動から終わりまで。読むだけなら見られてよい",
+        "key": "検査用の公開鍵を持つ。署名の鍵は配布物に入れない",
+        "erase": "要らない"
+      },
+      "faults": [
+        "guard-page"
+      ],
+      "sharing": [
+        {
+          "what": "全部",
+          "kind": "immutable",
+          "publish": "起動時に作り終えてから、ほかのスレッドを始める"
+        }
+      ],
+      "reason": "検証後の表は読み取り専用ページに置き、全読み手の終了後に解放する。想定外の書き込みを検出する",
+      "gaps": [],
+      "barrier": {
+        "reclaim": "終了時に新しい読み手を止め、全読み手の join を終えてから破棄する"
+      }
+    },
+    {
+      "name": "decal-slots",
+      "domain": "rendering",
+      "files": [
+        "src/decal/slots.cpp"
+      ],
+      "lifetime": "pool",
+      "owner": "DecalSlots",
+      "ends": "DecalSlots::remove で番号を失効させ、参照中の提出がすべて完了した後に破棄",
+      "identity": "generation",
+      "hold": "checked",
+      "moves": [
+        "grow"
+      ],
+      "mutability": "owner",
+      "copy": "none",
+      "access": "event",
+      "budget": {
+        "space": "gpu",
+        "bytes": {
+          "mobile": 33554432,
+          "desktop": 134217728
+        },
+        "setting": "decal_pool_bytes",
+        "full": "evict",
+        "usage": "DecalSlots::used_bytes",
+        "fragmentation": "大きさを 3 種類に分け、種類ごとに置き場を持つ"
+      },
+      "placement": {
+        "residency": "streaming",
+        "why": "同時に見える数より、置ける数のほうが多い",
+        "stream": {
+          "unit": "デカール 1 枚",
+          "load": "読み込みスレッドが decal-upload に展開し、描画スレッドが転送を提出する",
+          "evict": "見えておらず参照も完了した物を、使っていない時間が長い順に消す"
+        }
+      },
+      "gpu": {
+        "heap": "device-local",
+        "flow": "cpu-to-gpu",
+        "path": "転送元 decal-upload から転送キューで最適タイリングの画像へ写す。画像はモバイルでは統合ヒープ、デスクトップでは専用 VRAM から確保し、直接マップしない",
+        "stride": "圧縮画像。形式のブロック寸法とブロックのバイト数に合わせて転送範囲を決める",
+        "alias": "しない"
+      },
+      "sharing": [
+        {
+          "what": "画像の管理情報",
+          "kind": "mutable",
+          "by": "thread",
+          "how": "描画スレッドだけが更新し、失効した番号は拒否する"
+        }
+      ],
+      "barrier": {
+        "gpu": "転送書き込みからシェーダの読み取りまで、画像のレイアウトを遷移しキュー間をセマフォで同期する。排他共有でキューファミリが異なる場合は所有権も移す",
+        "reclaim": "参照の新規受付を止め、対象画像を使う各キューの最後の提出に対応するタイムライン値をすべて確認してから解放する"
+      },
+      "secrecy": "none",
+      "faults": [],
+      "reason": "見えない物を入れ替えるため、番号と世代を照合する。最後の利用まで保持し、世代が周回する枠は再利用しない",
+      "gaps": []
+    },
+    {
+      "name": "decal-upload",
+      "domain": "rendering",
+      "files": [
+        "src/decal/slots.cpp"
+      ],
+      "lifetime": "batch",
+      "owner": "DecalUpload",
+      "ends": "転送完了の確認後に一括返却",
+      "identity": "none",
+      "hold": "batch",
+      "mutability": "owner",
+      "copy": "none",
+      "access": "load",
+      "budget": {
+        "space": "shared",
+        "bytes": {
+          "mobile": 2097152,
+          "desktop": 4194304
+        },
+        "full": "refuse",
+        "usage": "転送待ちと並びのための空きを含めて転送用バッファの全確保量を記録する"
+      },
+      "placement": {
+        "residency": "on-memory",
+        "why": "固定サイズの転送元を確保して、返却後に繰り返し使う"
+      },
+      "gpu": {
+        "heap": "upload",
+        "flow": "cpu-to-gpu",
+        "path": "ホストから見える主記憶をマップする。モバイルは統合ヒープ、デスクトップは主記憶の取り分にも含める。非コヒーレントな場合は提出前に flush する",
+        "stride": "圧縮ブロック単位で詰め、転送と非コヒーレントな範囲の並びを守る",
+        "alias": "しない"
+      },
+      "sharing": [
+        {
+          "what": "転送元のバイト列",
+          "kind": "mutable",
+          "by": "handoff",
+          "how": "読み込み側が書き終えてから描画側へ渡し、返却を確認してから次の書き込みを始める"
+        },
+        {
+          "what": "バッチ番号付きの公開と返却の印",
+          "kind": "atomic",
+          "order": "各方向で送る側が release で書き、受け取る側が acquire で該当バッチの値を確認する。古い印を再利用しない"
+        }
+      ],
+      "barrier": {
+        "gpu": "描画側が受領後、必要なら nonCoherentAtomSize と終端の制約に従って flush し、転送キューに提出する",
+        "reclaim": "転送元を最後に読む提出のフェンス完了後、描画側が読み込み側に返却を通知する"
+      },
+      "secrecy": "none",
+      "faults": [],
+      "reason": "画像と転送元が共存する間の容量と、両者の返却時点を別々に扱う",
+      "gaps": []
+    }
+  ]
+}

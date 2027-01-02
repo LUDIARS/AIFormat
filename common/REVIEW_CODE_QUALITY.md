@@ -56,6 +56,8 @@
 - [ ] C++ の coroutine は Boost.Asio の非同期 I/O だけに使い、`co_spawn` の最上位で例外を受け (`asio::detached` は中で全部 catch したものだけ)、切り離した coroutine の引数・`this`・ラムダのキャプチャが終わりまで生きていて、ロックを持ったまま `co_await` していないか (RULE_CODE_CPP §C1.7)
 - [ ] C++ のコードが clang と MSVC の両方でビルドできる書き方か。どちらで確かめたかが検証結果に書かれているか (RULE_CODE_CPP §C4.11)
 - [ ] C++ で null を取りうるかどうかが型で表され、null を取りうる値を検査なしで使っていないか。同じ null 検査を重ねていないか (RULE_CODE_CPP §C6.9)
+- [ ] C++ の領域を追加するときや、予算・寿命・アクセス方法を変えるとき、同じ PR で `memory.architecture.json` を直し、未解決の差を `gaps` に書いたか。取り分とピーク、公開から回収までの安全性を別々に確認したか。フレームや非同期処理をまたぐ借用を生ポインタだけで保持していないか (RULE_CODE_CPP §C6.10)
+- [ ] 新規・変更行では、変更もムーブも不要なローカル変数が `const` か。所有権の移動後に再代入まで使わず、同型のローカル変数の値返しに不要な `std::move` を付けていないか (RULE_CODE_CPP §C6.11)
 - [ ] C++ のファイルが 3,000 行未満か。上限より小さくても、責任が複数あるクラス・ファイルを分割したか (RULE_CODE_CPP §C8.8)
 
 > データスキーマ / テスト / 運用の観点は `RULE_DATA_SCHEMA.md` / `RULE_TEST.md` / `RULE_SRE.md` と対応するレビュー (`REVIEW_DESIGN` / `REVIEW_QUALITY` / スタイル別) で確認する。
