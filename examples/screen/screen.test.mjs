@@ -41,6 +41,18 @@ test("パーツの初めの値に $props を使え、空にできる入力に nu
   assert.deepEqual([...shape(list_part), ...shape(shapes)], []);
 });
 
+test("操作の答えで組または null を宣言でき、別の型や足りない欄は断る", () => {
+  const shapes = structuredClone(operations);
+  const conversation = { type: ["object", "null"], properties: { id: { type: "string" } }, required: ["id"] };
+  shapes.operations["cards.list"].output = { type: "object", properties: { conversation }, required: ["conversation"] };
+  assert.deepEqual(shape(shapes), []);
+  assert.deepEqual(fits(conversation, null), []);
+  assert.deepEqual(fits(conversation, { id: "c1" }), []);
+  for (const invalid of [[], "c1", 1, true, {}, { id: null }, { id: 1 }]) {
+    assert.ok(fits(conversation, invalid).length > 0);
+  }
+});
+
 test("絞り込みでは、選んでいない条件は絞らない", () => {
   const when = { path: "kind", is: "{$state.kind}" };
   assert.equal(holds(when, scope({ kind: "a" }, { $state: { kind: "" } }), true), true);
